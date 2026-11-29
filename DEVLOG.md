@@ -2,6 +2,29 @@
 
 Newest entries first.
 
+## 2026-11-29 — The Add FAB shrinks while History is scrolled
+
+**What:** on History, the extended "Add" FAB now shrinks to its icon-only form (56 dp square) once the list is
+scrolled down, and extends again when it is back near the top, as in Material 3. The change is a short width,
+padding and fade transition (turned off with reduced motion). The label stays in the DOM, so TalkBack still reads
+"Aggiungi" / "Add"; the state is a class on `<body>` driven by one passive scroll listener, so it survives the
+re-render after a sheet closes, and switching tabs (which scrolls to the top) extends the FAB again.
+
+**Why:** second item of the roadmap; the extended FAB covered part of the last visible row's Edit/Delete buttons on
+long histories. A UI day after a bug-fix day.
+
+**Files:** `src/app.js` (`historyView` label span, scroll listener), `src/styles.css` (`.fab` transitions,
+`.fab-label`, `body.fab-small`), `DEVLOG.md`, `ROADMAP.md`. No new strings; `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`: ok
+- `npm test`: ok
+- `npm run build` / `npm run sync`: ok
+- Playwright on `www/index.html`, Pixel 7 emulation, 18 packs: Italian light FAB 139 px wide at the top, 56 px after
+  scrolling, 139 px again back at the top; English dark 102 → 56 → 102 px; the collapsed FAB still opens the Add sheet
+  and stays collapsed after the sheet closes; no horizontal overflow, no page or console errors.
+- `./gradlew assembleDebug`: not run, the Android SDK is not available in this environment (Java is).
+
 ## 2026-11-28 — Skipped period marker kept on the expected next pack
 
 **What:** fixed a calendar bug and added tests around skipped placebos. When the latest pack is recorded with the

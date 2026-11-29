@@ -359,6 +359,10 @@ document.addEventListener('touchend', e => {
   if (dt < 800 && Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) goMonth(dx < 0 ? 1 : -1);
 }, { passive: true });
 document.addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
+// Material 3: the extended FAB shrinks to its icon while the list is scrolled down and extends again near the top.
+// The label stays in the DOM, so TalkBack still reads "Add"; the class lives on <body> to survive re-renders.
+const syncFab = () => document.body.classList.toggle('fab-small', window.scrollY > 24);
+window.addEventListener('scroll', syncFab, { passive: true });
 document.addEventListener('close', e => { if (e.target.id === 'dlg' && ui.dialog) { ui.dialog = null; refocus(ui.opener); } }, true);   // chiusa con Esc
 
 /* ---------- interfaccia ---------- */
@@ -587,7 +591,7 @@ function historyView() {
       <button class="icon-btn" data-a="del" data-start="${b.start}" aria-label="${T.delAria(T.fmt(s))}">${icon('del')}</button></div></li>`;
   }).join('');
   return `<section class="card"><ul class="list">${rows}</ul></section>
-    <button class="fab" data-a="addOpen">${icon('add')}${T.add}</button>`;
+    <button class="fab" data-a="addOpen">${icon('add')}<span class="fab-label">${T.add}</span></button>`;
 }
 
 function settingsView(m) {
