@@ -133,10 +133,9 @@ export function planNotifications(st, t, horizon = 100) {
 
   const { last } = m;
   if (last.p === null) placeboSeq(last.s);
-  if (last.p !== false) {
-    add(last.s + 27, KIND.PERIOD, last.s, { confirmed: last.p === true });
-    blisterSeq(m.nextStart, last.s, m.nominalNext);
-  }
+  if (last.p !== false) add(last.s + 27, KIND.PERIOD, last.s, { confirmed: last.p === true });
+  // Also when the placebo of the latest pack was skipped: the new pack is then expected on day 25.
+  blisterSeq(m.nextStart, last.s, m.nominalNext);
   if (m.prev && m.prev.p === false) add(m.prev.s + 27, KIND.SKIPPED, m.prev.s, { next: last.s + 27 });
   m.proj.slice(0, 3).forEach(b => {
     placeboSeq(b.s);

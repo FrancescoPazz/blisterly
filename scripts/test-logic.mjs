@@ -137,6 +137,17 @@ map = buildMap(at(skipLast, '2026-11-10'));                   // five days late,
 assert.deepEqual(day(map, '2026-11-08'), { kind: 'gap', late: 4, proj: false, skippedPeriod: true });
 assert.ok(day(map, '2026-11-10').start && day(map, '2026-11-10').proj);
 
+// Reminders for that same state: no period reminder for the skipped pack, and the new-pack question is asked from
+// day 25 (as on the Today screen), moves to tomorrow after "No", and then follows the projected packs.
+const skipQ = (st, today) => planNotifications(st, d2n(today)).filter(p => p.kind === KIND.BLISTER_Q && p.blisterStart === '2026-10-12')
+  .map(p => [n2d(p.n), p.expected === null ? null : n2d(p.expected)]);
+plan = planNotifications(skipLast, d2n('2026-11-01'));
+assert.ok(!has(plan, KIND.PERIOD, '2026-11-08') && !has(plan, KIND.PLACEBO_Q, '2026-11-05'));
+assert.deepEqual(skipQ(skipLast, '2026-11-01'), [['2026-11-05', null], ['2026-11-06', '2026-11-05'], ['2026-11-07', '2026-11-05'], ['2026-11-08', '2026-11-05']]);
+assert.deepEqual(skipQ({ ...skipLast, lastNo: '2026-11-05' }, '2026-11-05').map(x => x[0]), ['2026-11-06', '2026-11-07', '2026-11-08', '2026-11-09']);
+assert.ok(has(plan, KIND.PLACEBO_Q, '2026-11-29') && has(plan, KIND.PERIOD, '2026-12-02') && has(plan, KIND.BLISTER_Q, '2026-12-03'));
+assert.equal(new Set(plan.map(p => p.id)).size, plan.length);
+
 // Reminders stay between today and the horizon; after "No" the new-pack question moves from today to tomorrow
 // and keeps pointing at the original expected day.
 plan = planNotifications(taken, d2n('2026-11-01'), 10);
@@ -223,7 +234,7 @@ assert.equal(pickLang('auto', 'fr-FR'), 'en');
 assert.equal(pickLang('it', 'en-US'), 'it');
 assert.equal(it.weekdays.join(''), 'LMMGVSD');
 assert.equal(en.rel(d2n('2026-11-02'), d2n('2026-11-01')), 'tomorrow');
-for (const L of [it, en]) for (const p of [...plan, ...planNotifications(base, d2n('2026-11-09')), ...planNotifications(skipped, d2n('2026-11-05'))]) {
+for (const L of [it, en]) for (const p of [...plan, ...planNotifications(base, d2n('2026-11-09')), ...planNotifications(skipped, d2n('2026-11-05')), ...planNotifications(skipLast, d2n('2026-11-06'))]) {
   const [title, body] = L.msg[p.kind](p);
   assert.ok(title && body && !body.includes('undefined'), `${L.lang} ${p.kind}`);
 }

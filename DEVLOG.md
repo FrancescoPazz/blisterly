@@ -2,6 +2,31 @@
 
 Newest entries first.
 
+## 2026-11-30 — New-pack reminders after a skipped placebo on the latest pack
+
+**What:** fixed a reminders bug and added tests for it. When the latest pack is recorded with the placebo skipped
+(through Add or Edit) and the next pack is not recorded yet, Today asks "did you start a new pack?" from day 25, but
+`planNotifications` scheduled no new-pack reminders for that pack: the question was only scheduled for packs whose
+placebo was taken or still undecided, so the phone stayed silent on day 25 and the following days until the app was
+opened. The new-pack questions are now scheduled for the latest pack in every case, from the expected day (day 25
+here), moving to tomorrow after "No"; the period reminder is still left out for a skipped pack. New tests cover this
+state: no period reminder and no placebo question for the skipped pack, new-pack questions on 5-8 Nov with the expected
+day, the snoozed sequence, the projected packs' reminders and unique ids; its notification texts join the
+"no undefined" check in both languages.
+
+**Why:** first item of the roadmap (tests for notifications after a skipped placebo); writing them exposed the bug.
+A test and bug-fix day after a UI day.
+
+**Files:** `src/logic.js` (`planNotifications`: `blisterSeq` no longer depends on the placebo answer; no change to any
+date calculation), `scripts/test-logic.mjs`, `DEVLOG.md`, `ROADMAP.md`. No new strings.
+
+**Checks:**
+- `npm ci`: ok
+- `npm test`: the new new-pack assertion failed before the fix (no reminders); all tests pass after it
+- `npm run build` / `npm run sync`: ok
+- Playwright: not needed, no UI change.
+- `./gradlew assembleDebug`: not run, the Android SDK is not available in this environment (Java is).
+
 ## 2026-11-29 — The Add FAB shrinks while History is scrolled
 
 **What:** on History, the extended "Add" FAB now shrinks to its icon-only form (56 dp square) once the list is
