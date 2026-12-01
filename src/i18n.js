@@ -76,6 +76,7 @@ const TEXT = {
     currentTentative: 'Blister in corso, da confermare il giorno 25',
     currentConfirmed: 'Blister in corso, placebo confermate',
 
+    histSummary: (n, since, k) => `${n === 1 ? '1 blister' : `${n} blister`} dal ${since}` + (k ? ` · ${k === 1 ? '1 ciclo saltato' : `${k} cicli saltati`}` : ''),
     histTaken: d => `Placebo prese · ciclo ${d}`,
     histSkipped: d => `Placebo saltate · ciclo saltato ${d}`,
     histOpen: d => `In corso · ciclo previsto ${d}`,
@@ -256,6 +257,7 @@ const TEXT = {
     currentTentative: 'Current pack, to be confirmed on day 25',
     currentConfirmed: 'Current pack, placebos confirmed',
 
+    histSummary: (n, since, k) => `${n} ${n === 1 ? 'pack' : 'packs'} since ${since}` + (k ? ` · ${k} ${k === 1 ? 'period' : 'periods'} skipped` : ''),
     histTaken: d => `Placebos taken · period ${d}`,
     histSkipped: d => `Placebos skipped · period skipped ${d}`,
     histOpen: d => `In progress · period due ${d}`,

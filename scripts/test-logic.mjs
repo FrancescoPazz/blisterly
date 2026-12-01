@@ -234,6 +234,13 @@ assert.equal(pickLang('auto', 'fr-FR'), 'en');
 assert.equal(pickLang('it', 'en-US'), 'it');
 assert.equal(it.weekdays.join(''), 'LMMGVSD');
 assert.equal(en.rel(d2n('2026-11-02'), d2n('2026-11-01')), 'tomorrow');
+// History summary: singular and plural forms, skipped periods only when there are any.
+assert.equal(it.histSummary(1, '12 ottobre 2026', 0), '1 blister dal 12 ottobre 2026');
+assert.equal(it.histSummary(5, '1 giugno 2026', 1), '5 blister dal 1 giugno 2026 · 1 ciclo saltato');
+assert.equal(it.histSummary(5, '1 giugno 2026', 2), '5 blister dal 1 giugno 2026 · 2 cicli saltati');
+assert.equal(en.histSummary(1, 'October 12, 2026', 0), '1 pack since October 12, 2026');
+assert.equal(en.histSummary(5, 'June 1, 2026', 1), '5 packs since June 1, 2026 · 1 period skipped');
+assert.equal(en.histSummary(5, 'June 1, 2026', 3), '5 packs since June 1, 2026 · 3 periods skipped');
 for (const L of [it, en]) for (const p of [...plan, ...planNotifications(base, d2n('2026-11-09')), ...planNotifications(skipped, d2n('2026-11-05')), ...planNotifications(skipLast, d2n('2026-11-06'))]) {
   const [title, body] = L.msg[p.kind](p);
   assert.ok(title && body && !body.includes('undefined'), `${L.lang} ${p.kind}`);

@@ -2,6 +2,29 @@
 
 Newest entries first.
 
+## 2026-12-01 — Pack summary at the top of History
+
+**What:** History now shows a one-line summary under its title: how many packs are recorded, since the first pack's
+start date, and how many periods were skipped (packs recorded with the placebo skipped), e.g. "8 blister dal 1 maggio
+2026 · 2 cicli saltati" / "8 packs since 1 May 2026 · 2 periods skipped". The skipped part is left out when there are
+none, and the singular forms are used for one pack or one skipped period. The summary reuses the page-head subtitle
+style, so it needs no new CSS. New tests cover the singular and plural forms in both languages.
+
+**Why:** third item of the roadmap; the pack count was only on Today, and the number of skipped periods was not shown
+anywhere. A small feature day after a bug-fix day.
+
+**Files:** `src/app.js` (`historySummary`, History view header), `src/i18n.js` (`histSummary` in Italian and English),
+`scripts/test-logic.mjs`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`: ok
+- `npm test`: ok (new summary assertions included)
+- `npm run build` / `npm run sync`: ok
+- Playwright on `www/index.html`, Pixel 7 emulation: Italian light with 8 packs ("8 blister dal 1 maggio 2026 · 2 cicli
+  saltati"), English dark with 8 packs, English light with a single pack ("1 pack since 1 May 2026"); no horizontal
+  overflow, no page or console errors.
+- `./gradlew assembleDebug`: not run, the Android SDK is not available in this environment (Java is).
+
 ## 2026-11-30 — New-pack reminders after a skipped placebo on the latest pack
 
 **What:** fixed a reminders bug and added tests for it. When the latest pack is recorded with the placebo skipped

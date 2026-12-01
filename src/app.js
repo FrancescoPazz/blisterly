@@ -390,7 +390,7 @@ const VIEWS = {
     return [head, pageHead(head, T.dayOf(Math.max(m.day, 1), T.fmt(m.last.s))) + askView(m) + skipView(m) + overlapView() + todayView(m) + nextView(m)];
   },
   calendario: m => [T.tabs.calendario, pageHead(T.tabs.calendario) + calendarView(m) + periodsView(m)],
-  storico: () => [T.tabs.storico, pageHead(T.tabs.storico) + historyView()],
+  storico: m => [T.tabs.storico, pageHead(T.tabs.storico, historySummary(m)) + historyView()],
   impostazioni: m => [T.tabs.impostazioni, pageHead(T.tabs.impostazioni) + settingsView(m) + `<p class="note-text">${T.note}</p>`],
 };
 
@@ -574,6 +574,11 @@ function periodsView(m) {
         : ['waterDrop', '', ''];
     return `<li class="li"><span class="av ${tone}">${icon(ic)}</span><div><div class="li-h">${T.fmtLong(p.n)}</div>${sub ? `<div class="li-s">${sub}</div>` : ''}</div><span class="li-t">${T.rel(p.n, m.t)}</span></li>`;
   }).join('')}</ul></section>`;
+}
+
+// "N packs since <first start> · K periods skipped" under the History title; skipped = packs with the placebo skipped.
+function historySummary(m) {
+  return T.histSummary(m.B.length, T.fmtFull(m.B[0].s), m.B.filter(b => b.p === false).length);
 }
 
 function historyView() {
