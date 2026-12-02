@@ -24,3 +24,12 @@ export function overlappingPack(blisters, start, ignore = null) {
 export function overlapCount(blisters) {
   return (blisters || []).filter(b => b && overlappingPack(blisters, b.start)).length;
 }
+
+/** Start of the newest flagged pack, the first one in History (newest first), or null when no packs overlap. */
+export function newestOverlapping(blisters) {
+  let best = null;
+  for (const b of blisters || []) {
+    if (b && overlappingPack(blisters, b.start) && (best === null || b.start > best)) best = b.start;
+  }
+  return best;
+}

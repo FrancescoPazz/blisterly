@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { d2n, n2d, compute, buildMap, planNotifications, applyAnswer, parseBackup, normalizeState, KIND, nextRx, shiftRx, rxStarts } from '../src/logic.js';
 import { strings, pickLang } from '../src/i18n.js';
-import { overlappingPack, overlapCount } from '../src/checks.js';
+import { overlappingPack, overlapCount, newestOverlapping } from '../src/checks.js';
 import { loadStored, STORE_KEY, UNREADABLE_KEY } from '../src/store.js';
 
 const at = (st, day) => compute(st, d2n(day));
@@ -218,6 +218,12 @@ assert.equal(overlappingPack([], '2026-11-06'), null);
 assert.equal(overlapCount(typo), 3);
 assert.equal(overlapCount(packs), 0);
 assert.equal(overlapCount([]), 0);
+// Today's "Open History" hint jumps to the newest flagged pack, the first flagged row in the list.
+assert.equal(newestOverlapping(typo), '2026-11-05');
+assert.equal(newestOverlapping([{ start: '2026-09-10', placebo: true }, ...packs]), '2026-09-14');   // only the oldest two overlap
+assert.equal(newestOverlapping(packs), null);
+assert.equal(newestOverlapping([]), null);
+assert.equal(newestOverlapping(undefined), null);
 assert.equal(overlapCount(undefined), 0);
 assert.equal(overlapCount([{ start: '2026-09-14' }, { start: '2026-09-20' }]), 2);
 

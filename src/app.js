@@ -5,7 +5,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { App } from '@capacitor/app';
 import { DAY, d2n, n2d, localToday, compute, buildMap, planNotifications, applyAnswer, parseBackup, nextRx, shiftRx } from './logic.js';
 import { strings, pickLang } from './i18n.js';
-import { overlappingPack, overlapCount } from './checks.js';
+import { overlappingPack, overlapCount, newestOverlapping } from './checks.js';
 import { STORE_KEY, UNREADABLE_KEY, loadStored } from './store.js';
 
 // Material Symbols (stile rounded): esbuild li include come testo SVG
@@ -213,6 +213,16 @@ function closeDialog() { ui.dialog = null; render(); refocus(ui.opener); }
 
 const actions = {
   tab(el) { setTab(el.dataset.tab); },
+  // From the Today hint: open History on the newest flagged pack, centred above the FAB and bar, with focus on its
+  // Edit button so keyboard and TalkBack users land on the row to fix.
+  overlapGo() {
+    setTab('storico');
+    const start = newestOverlapping(state.blisters), btn = start && document.querySelector(btnSel('edit', start));
+    if (!btn) return;
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    btn.closest('li').scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
+    btn.focus({ preventScroll: true });
+  },
   async setup() {
     const v = $('setup-date').value;
     if (!v) return showErr(T.err.setupDate);
@@ -463,7 +473,7 @@ function overlapView() {
   const n = overlapCount(state.blisters); if (!n) return '';
   return `<section class="card notice soft" role="status"><span class="av tertiary">${icon('info')}</span>
     <p class="body-m grow">${T.overlapHint(n)}</p>
-    <button class="btn tonal" data-a="tab" data-tab="storico">${T.overlapOpen}</button></section>`;
+    <button class="btn tonal" data-a="overlapGo">${T.overlapOpen}</button></section>`;
 }
 
 function todayView(m) {

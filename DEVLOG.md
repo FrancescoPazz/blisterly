@@ -2,6 +2,29 @@
 
 Newest entries first.
 
+## 2026-12-02 — Today's overlap hint opens History on the flagged pack
+
+**What:** the "Open History" button of the Today hint about overlapping packs now opens History scrolled to the newest
+flagged pack (the first flagged row in the list), centred on screen so neither the top bar, the FAB nor the navigation
+bar covers it, and moves focus to that row's Edit button, so the date to fix is one tap away and keyboard and TalkBack
+users land on it. The scroll is smooth, or instant with reduced motion. Before, the button opened History at the top,
+and on a long history the flagged rows could be many screens down. A new pure helper, `newestOverlapping` in
+`src/checks.js`, finds the pack, with tests.
+
+**Why:** second item of the roadmap; a UX and accessibility day after a feature day.
+
+**Files:** `src/checks.js` (`newestOverlapping`), `src/app.js` (`overlapGo` action, Today hint button),
+`scripts/test-logic.mjs`, `DEVLOG.md`, `ROADMAP.md`. No new strings; `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`: ok
+- `npm test`: ok (new `newestOverlapping` assertions included)
+- `npm run build` / `npm run sync`: ok
+- Playwright on `www/index.html`, Pixel 7 emulation, 20 packs with an old typo in October 2025: Italian light and
+  English dark with reduced motion; the button opens History with the 16 Nov 2025 row centred (top 336-348 px of an
+  839 px viewport), focus on its Edit button, overlap notes visible, no horizontal overflow, no page or console errors.
+- `./gradlew assembleDebug`: not run, the Android SDK is not available in this environment (Java is).
+
 ## 2026-12-01 — Pack summary at the top of History
 
 **What:** History now shows a one-line summary under its title: how many packs are recorded, since the first pack's
