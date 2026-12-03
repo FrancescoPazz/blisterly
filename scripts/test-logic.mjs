@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { d2n, n2d, compute, buildMap, planNotifications, applyAnswer, parseBackup, normalizeState, KIND, nextRx, shiftRx, rxStarts } from '../src/logic.js';
 import { strings, pickLang } from '../src/i18n.js';
-import { overlappingPack, overlapCount, newestOverlapping } from '../src/checks.js';
+import { overlappingPack, overlapCount, newestOverlapping, packsByYear } from '../src/checks.js';
 import { loadStored, STORE_KEY, UNREADABLE_KEY } from '../src/store.js';
 
 const at = (st, day) => compute(st, d2n(day));
@@ -224,6 +224,15 @@ assert.equal(newestOverlapping([{ start: '2026-09-10', placebo: true }, ...packs
 assert.equal(newestOverlapping(packs), null);
 assert.equal(newestOverlapping([]), null);
 assert.equal(newestOverlapping(undefined), null);
+
+// History year groups: newest year first, newest pack first inside each year, bad entries left out.
+const byYear = packsByYear([{ start: '2025-11-03', placebo: true }, { start: '2026-01-26', placebo: false }, null,
+  { start: '2025-12-01', placebo: true }, { start: 'bad', placebo: true }, { start: '2026-02-23', placebo: null }]);
+assert.deepEqual(byYear.map(g => [g.year, g.packs.map(b => b.start)]),
+  [['2026', ['2026-02-23', '2026-01-26']], ['2025', ['2025-12-01', '2025-11-03']]]);
+assert.deepEqual(packsByYear([{ start: '2026-10-12', placebo: null }]).map(g => g.year), ['2026']);
+assert.deepEqual(packsByYear([]), []);
+assert.deepEqual(packsByYear(undefined), []);
 assert.equal(overlapCount(undefined), 0);
 assert.equal(overlapCount([{ start: '2026-09-14' }, { start: '2026-09-20' }]), 2);
 
@@ -247,6 +256,11 @@ assert.equal(it.histSummary(5, '1 giugno 2026', 2), '5 blister dal 1 giugno 2026
 assert.equal(en.histSummary(1, 'October 12, 2026', 0), '1 pack since October 12, 2026');
 assert.equal(en.histSummary(5, 'June 1, 2026', 1), '5 packs since June 1, 2026 · 1 period skipped');
 assert.equal(en.histSummary(5, 'June 1, 2026', 3), '5 packs since June 1, 2026 · 3 periods skipped');
+// Year headers in History.
+assert.equal(it.histYear('2026', 1), '2026 · 1 blister');
+assert.equal(it.histYear('2025', 13), '2025 · 13 blister');
+assert.equal(en.histYear('2026', 1), '2026 · 1 pack');
+assert.equal(en.histYear('2025', 13), '2025 · 13 packs');
 for (const L of [it, en]) for (const p of [...plan, ...planNotifications(base, d2n('2026-11-09')), ...planNotifications(skipped, d2n('2026-11-05')), ...planNotifications(skipLast, d2n('2026-11-06'))]) {
   const [title, body] = L.msg[p.kind](p);
   assert.ok(title && body && !body.includes('undefined'), `${L.lang} ${p.kind}`);

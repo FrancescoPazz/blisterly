@@ -33,3 +33,18 @@ export function newestOverlapping(blisters) {
   }
   return best;
 }
+
+/**
+ * Recorded packs grouped by the year they started in, newest year first and newest pack first inside each year,
+ * as History lists them: [{ year: '2026', packs: [...] }, ...]. Packs without a valid start date are left out.
+ */
+export function packsByYear(blisters) {
+  const packs = (blisters || []).filter(b => b && isDay(b.start)).sort((a, b) => (a.start < b.start ? 1 : a.start > b.start ? -1 : 0));
+  const groups = [];
+  for (const b of packs) {
+    const year = b.start.slice(0, 4), last = groups[groups.length - 1];
+    if (last && last.year === year) last.packs.push(b);
+    else groups.push({ year, packs: [b] });
+  }
+  return groups;
+}

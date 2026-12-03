@@ -2,6 +2,30 @@
 
 Newest entries first.
 
+## 2026-12-03 — Year headers in History
+
+**What:** when the recorded packs span more than one year, History now splits its list under small Material 3 list
+subheaders, one per year, newest first, each with the number of packs started that year: "2026 · 12 blister" /
+"2026 · 12 packs". Years after the first are separated by a thin divider. A history within a single year keeps the
+plain list it had before. The headers are `h2` elements under the page's `h1`, so TalkBack users can jump between
+years with heading navigation. A new pure helper, `packsByYear` in `src/checks.js`, does the grouping, with tests;
+the new string `histYear` has singular and plural forms in both languages.
+
+**Why:** third item of the roadmap; on a long history older packs were hard to find in one long list. A small UX
+day after two History feature days.
+
+**Files:** `src/checks.js` (`packsByYear`), `src/app.js` (History view), `src/i18n.js` (`histYear`),
+`src/styles.css` (`.list-sub`), `scripts/test-logic.mjs`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`: ok
+- `npm test`: ok (new `packsByYear` and `histYear` assertions included)
+- `npm run build` / `npm run sync`: ok
+- Playwright on `www/index.html`, Pixel 7 emulation, 23 packs from March 2025 to November 2026: Italian light
+  ("2026 · 12 blister", "2025 · 11 blister") and English dark ("2026 · 12 packs", "2025 · 11 packs", divider between
+  the years); English light with only 2026 packs shows no headers. No horizontal overflow, no page or console errors.
+- `./gradlew assembleDebug`: not run, the Android SDK is not available in this environment (Java is).
+
 ## 2026-12-02 — Today's overlap hint opens History on the flagged pack
 
 **What:** the "Open History" button of the Today hint about overlapping packs now opens History scrolled to the newest

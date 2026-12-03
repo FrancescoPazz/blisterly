@@ -225,6 +225,9 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0; }
 .li-acts { display: flex; gap: 4px; }
+/* M3 list subheader: the year headers of a long History */
+.list-sub { font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .01em; color: var(--md-sys-color-primary); margin-bottom: -8px; }
+.list + .list-sub { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--md-sys-color-outline-variant); }
 .li-h { font-size: 16px; line-height: 24px; }
 .li-s { font-size: 14px; line-height: 20px; color: var(--md-sys-color-on-surface-variant); }
 .li-warn { display: flex; gap: 4px; align-items: flex-start; margin-top: 2px; }
