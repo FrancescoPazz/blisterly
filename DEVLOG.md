@@ -2,6 +2,30 @@
 
 Newest entries first.
 
+## 2026-12-04 — Richer TalkBack label on the Today pack
+
+**What:** the blister drawing on Today now has a spoken label that follows the phase of the pack instead of a fixed
+"24 active pills and 4 placebos, today is day N". During the active pills it says which active pill today is, how
+many are left and what comes next ("Current pack, day 15: active pill 15 of 24, 9 left; then 4 placebos", or
+"placebos skipped, then a new pack" when the pack was recorded with the placebo skipped). During the placebo it says
+which placebo today is ("placebo 3 of 4, all 24 active pills taken"). Between packs it no longer claims "day 1": it
+says the pack is finished and the new one is awaited. Both languages, with tests for every branch.
+
+**Why:** first item of the roadmap (accessibility pass, part three); the old label gave a wrong day between packs and
+did not say whether today was an active pill or a placebo. A small accessibility day after three History days.
+
+**Files:** `src/i18n.js` (`packAria` in Italian and English), `src/app.js` (Today pack label),
+`scripts/test-logic.mjs`, `DEVLOG.md`, `ROADMAP.md`. No visual change; `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`: ok
+- `npm test`: ok (new `packAria` assertions included)
+- `npm run build` / `npm run sync`: ok
+- Playwright on `www/index.html`, Pixel 7 emulation, light and dark, Italian and English: the pack label read on
+  active days (with and without skipped placebo), a placebo day and two waiting states matched the expected text; no
+  horizontal overflow, no page or console errors.
+- `./gradlew assembleDebug`: not run, the Android SDK is not available in this environment (Java is).
+
 ## 2026-12-03 — Year headers in History
 
 **What:** when the recorded packs span more than one year, History now splits its list under small Material 3 list

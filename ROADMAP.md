@@ -2,8 +2,8 @@
 
 Ideas for the next changes, most useful first. Each one should be a small, reviewable change.
 
-1. **Accessibility pass, part three** — check contrast of the legend's small dots, focus order in the Add/Edit dialog
-   and richer TalkBack labels on the Today pack (active or placebo, pills left).
+1. **Accessibility pass, part four** — check contrast of the legend's small dots and the focus order in the
+   Add/Edit dialog.
 2. **Skipped-period notice for the latest pack** — decide whether a pack recorded with the placebo skipped and no newer
    pack should also get the "period skipped" reminder on day 28 (today it comes only once the next pack is recorded).
 3. **Capacitor 9 upgrade** — Capacitor 9 and its plugins are out (core 9.0.0, app and preferences 9.0.2,

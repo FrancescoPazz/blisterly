@@ -296,4 +296,16 @@ assert.deepEqual([ld.status, ld.unreadable], ['ok', '{bad']);
 ld = await loadStored(fakePrefs({ [STORE_KEY]: '{bad' }, true), EMPTY_ST);
 assert.deepEqual([ld.status, ld.unreadable], ['unreadable', '{bad']);
 
+// Spoken label of the Today pack follows the phase of the pack, in both languages.
+{
+  const it = strings('it').packAria, en = strings('en').packAria;
+  assert.equal(it(1, null), 'Blister attuale, giorno 1: compressa attiva 1 di 24, ne restano 23; poi 4 placebo');
+  assert.equal(en(12, true), 'Current pack, day 12: active pill 12 of 24, 12 left; placebos skipped, then a new pack');
+  assert.equal(en(24, false), 'Current pack, day 24: active pill 24 of 24; then 4 placebos');
+  assert.equal(it(26, null), 'Blister attuale, giorno 26: placebo 2 di 4, le 24 attive sono finite');
+  assert.equal(en(28, false), 'Current pack, day 28: placebo 4 of 4, all 24 active pills taken');
+  assert.equal(en(25, true), 'Pack finished: 24 active pills taken, placebos skipped; waiting for the new pack');
+  assert.equal(it(30, false), 'Blister finito: 24 attive prese e 4 placebo; in attesa del blister nuovo');
+}
+
 console.log('Tutti i test sui calcoli sono passati.');

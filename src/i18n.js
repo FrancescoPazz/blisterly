@@ -50,7 +50,13 @@ const TEXT = {
     between: 'Tra un blister e l\'altro',
     packWas: d => `Il nuovo blister era previsto ${d}.`,
     packToday: 'Oggi inizia il nuovo blister.',
-    packAria: d => `Blister attuale: 24 compresse attive e 4 placebo, oggi giorno ${d}`,
+    // Spoken label of the Today pack: where today falls in the 24 + 4 pills and what comes after.
+    packAria: (d, skip) => d <= 24
+      ? `Blister attuale, giorno ${d}: compressa attiva ${d} di 24` + (d < 24 ? `, ne restano ${24 - d}` : '')
+        + (skip ? '; placebo saltate, poi un blister nuovo' : '; poi 4 placebo')
+      : !skip && d <= 28
+        ? `Blister attuale, giorno ${d}: placebo ${d - 24} di 4, le 24 attive sono finite`
+        : `Blister finito: 24 attive prese${skip ? ', placebo saltate' : ' e 4 placebo'}; in attesa del blister nuovo`,
     packCount: (n, since) => n === 1 ? 'Primo blister nel diario' : `Blister n. ${n} nel diario, dal ${since}`,
 
     upcoming: 'Prossime date',
@@ -232,7 +238,12 @@ const TEXT = {
     between: 'Between packs',
     packWas: d => `The new pack was due on ${d}.`,
     packToday: 'The new pack starts today.',
-    packAria: d => `Current pack: 24 active pills and 4 placebos, today is day ${d}`,
+    packAria: (d, skip) => d <= 24
+      ? `Current pack, day ${d}: active pill ${d} of 24` + (d < 24 ? `, ${24 - d} left` : '')
+        + (skip ? '; placebos skipped, then a new pack' : '; then 4 placebos')
+      : !skip && d <= 28
+        ? `Current pack, day ${d}: placebo ${d - 24} of 4, all 24 active pills taken`
+        : `Pack finished: 24 active pills taken${skip ? ', placebos skipped' : ' and 4 placebos'}; waiting for the new pack`,
     packCount: (n, since) => n === 1 ? 'First pack in your diary' : `Pack ${n} in your diary, since ${since}`,
 
     upcoming: 'Upcoming dates',
