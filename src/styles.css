@@ -225,6 +225,14 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0; }
 .li-acts { display: flex; gap: 4px; }
+/* Brief highlight of the row History scrolls to from the Today overlap hint; colour only, so it also runs with
+   reduced motion. A primary state-layer tint keeps the secondary-container avatar visible; the side shadows widen
+   it into the card padding without moving the row. */
+.li.flash { --flash: color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent); border-radius: var(--shape-m); animation: row-flash 2400ms linear 300ms both; }
+@keyframes row-flash {
+  0%, 100% { background-color: transparent; box-shadow: -12px 0 0 transparent, 12px 0 0 transparent; }
+  12%, 65% { background-color: var(--flash); box-shadow: -12px 0 0 var(--flash), 12px 0 0 var(--flash); }
+}
 /* M3 list subheader: the year headers of a long History */
 .list-sub { font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .01em; color: var(--md-sys-color-primary); margin-bottom: -8px; }
 .list + .list-sub { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--md-sys-color-outline-variant); }

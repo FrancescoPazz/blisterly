@@ -2,6 +2,31 @@
 
 Newest entries first.
 
+## 2026-12-05 — Brief highlight of the row History jumps to
+
+**What:** when the "Open History" button of the Today overlap hint opens History on the flagged pack, that row now
+gets a short tint (a rounded primary state layer, about two seconds, fading in and out) on top of the existing scroll
+and focus move. Sighted touch users, who do not see the focus ring, can now tell at a glance which row needs a look.
+The tint is colour only, with no movement, so it also runs with reduced motion; it starts after the page's fade-in
+and the class is removed when the animation ends. It extends into the card padding with side shadows, so the row's
+layout does not move. A first try with the secondary container colour hid the row's avatar, so the tint uses 14 %
+of the primary colour instead.
+
+**Why:** fifth item of the roadmap; a small UX and accessibility follow-up to the 2 December jump to the flagged pack.
+
+**Files:** `src/app.js` (`overlapGo`), `src/styles.css` (`.li.flash`, `row-flash`), `DEVLOG.md`, `ROADMAP.md`.
+No new strings; `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`: ok
+- `npm test`: ok
+- `npm run build` / `npm run sync`: ok
+- Playwright on `www/index.html`, Pixel 7 emulation, 19 packs with an overlapping typo in November 2025: Italian
+  light and English dark with reduced motion; the 10 Nov 2025 row is centred, tinted, focus on its Edit button, the
+  avatar and the overlap note stay readable, the class is gone after the animation, no horizontal overflow, no page
+  or console errors.
+- `./gradlew assembleDebug`: not run, the Android SDK is not available in this environment (Java is).
+
 ## 2026-12-04 — Richer TalkBack label on the Today pack
 
 **What:** the blister drawing on Today now has a spoken label that follows the phase of the pack instead of a fixed

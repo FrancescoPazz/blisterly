@@ -220,8 +220,12 @@ const actions = {
     const start = newestOverlapping(state.blisters), btn = start && document.querySelector(btnSel('edit', start));
     if (!btn) return;
     const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    btn.closest('li').scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
+    const li = btn.closest('li');
+    li.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
     btn.focus({ preventScroll: true });
+    // A short colour flash marks the row for sighted touch users, who do not see the focus ring.
+    li.classList.add('flash');
+    li.addEventListener('animationend', e => { if (e.target === li) li.classList.remove('flash'); }, { once: true });
   },
   async setup() {
     const v = $('setup-date').value;

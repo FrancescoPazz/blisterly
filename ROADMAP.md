@@ -11,6 +11,6 @@ Ideas for the next changes, most useful first. Each one should be a small, revie
    Gradle and SDK requirements carefully since the APK build cannot be run here.
 4. **Calendar legend in dark mode** — review the legend and the day-detail sheet in dark mode for contrast and
    spacing on small screens.
-5. **Visible focus after jumping to a flagged pack** — consider a brief highlight of the row History scrolls to from
-   the Today overlap hint, for sighted touch users who do not see the focus ring.
-6. **Collapsible years in History** — if very long histories still feel heavy, let older year groups collapse.
+5. **Collapsible years in History** — if very long histories still feel heavy, let older year groups collapse.
+6. **Settings wording review** — reread the Settings and backup texts in both languages for clarity and consistent
+   terms ("blister"/"pack", "ciclo"/"period").
