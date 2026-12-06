@@ -63,7 +63,19 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const $ = id => document.getElementById(id);
 
 // Con una finestra aperta l'errore va dentro la finestra: tutto il resto della pagina sta sotto lo sfondo scuro.
-function showErr(msg) { const e = document.querySelector('dialog[open] .dlg-err') || $('err'); e.textContent = msg || ''; e.hidden = !msg; }
+function showErr(msg) {
+  const e = document.querySelector('dialog[open] .dlg-err') || $('err'); e.textContent = msg || ''; e.hidden = !msg;
+  if (!msg) for (const f of document.querySelectorAll('[aria-invalid]')) clearInvalid(f);
+  return e;
+}
+// A wrong value in a field: the message is shown as usual, the field is marked invalid and described by it, and focus
+// moves there, so TalkBack reads which field is wrong and why instead of staying silent on the Save button.
+function fieldErr(id, msg) {
+  const e = showErr(msg), f = $(id);
+  if (!f) return;
+  f.setAttribute('aria-invalid', 'true'); f.setAttribute('aria-describedby', e.id); f.focus();
+}
+function clearInvalid(f) { f.removeAttribute('aria-invalid'); f.removeAttribute('aria-describedby'); }
 let toastTimer = null;
 let undo = null;   // packs as they were before the last delete, while the snackbar still offers "Undo"
 // An optional action ({ label, a }) adds a text button to the snackbar; it stays a little longer so it can be reached.
@@ -229,8 +241,8 @@ const actions = {
   },
   async setup() {
     const v = $('setup-date').value;
-    if (!v) return showErr(T.err.setupDate);
-    if (d2n(v) > d2n(localToday())) return showErr(T.err.future);
+    if (!v) return fieldErr('setup-date', T.err.setupDate);
+    if (d2n(v) > d2n(localToday())) return fieldErr('setup-date', T.err.future);
     state.blisters = [{ start: v, placebo: null }]; state.lastNo = null; ui.tab = 'oggi'; persist();
     if (NATIVE && notif.display !== 'granted') await askPermission();
   },
@@ -241,9 +253,9 @@ const actions = {
   pick() { ui.pickDate = true; render(); },
   pickSave() {
     const v = $('pick-date').value;
-    if (!v) return showErr(T.err.pickDate);
-    if (d2n(v) > d2n(localToday())) return showErr(T.err.future);
-    if (d2n(v) <= d2n(lastB().start) + 23) return showErr(T.err.after24);
+    if (!v) return fieldErr('pick-date', T.err.pickDate);
+    if (d2n(v) > d2n(localToday())) return fieldErr('pick-date', T.err.future);
+    if (d2n(v) <= d2n(lastB().start) + 23) return fieldErr('pick-date', T.err.after24);
     answer('yes', v);
   },
   monthPrev() { goMonth(-1, 'monthPrev'); },
@@ -256,9 +268,9 @@ const actions = {
   edit(el) { ui.editStart = el.dataset.start; openDialog('add', el); },
   addSave() {
     const v = $('add-date').value, o = document.querySelector('[name=add-out]:checked').value;
-    if (!v) return showErr(T.err.addDate);
-    if (state.blisters.some(b => b.start === v && b.start !== ui.editStart)) return showErr(T.err.dup);
-    if (d2n(v) > d2n(localToday())) return showErr(T.err.future);
+    if (!v) return fieldErr('add-date', T.err.addDate);
+    if (state.blisters.some(b => b.start === v && b.start !== ui.editStart)) return fieldErr('add-date', T.err.dup);
+    if (d2n(v) > d2n(localToday())) return fieldErr('add-date', T.err.future);
     const pack = { start: v, placebo: o === 'placebo' ? true : o === 'skip' ? false : null };
     if (ui.editStart) state.blisters = state.blisters.map(b => (b.start === ui.editStart ? pack : b));
     else state.blisters.push(pack);
@@ -305,7 +317,7 @@ const actions = {
   },
   importAsk() {
     try { parseBackup($('backup-in').value); swapConfirm('imp', true); }
-    catch (e) { showErr(T.backupErr[e.message] || T.backupErr.json); }
+    catch (e) { fieldErr('backup-in', T.backupErr[e.message] || T.backupErr.json); }
   },
   unreadableAsk() { swapConfirm('unr', true); },
   unreadableNo() { swapConfirm('unr', false); },
@@ -349,6 +361,7 @@ document.addEventListener('click', e => {
   actions[el.dataset.a] && actions[el.dataset.a](el);
 });
 document.addEventListener('input', e => {
+  if (e.target.getAttribute('aria-invalid')) showErr('');   // the wrong value is being fixed: drop the error
   if (e.target.id === 'add-date') $('add-warn').innerHTML = overlapWarn(e.target.value);
 });
 document.addEventListener('change', async e => {
@@ -654,7 +667,7 @@ function dialogView() {
       <p class="dlg-warn" id="add-warn" aria-live="polite">${overlapWarn(cur ? cur.start : '')}</p>
       <fieldset class="seg"><legend>${T.placeboLegend}</legend><div class="seg-row">${opts.map(([v, l]) =>
         `<label><input type="radio" name="add-out" value="${v}"${v === sel ? ' checked' : ''}><span class="seg-in">${icon('check')}${l}</span></label>`).join('')}</div></fieldset>
-      <p class="dlg-err" hidden></p>
+      <p class="dlg-err" id="dlg-err" role="alert" hidden></p>
       <div class="actions-end"><button class="btn text" data-a="closeDialog">${T.cancel}</button><button class="btn filled" data-a="addSave">${cur ? T.save : T.add}</button></div>
     </div></div></dialog>`;
   }
@@ -680,7 +693,7 @@ function dialogView() {
       <h2 id="dlg-t" class="headline-s" tabindex="-1">${T.backup}</h2>${out}${lost}${out || lost ? `<h3 id="restore-t" class="title-m" tabindex="-1">${T.restore}</h3>` : ''}
       <p class="body-m muted">${T.restoreWhy}</p>
       <textarea id="backup-in" class="input" aria-label="${T.pasteAria}" placeholder='{"blisters":[...]}'></textarea>
-      <p class="dlg-err" hidden></p>
+      <p class="dlg-err" id="dlg-err" role="alert" hidden></p>
       <div class="row" id="imp-ask"><button class="btn outlined" data-a="importAsk">${icon('contentPaste')}${T.import}</button></div>
       <div class="row" id="imp-confirm" hidden><span class="body-m grow" id="imp-q">${T.replaceQ}</span><button class="btn text" data-a="importNo" aria-describedby="imp-q">${T.cancel}</button><button class="btn filled" data-a="importYes">${T.replace}</button></div>
       <div class="actions-end"><button class="btn text" data-a="closeDialog">${T.close}</button></div>

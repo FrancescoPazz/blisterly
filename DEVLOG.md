@@ -2,6 +2,34 @@
 
 Newest entries first.
 
+## 2026-12-06 — Date and backup fields announce their errors
+
+**What:** when Save fails because of a wrong value (no date, a date in the future, a pack already starting that day,
+a date before the 24th active pill, or pasted text that is not a backup), the field at fault is now marked
+`aria-invalid`, described by the error message through `aria-describedby`, and gets the focus. TalkBack therefore
+reads which field is wrong and why, instead of staying silent on the Save button. The error line inside sheets now
+has `role="alert"` like the one on the page. Visually the field takes the Material 3 error state (2px error-colour
+outline and error-coloured label), kept neutral on the primary-coloured "new pack" card where the error colour would
+not have enough contrast. The mark and the message are cleared as soon as the value is changed. Covers the first-pack
+date, the "new pack started on" date on Today, the Add/Edit pack sheet and the Backup restore box.
+
+**Why:** first item of the roadmap (accessibility pass, part four). The focus order of the Add/Edit sheet already
+follows the visual order; the real gap found there was that its errors were not announced at all.
+
+**Files:** `src/app.js` (`showErr`, new `fieldErr` and `clearInvalid`, validation in `setup`, `pickSave`, `addSave`,
+`importAsk`, input listener, `role="alert"` on `.dlg-err`), `src/styles.css` (invalid field state), `DEVLOG.md`,
+`ROADMAP.md`. No new strings; `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`: ok
+- `npm test`: ok
+- `npm run build` / `npm run sync`: ok
+- Playwright on `www/index.html`, Pixel 7 emulation, Italian light and English dark: duplicate and empty dates in the
+  Add sheet, invalid backup text and an empty first-pack date all move focus to the field, set `aria-invalid` and
+  `aria-describedby`, show the error outline; typing a new value clears both. No horizontal overflow, no page or
+  console errors.
+- `./gradlew assembleDebug`: not run, the Android SDK is not available in this environment (Java is).
+
 ## 2026-12-05 — Brief highlight of the row History jumps to
 
 **What:** when the "Open History" button of the Today overlap hint opens History on the flagged pack, that row now

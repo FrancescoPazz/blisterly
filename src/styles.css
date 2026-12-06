@@ -300,6 +300,12 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
 .input:focus { outline: none; border-width: 2px; padding: 0 15px; border-color: var(--md-sys-color-primary); }
 textarea.input { height: 112px; padding: 12px 16px; resize: vertical; font: 13px/18px var(--mono); }
 textarea.input:focus { padding: 11px 15px; }
+/* M3 error state: a field marked invalid by a failed Save keeps a 2px error outline until it is changed */
+.input[aria-invalid="true"] { border-width: 2px; padding: 0 15px; border-color: var(--md-sys-color-error); }
+textarea.input[aria-invalid="true"] { padding: 11px 15px; }
+.field:has(> .input[aria-invalid="true"]) > span { color: var(--md-sys-color-error); }
+.ask .input[aria-invalid="true"] { border-color: var(--md-sys-color-on-primary-container); }
+.ask .field:has(> .input[aria-invalid="true"]) > span { color: inherit; }
 .time {
   height: 40px; padding: 0 12px; border: 0; border-radius: var(--shape-s); font-size: 16px; font-weight: 600;
   field-sizing: content; max-width: 40vw;   /* nella WebView di Android ora e select sarebbero larghissimi */
