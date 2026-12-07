@@ -3,8 +3,7 @@
 Ideas for the next changes, most useful first. Each one should be a small, reviewable change.
 
 1. **First Blisterly build** — after the merge to `main`, check that the GitHub build signs with the new key and
-   publishes `v2.0.N`, install it next to Diario Yaz and move a real backup; then delete the old `DIARIOYAZ_*`
-   secrets.
+   publishes `v2.0.N`, install it next to Diario Yaz and move a real backup.
 2. **Refresh the pill list** — run `npm run pills` every few months; new products are listed as unchecked and need
    their leaflet read before they go into `scripts/pills-checked.json`.
 3. **Skipped-period notice for the latest pack** — decide whether a pack recorded with the placebo or break skipped
