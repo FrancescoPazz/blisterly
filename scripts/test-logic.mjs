@@ -133,7 +133,7 @@ assert.ok(m.periods.some(p => p.skipped && n2d(p.n) === '2026-11-08'));
 map = buildMap(m);
 assert.ok(day(map, '2026-11-04').skipend);
 assert.ok(day(map, '2026-11-05').start && day(map, '2026-11-05').proj);
-assert.deepEqual(day(map, '2026-11-08'), { day: 4, kind: 'active', start: false, period: false, proj: true, skippedPeriod: true });
+assert.deepEqual(day(map, '2026-11-08'), { day: 4, n: 4, kind: 'active', start: false, period: false, proj: true, skippedPeriod: true });
 assert.ok(!day(map, '2026-12-02').skippedPeriod && day(map, '2026-12-02').period);
 map = buildMap(at({ ...skipLast, blisters: [...skipLast.blisters, { start: '2026-11-05', placebo: null }] }, '2026-11-05'));
 assert.ok(day(map, '2026-11-08').skippedPeriod);
@@ -252,6 +252,7 @@ assert.deepEqual(parseBackup(JSON.stringify(mixed)), mixed);
 const one = (pill, extra = {}) => ({ blisters: [{ start: '2026-10-12', placebo: null, ...packRegimen(findPill(pill) || pillOf(pill, extra)) }],
   lastNo: null, settings: { ...SET, pill, ...extra } });
 const kinds = (st, from, to) => { const mp = buildMap(at(st, from)); return Array.from({ length: d2n(to) - d2n(from) + 1 }, (_, i) => mp.get(d2n(from) + i).kind); };
+const notifPlan = st => planNotifications(st, d2n('2026-11-01'));
 const notif = (st, today) => planNotifications(st, d2n(today)).map(p => [n2d(p.n), p.kind, p.actionTypeId || '', p.day || '', p.pause === undefined ? '' : p.pause]);
 
 // 21 + 7 tablet-free days (Yasmin): tablet-free days from day 22, question on day 22 with "Break", period on day 28.
@@ -445,7 +446,7 @@ assert.deepEqual([ld.status, ld.unreadable], ['unreadable', '{bad']);
 
 // Spoken label of the Today pack follows the phase of the pack, in both languages.
 {
-  const it = strings('it').packAria, en = strings('en').packAria;
+  const it = (d, skip) => strings('it').packAria(d, skip, 24, 4, false), en = (d, skip) => strings('en').packAria(d, skip, 24, 4, false);
   assert.equal(it(1, null), 'Blister attuale, giorno 1: compressa attiva 1 di 24, ne restano 23; poi 4 placebo');
   assert.equal(en(12, true), 'Current pack, day 12: active pill 12 of 24, 12 left; placebos skipped, then a new pack');
   assert.equal(en(24, false), 'Current pack, day 24: active pill 24 of 24; then 4 placebos');
@@ -453,6 +454,25 @@ assert.deepEqual([ld.status, ld.unreadable], ['unreadable', '{bad']);
   assert.equal(en(28, false), 'Current pack, day 28: placebo 4 of 4, all 24 active pills taken');
   assert.equal(en(25, true), 'Pack finished: 24 active pills taken, placebos skipped; waiting for the new pack');
   assert.equal(it(30, false), 'Blister finito: 24 attive prese e 4 placebo; in attesa del blister nuovo');
+  // 21 + 7 tablet-free days and 28 with no break.
+  assert.equal(strings('it').packAria(23, null, 21, 7, true), 'Blister attuale, giorno 23: pausa, giorno 2 di 7, le 21 attive sono finite');
+  assert.equal(strings('en').packAria(3, null, 21, 7, true), 'Current pack, day 3: active pill 3 of 21, 18 left; then 7 days off');
+  assert.equal(strings('en').packAria(28, null, 28, 0, false), 'Current pack, day 28: active pill 28 of 28; then a new pack');
+  assert.equal(strings('it').packAria(29, null, 28, 0, false), 'Blister finito: 28 attive prese; in attesa del blister nuovo');
 }
+
+// Notification texts for every regimen: a title and a body, the right day and word (placebo or break), nothing undefined.
+for (const L of [it, en]) {
+  for (const st of [yasmin, lasca, arianna, klaira, cera, slinda, ext, sw, rx3p]) {
+    for (const p of planNotifications(st, d2n('2026-11-01'), 400)) {
+      const [title, body] = L.msg[p.kind](p);
+      assert.ok(title && body && !/undefined|NaN|null/.test(title + body), `${L.lang} ${p.kind} ${title} ${body}`);
+    }
+  }
+}
+assert.equal(it.msg[KIND.PLACEBO_Q](notifPlan(yasmin).find(p => p.kind === KIND.PLACEBO_Q))[0], 'Giorno 22 · pausa o blister nuovo?');
+assert.equal(en.msg[KIND.PLACEBO_Q](notifPlan(lasca).find(p => p.kind === KIND.PLACEBO_Q))[0], 'Day 22 · placebos or a new pack?');
+assert.equal(en.msg[KIND.PLACEBO_Q](notifPlan(base).find(p => p.kind === KIND.PLACEBO_Q))[0], 'Day 25 · placebos or a new pack?');
+assert.equal(it.msg[KIND.PERIOD](notifPlan(yasmin).find(p => p.kind === KIND.PERIOD))[1], 'Se hai fatto la pausa, oggi è il giorno previsto del ciclo.');
 
 console.log('Tutti i test sui calcoli sono passati.');

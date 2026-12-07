@@ -35,6 +35,7 @@ const periodDay = b => b.s + b.a + b.o - 1;          // ultimo giorno di placebo
 // "Placebo or a new pack?" is asked only where the leaflet explains skipping (custom and unlisted pills: when they have days off).
 const skippable = b => { const p = findPill(b.pill); return b.o > 0 && (p ? p.skip : true); };
 const kindOf = (b, day) => (day <= b.a ? 'active' : b.pause ? 'break' : 'placebo');
+const nIn = (b, day) => (day <= b.a ? day : day - b.a);
 
 export function compute(st, t) {
   const settings = st.settings || {};
@@ -64,7 +65,7 @@ export function compute(st, t) {
   else if (day > len) q = snoozed ? { type: 'snoozed' } : { type: 'blister', late: t - nominalNext };
 
   const periods = [];
-  B.forEach(b => { if (b.p === false && b.per) periods.push({ n: periodDay(b), skipped: true }); });
+  B.forEach(b => { if (b.p === false && b.per) periods.push({ n: periodDay(b), skipped: true, pause: b.pause }); });
   if (last.p !== false && last.per) periods.push({ n: periodDay(last), tentative: last.p === null && skippable(last), current: true });
   proj.forEach(b => { if (b.per) periods.push({ n: periodDay(b), projected: true }); });
   periods.sort((a, b) => a.n - b.n);
@@ -74,7 +75,11 @@ export function compute(st, t) {
   return { B, last, prev, day, len, phase, q, nominalNext, nextStart, proj, periods, skipNote, t, pill, canSkip: skippable(last) };
 }
 
-/** Mappa giorno → informazioni per il calendario. */
+/**
+ * Mappa giorno → informazioni per il calendario: day (giorno del blister), n (numero dentro la fase: attiva n,
+ * placebo n, pausa n), kind ('active' | 'placebo' | 'break' | 'gap'), start, period, proj, skipend ('placebo' o
+ * 'break' sull'ultima attiva di un blister con quei giorni saltati), skippedPeriod.
+ */
 export function buildMap(m) {
   const map = new Map();
   m.B.forEach((b, i) => {
@@ -83,8 +88,8 @@ export function buildMap(m) {
     const end = next !== null ? Math.min(b.s + len, next) : b.s + len;
     for (let d = b.s; d < end; d++) {
       const day = d - b.s + 1;
-      map.set(d, { day, kind: kindOf(b, day), start: day === 1, period: b.per && day === b.a + b.o, proj: d > m.t,
-        skipend: b.p === false && day === b.a });
+      map.set(d, { day, n: nIn(b, day), kind: kindOf(b, day), start: day === 1, period: b.per && day === b.a + b.o, proj: d > m.t,
+        skipend: b.p === false && day === b.a && (b.pause ? 'break' : 'placebo') });
     }
     const gapEnd = next !== null ? next : m.nextStart;
     for (let d = end; d < gapEnd; d++) map.set(d, { kind: 'gap', late: d - end + 1, proj: d > m.t });
@@ -92,7 +97,7 @@ export function buildMap(m) {
   m.proj.forEach(b => {
     for (let d = b.s; d < b.s + b.a + b.o; d++) {
       const day = d - b.s + 1;
-      map.set(d, { day, kind: kindOf(b, day), start: day === 1, period: b.per && day === b.a + b.o, proj: true });
+      map.set(d, { day, n: nIn(b, day), kind: kindOf(b, day), start: day === 1, period: b.per && day === b.a + b.o, proj: true });
     }
   });
   // After the projected packs, so a skipped period on the expected next pack keeps its marker.
@@ -161,13 +166,13 @@ export function planNotifications(st, t, horizon = 100) {
 
   const { last } = m;
   if (last.p === null) placeboSeq(last);
-  if (last.p !== false && last.per) add(periodDay(last), KIND.PERIOD, last.s, { confirmed: last.p === true || !skippable(last) });
+  if (last.p !== false && last.per) add(periodDay(last), KIND.PERIOD, last.s, { confirmed: last.p === true || !skippable(last), pause: last.pause });
   // Also when the placebo of the latest pack was skipped: the new pack is then expected the day after its last active tablet.
   blisterSeq(m.nextStart, last.s, m.nominalNext);
-  if (m.prev && m.prev.p === false && m.prev.per) add(periodDay(m.prev), KIND.SKIPPED, m.prev.s, { next: last.per ? periodDay(last) : null });
+  if (m.prev && m.prev.p === false && m.prev.per) add(periodDay(m.prev), KIND.SKIPPED, m.prev.s, { next: last.per ? periodDay(last) : null, pause: m.prev.pause });
   m.proj.slice(0, 3).forEach(b => {
     placeboSeq(b);
-    if (b.per) add(periodDay(b), KIND.PERIOD, b.s, { confirmed: !skippable(b) });
+    if (b.per) add(periodDay(b), KIND.PERIOD, b.s, { confirmed: !skippable(b), pause: b.pause });
     blisterSeq(b.s + b.a + b.o, b.s, b.s + b.a + b.o);
   });
   rxList(st, m).forEach(b => add(rxDay(b), KIND.RX, b.s));

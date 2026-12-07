@@ -215,6 +215,7 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
   background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
 }
 .pill.pl { background: var(--md-sys-color-surface-container-lowest); color: var(--md-sys-color-on-surface-variant); box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); }
+.pill.br { background: transparent; color: var(--md-sys-color-on-surface-variant); border: 1.5px dotted var(--md-sys-color-outline); }   /* giorno di pausa: nessuna compressa */
 .pill.taken { background: transparent; color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 65%, transparent); border: 1.5px dashed var(--md-sys-color-outline-variant); }   /* alveolo vuoto */
 .pill.flow { box-shadow: inset 0 0 0 2px var(--md-sys-color-primary); }
 .pill.skip { opacity: .45; }
@@ -268,6 +269,10 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
 .d.active::before, .d.placebo::before { box-shadow: inset 0 1px var(--edge), inset 0 -1px var(--edge), inset var(--edge-l, 0) 0 var(--edge), inset var(--edge-r, 0) 0 var(--edge); }
 .d.bs::before { left: 3px; border-radius: 18px 0 0 18px; --edge-l: 1px; }
 .d.be::before { right: 3px; border-top-right-radius: 18px; border-bottom-right-radius: 18px; --edge-r: -1px; }
+/* Tablet-free days: a dashed outline with no fill, open on the inner sides like the other bands */
+.d.break::before { border: 1px dashed var(--md-sys-color-outline); border-left-width: 0; border-right-width: 0; }
+.d.break.bs::before { border-left-width: 1px; }
+.d.break.be::before { border-right-width: 1px; }
 .d.proj::before { opacity: .5; }
 .d .n { position: relative; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-variant-numeric: tabular-nums; }
 .d.active .n { color: var(--md-sys-color-on-secondary-container); }
@@ -284,6 +289,7 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
 .legend .dot { width: 12px; border-radius: 50%; }
 .legend .mk { width: 6px; height: 6px; border-radius: 50%; }
 .legend .a { background: var(--md-sys-color-secondary-container); box-shadow: inset 0 0 0 1px var(--md-sys-color-secondary); }
+.legend .b { border: 1px dashed var(--md-sys-color-outline); }
 .legend .p { background: var(--md-sys-color-surface-container-highest); box-shadow: inset 0 0 0 1px var(--md-sys-color-outline); }
 .legend .c { background: var(--md-sys-color-primary); }
 .legend .cp { outline: 1.5px dashed var(--md-sys-color-primary); outline-offset: -1.5px; }

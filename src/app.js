@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { App } from '@capacitor/app';
-import { DAY, d2n, n2d, localToday, compute, buildMap, planNotifications, applyAnswer, parseBackup, nextRx, shiftRx } from './logic.js';
+import { DAY, d2n, n2d, localToday, compute, buildMap, planNotifications, applyAnswer, parseBackup, nextRx, shiftRx, newPack } from './logic.js';
 import { strings, pickLang } from './i18n.js';
 import { overlappingPack, overlapCount, newestOverlapping, packsByYear } from './checks.js';
 import { STORE_KEY, UNREADABLE_KEY, loadStored } from './store.js';
@@ -139,6 +139,7 @@ async function registerNotificationTexts() {
     await LocalNotifications.createChannel({ id: CHANNEL, name: T.channelName, description: T.channelDesc, importance: 4, visibility: 1, vibration: true });
     await LocalNotifications.registerActionTypes({ types: [
       { id: 'PLACEBO', actions: [{ id: 'placebo', title: T.btnPlacebo }, { id: 'skip', title: T.btnNewPack }] },
+      { id: 'BREAK', actions: [{ id: 'placebo', title: T.btnBreak }, { id: 'skip', title: T.btnNewPack }] },
       { id: 'BLISTER', actions: [{ id: 'yes', title: T.yes }, { id: 'no', title: T.no }] },
     ] });
   } catch (e) { /* le notifiche restano disattivate, l'app funziona comunque */ }
@@ -201,18 +202,20 @@ function onNotificationAction(ev) {
   const id = ev.actionId, x = (ev.notification && ev.notification.extra) || {};
   ui.tab = 'oggi'; ui.dialog = null;
   if (!state || !T.answered[id]) { render(); return; }      // semplice tocco sulla notifica: apre l'app sulla domanda
-  const next = applyAnswer(state, id, x.blisterStart, x.date);
+  const b = state.blisters.find(p => p.start === x.blisterStart), next = applyAnswer(state, id, x.blisterStart, x.date);
   if (!next) { toast(T.alreadyAnswered); render(); return; }
   next.settings = state.settings;
-  state = next; persist(); toast(T.answered[id]);
+  state = next; persist(); toast(answeredMsg(id, b));
 }
+// "Placebo" also answers for tablet-free days: the confirmation names the break for those packs.
+const answeredMsg = (kind, b) => T.answered[kind === 'placebo' && b && b.pause ? 'break' : kind];
 
 /* ---------- azioni ---------- */
 const lastB = () => state.blisters[state.blisters.length - 1];
 function answer(kind, date) {
-  const next = applyAnswer(state, kind, lastB().start, date || localToday());
+  const b = lastB(), next = applyAnswer(state, kind, b.start, date || localToday());
   if (!next) return showErr(T.err.answer);
-  next.settings = state.settings; state = next; ui.pickDate = false; persist(); toast(T.answered[kind]);
+  next.settings = state.settings; state = next; ui.pickDate = false; persist(); toast(answeredMsg(kind, b));
 }
 function setTab(tab) { ui.tab = tab; render(); window.scrollTo(0, 0); }
 // The screen is rebuilt on every change, so the button that opened a sheet is a new element once the sheet closes.
@@ -244,7 +247,7 @@ const actions = {
     const v = $('setup-date').value;
     if (!v) return fieldErr('setup-date', T.err.setupDate);
     if (d2n(v) > d2n(localToday())) return fieldErr('setup-date', T.err.future);
-    state.blisters = [{ start: v, placebo: null }]; state.lastNo = null; ui.tab = 'oggi'; persist();
+    state.blisters = [newPack(state, v)]; state.lastNo = null; ui.tab = 'oggi'; persist();
     if (NATIVE && notif.display !== 'granted') await askPermission();
   },
   placebo() { answer('placebo'); },
@@ -256,7 +259,8 @@ const actions = {
     const v = $('pick-date').value;
     if (!v) return fieldErr('pick-date', T.err.pickDate);
     if (d2n(v) > d2n(localToday())) return fieldErr('pick-date', T.err.future);
-    if (d2n(v) <= d2n(lastB().start) + 23) return fieldErr('pick-date', T.err.after24);
+    const a = compute(state, d2n(localToday())).last.a;
+    if (d2n(v) < d2n(lastB().start) + a) return fieldErr('pick-date', T.err.afterActive(a));
     answer('yes', v);
   },
   monthPrev() { goMonth(-1, 'monthPrev'); },
@@ -268,11 +272,13 @@ const actions = {
   // The same sheet adds a new pack or, with ui.editStart set, changes the start date and placebo outcome of a recorded one.
   edit(el) { ui.editStart = el.dataset.start; openDialog('add', el); },
   addSave() {
-    const v = $('add-date').value, o = document.querySelector('[name=add-out]:checked').value;
+    // Without placebo or tablet-free days there is no choice to make: the pack just ends.
+    const v = $('add-date').value, r = document.querySelector('[name=add-out]:checked'), o = r ? r.value : 'placebo';
     if (!v) return fieldErr('add-date', T.err.addDate);
     if (state.blisters.some(b => b.start === v && b.start !== ui.editStart)) return fieldErr('add-date', T.err.dup);
     if (d2n(v) > d2n(localToday())) return fieldErr('add-date', T.err.future);
-    const pack = { start: v, placebo: o === 'placebo' ? true : o === 'skip' ? false : null };
+    // An edited pack keeps its pill and regimen; a new one follows the pill chosen in the settings.
+    const pack = { ...sheetPack(), start: v, placebo: o === 'placebo' ? true : o === 'skip' ? false : null };
     if (ui.editStart) state.blisters = state.blisters.map(b => (b.start === ui.editStart ? pack : b));
     else state.blisters.push(pack);
     const edited = ui.editStart; ui.dialog = null; ui.editStart = null; persist();
@@ -449,18 +455,20 @@ function setupView() {
 function askView(m) {
   const q = m.q; if (!q) return '';
   if (q.type === 'placebo') {
-    const late = q.day > 25;
+    // Asked from the day after the last active pill: placebo (or tablet-free) days, or a new pack straight away.
+    const b = m.last, first = b.s + b.a, d = b.a + 1, late = q.day > d, nx = m.proj[0];
+    const next = nx.per ? T.fmtLong(first + nx.a + nx.o - 1) : null;   // period of a new pack started on the first day off
     return `<section class="card ask" aria-label="${T.askLabel}">
-      <div class="ask-tag label-l">${icon('pill')}${late ? T.day25On(T.fmt(m.last.s + 24)) : T.day25Today}</div>
-      <h2>${late ? T.placeboQLate : T.placeboQ}</h2>
-      <p>${T.placeboWhy(T.fmtLong(m.last.s + 27), late ? T.fmt(m.last.s + 24) : null, T.fmtLong(m.last.s + 24 + 27))}</p>
-      <div class="actions"><button class="btn filled m" data-a="placebo">${T.btnPlacebo}</button><button class="btn outlined m" data-a="skip">${T.btnNewPack}</button></div>
+      <div class="ask-tag label-l">${icon('pill')}${late ? T.dayOn(d, T.fmt(first)) : T.dayToday(d)}</div>
+      <h2>${late ? T.offQLate(d, b.pause) : T.offQ(b.pause)}</h2>
+      <p>${T.placeboWhy(T.fmtLong(b.s + b.a + b.o - 1), late ? T.fmt(first) : null, next, b.pause)}</p>
+      <div class="actions"><button class="btn filled m" data-a="placebo">${b.pause ? T.btnBreak : T.btnPlacebo}</button><button class="btn outlined m" data-a="skip">${T.btnNewPack}</button></div>
     </section>`;
   }
   if (q.type === 'blister') {
     const extra = q.late > 0 ? `<p>${T.packLate(T.fmt(m.nominalNext), T.rel(m.nominalNext, m.t))}</p>` : '';
     const picker = ui.pickDate
-      ? `<div class="row pick"><label class="field"><span>${T.startDate}</span><input type="date" class="input" id="pick-date" min="${n2d(m.last.s + 24)}" max="${localToday()}"></label><button class="btn filled m" data-a="pickSave">${T.save}</button></div>`
+      ? `<div class="row pick"><label class="field"><span>${T.startDate}</span><input type="date" class="input" id="pick-date" min="${n2d(m.last.s + m.last.a)}" max="${localToday()}"></label><button class="btn filled m" data-a="pickSave">${T.save}</button></div>`
       : `<button class="btn text" data-a="pick">${T.otherDay}</button>`;
     return `<section class="card ask" aria-label="${T.askLabel}">
       <div class="ask-tag label-l">${icon('eventRepeat')}${T.packStart}</div>
@@ -482,7 +490,7 @@ function skipView(m) {
   const head = s.skipped > m.t ? T.skipFuture : s.skipped === m.t ? T.skipToday : T.skipPast;
   return `<section class="card notice" role="status">${icon('eventBusy')}<div>
     <h2 class="title-m">${head}</h2>
-    <p class="body-m">${T.skipWhy(T.fmtLong(m.last.s), T.fmtLong(s.skipped), s.next && T.fmtLong(s.next.n))}</p>
+    <p class="body-m">${T.skipWhy(T.fmtLong(m.last.s), T.fmtLong(s.skipped), s.next && T.fmtLong(s.next.n), m.prev.pause)}</p>
   </div></section>`;
 }
 
@@ -495,38 +503,41 @@ function overlapView() {
 }
 
 function todayView(m) {
-  const { phase, last, day } = m;
+  const { phase, last, day } = m, { a, o } = last;
   const count = (n, of) => `<div class="count" role="img" aria-label="${T.of(n, of)}"><span class="display">${n}</span><span class="of">/${of}</span></div>`;
   let big, title, sub;
   if (phase.kind === 'active') {
-    big = count(phase.pill, 24); title = T.active;
-    sub = phase.pill === 24 ? T.lastActive : T.activeLeft(24 - phase.pill);
-  } else if (phase.kind === 'placebo') {
-    big = count(phase.pill - 24, 4); title = T.placebo;
-    sub = phase.pill === 28 ? T.periodToday : T.periodOn(T.fmtLong(last.s + 27));
+    big = count(phase.pill, a); title = T.active;
+    sub = phase.pill === a ? T.lastActive(last.p === false ? 0 : o, last.pause, last.p === null && m.canSkip) : T.activeLeft(a - phase.pill);
+  } else if (phase.kind !== 'waiting') {
+    big = count(phase.pill - a, o); title = phase.kind === 'break' ? T.breakTitle : T.placebo;
+    sub = !last.per ? T.noPeriodNote : phase.pill === a + o ? T.periodToday : T.periodOn(T.fmtLong(last.s + a + o - 1));
   } else {
     big = `<span class="wait">${icon('eventRepeat')}</span>`; title = T.between;
     sub = phase.late > 0 ? T.packWas(T.fmt(m.nominalNext)) : T.packToday;
   }
-  const pills = Array.from({ length: 28 }, (_, i) => {
-    const n = i + 1, isPl = n > 24;
-    const cls = ['pill', isPl ? 'pl' : '', n < day ? 'taken' : '', n === day ? 'now' : '', isPl && last.p === false ? 'skip' : '', n === 28 && last.p !== false && n !== day ? 'flow' : ''].join(' ');
+  const pills = Array.from({ length: a + o }, (_, i) => {
+    const n = i + 1, off = n > a;
+    const cls = ['pill', off ? (last.pause ? 'br' : 'pl') : '', n < day ? 'taken' : '', n === day ? 'now' : '', off && last.p === false ? 'skip' : '',
+      last.per && n === a + o && last.p !== false && n !== day ? 'flow' : ''].join(' ');
     return `<span class="${cls}">${n}</span>`;
   }).join('');
   return `<section class="card hero">
     <div class="hero-row">${big}<div><h2 class="title-l">${title}</h2><p class="body-m muted">${sub}</p></div></div>
-    <div class="blister" role="img" aria-label="${T.packAria(Math.max(day, 1), last.p === false)}">${pills}</div>
+    <div class="blister" role="img" aria-label="${T.packAria(Math.max(day, 1), last.p === false, a, o, last.pause)}">${pills}</div>
     <p class="body-s muted pack-count">${T.packCount(m.B.length, T.fmtFull(m.B[0].s))}</p>
   </section>`;
 }
 
 function nextView(m) {
-  const { last, day, t } = m;
+  const { last, day, t } = m, nx = m.proj[0];
   const nextPeriod = m.periods.find(p => p.n >= t && !p.skipped);
+  // The next placebo or tablet-free days: in this pack until its active pills are over, then in the next one (if it has any).
+  const off = last.p !== false && last.o > 0 && day <= last.a ? last : nx.o > 0 ? nx : null;
   const items = [
-    nextPeriod && [nextPeriod.n, 'waterDrop', 'primary', T.expectedPeriod, nextPeriod.tentative ? T.ifPlacebo : ''],
-    [(last.p !== false && day < 25) ? last.s + 24 : m.proj[0].s + 24, 'pill', '', T.firstPlacebo, T.day25],
-    [m.nextStart, 'eventRepeat', '', T.nextPack, last.p === null && day <= 28 ? T.afterPlacebo : ''],
+    nextPeriod && [nextPeriod.n, 'waterDrop', 'primary', T.expectedPeriod, nextPeriod.tentative ? T.ifOff(last.pause) : ''],
+    off && [off.s + off.a, 'pill', '', T.firstOff(off.pause), T.dayN(off.a + 1)],
+    [m.nextStart, 'eventRepeat', '', T.nextPack, last.p === null && last.o > 0 && day <= last.a + last.o ? T.afterOff(last.pause) : ''],
     [nextRx(state, m), 'prescriptions', 'neutral', T.rx, T.rxAsk],
   ].filter(Boolean).sort((a, b) => a[0] - b[0]);
   return `<section class="card"><h2 class="title-m">${T.upcoming}</h2><ul class="list">${items.map(([n, ic, tone, head, extra]) =>
@@ -561,9 +572,9 @@ function calendarView(m) {
         if (col === 0 || k === 0 || info.start || !prev || prev.kind !== info.kind) cls.push('bs');
         if (col === 6 || k === daysIn - 1 || !next || next.kind !== info.kind || next.start) cls.push('be');
         if (info.period) cls.push('period');
-        tip.push(info.period ? C.period : info.kind === 'placebo' ? C.placebo(info.day - 24) : C.active(info.day));
+        tip.push(info.period ? C.period : C[info.kind](info.n));
         if (info.start) { mark = true; tip.push(C.start); }
-        if (info.skipend) { mark = true; cls.push('skipend'); tip.push(C.skipEnd); }
+        if (info.skipend) { mark = true; cls.push('skipend'); tip.push(C.skipEnd(info.skipend)); }
       }
       if (info.skippedPeriod) { cls.push('skipped'); tip.push(C.skipped); }
       if (info.proj) cls.push('proj');
@@ -578,27 +589,27 @@ function calendarView(m) {
   const dayDetail = `<p class="cal-detail body-m" aria-live="polite">${detail
     ? `<strong>${esc(dHead)}</strong><span>${esc(dText.charAt(0).toUpperCase() + dText.slice(1))}</span>`
     : `<span class="muted">${C.hint}</span>`}</p>`;
-  const lg = T.legend;
+  // The legend lists what this diary can show: placebo and break bands, periods and skips only for pills that have them.
+  const all = [...map.values()], has = k => all.some(i => i.kind === k), per = all.some(i => i.period);
+  const skips = m.pill.skip || all.some(i => i.skipend || i.skippedPeriod), lg = T.legend;
+  const legend = [['a', lg.active], has('placebo') && ['p', lg.placebo], has('break') && ['b', lg.break], per && ['dot c', lg.period],
+    per && ['dot cp', lg.periodProj], ['mk st', lg.start], skips && ['mk ps', lg.skipEnd], skips && ['dot cs', lg.skipped]];
   return `<section class="card cal-card">
     <div class="card-head cal-head"><h2 class="title-l" tabindex="-1">${T.monthTitle(first)}</h2>
       <div class="row" style="gap:0">${away ? `<button class="btn text" data-a="monthToday">${T.todayBtn}</button>` : ''}<button class="icon-btn" data-a="monthPrev" aria-label="${T.prevMonth}">${icon('chevronLeft')}</button><button class="icon-btn" data-a="monthNext" aria-label="${T.nextMonth}">${icon('chevronRight')}</button></div>
     </div>
     <div class="cal${slide ? ' slide-' + slide : ''}">${cells}</div>
     ${dayDetail}
-    <div class="legend">
-      <span><i class="a"></i>${lg[0]}</span><span><i class="p"></i>${lg[1]}</span>
-      <span><i class="dot c"></i>${lg[2]}</span><span><i class="dot cp"></i>${lg[3]}</span>
-      <span><i class="mk st"></i>${lg[4]}</span><span><i class="mk ps"></i>${lg[5]}</span>
-      <span><i class="dot cs"></i>${lg[6]}</span>
-    </div>
+    <div class="legend">${legend.filter(Boolean).map(([c, l]) => `<span><i class="${c}"></i>${l}</span>`).join('')}</div>
   </section>`;
 }
 
 function periodsView(m) {
-  const up = m.periods.filter(p => p.n >= m.t).slice(0, 6);
-  return `<section class="card"><div><h2 class="title-m">${T.nextPeriods}</h2><p class="body-m muted">${T.ifAllPlacebo}</p></div><ul class="list">${up.map(p => {
-    const [ic, tone, sub] = p.skipped ? ['eventBusy', 'tertiary', T.skippedNoPeriod]
-      : p.current ? ['waterDrop', 'primary', p.tentative ? T.currentTentative : T.currentConfirmed]
+  const up = m.periods.filter(p => p.n >= m.t).slice(0, 6), { last } = m;
+  if (!up.length) return `<section class="card"><h2 class="title-m">${T.nextPeriods}</h2><p class="body-m muted">${T.noPeriods}</p></section>`;
+  return `<section class="card"><div><h2 class="title-m">${T.nextPeriods}</h2><p class="body-m muted">${T.ifAllOff(m.proj[0].pause)}</p></div><ul class="list">${up.map(p => {
+    const [ic, tone, sub] = p.skipped ? ['eventBusy', 'tertiary', T.skippedNoPeriod(p.pause)]
+      : p.current ? ['waterDrop', 'primary', p.tentative ? T.currentTentative(last.a + 1) : last.p === true ? T.currentConfirmed(last.pause) : T.currentPack]
         : ['waterDrop', '', ''];
     return `<li class="li"><span class="av ${tone}">${icon(ic)}</span><div><div class="li-h">${T.fmtLong(p.n)}</div>${sub ? `<div class="li-s">${sub}</div>` : ''}</div><span class="li-t">${T.rel(p.n, m.t)}</span></li>`;
   }).join('')}</ul></section>`;
@@ -611,12 +622,13 @@ function historySummary(m) {
 
 function historyView() {
   const row = b => {
-    const s = d2n(b.start), period = T.fmt(s + 27);
-    const [ic, tone, sub] = b.placebo === true ? ['checkCircle', '', T.histTaken(period)]
-      : b.placebo === false ? ['skipNext', 'tertiary', T.histSkipped(period)]
-        : ['pill', 'primary', T.histOpen(period)];
-    // Packs whose start is less than 24 days from another one are flagged, so old typos are easy to spot.
-    const o = overlappingPack(state.blisters, b.start);
+    // The period is the last placebo or tablet-free day; pills without one (progestogen only) just say how the pack went.
+    const s = d2n(b.start), period = T.fmt(s + b.active + b.off - 1), per = b.period;
+    const [ic, tone, sub] = b.placebo === true ? ['checkCircle', '', per ? T.histTaken(period, b.pause) : T.histDone]
+      : b.placebo === false ? ['skipNext', 'tertiary', per ? T.histSkipped(period, b.pause) : T.histDone]
+        : ['pill', 'primary', per ? T.histOpen(period) : T.histNow];
+    // Packs that start before the active pills of another one are over are flagged, so old typos are easy to spot.
+    const o = overlappingPack(state.blisters, b.start, null, b.active);
     const warn = o ? `<div class="li-s li-warn">${icon('info')}<span>${T.histOverlap(T.fmt(d2n(o)))}</span></div>` : '';
     return `<li class="li"><span class="av ${tone}">${icon(ic)}</span>
       <div><div class="li-h">${T.fmtFull(s)}</div><div class="li-s">${sub}</div>${warn}</div>
@@ -645,29 +657,32 @@ function settingsView(m) {
       : granted ? item('notifications', '', T.notif, T.notifOn, `<button class="btn tonal" data-a="testNotif">${T.test}</button>`)
         : item('notificationsOff', 'neutral', T.notif, T.notifOff, `<button class="btn filled" data-a="notifOn">${T.enable}</button>`)}
     ${NATIVE && granted && notif.exact !== 'granted' && notif.exact !== 'unknown' ? item('alarm', '', T.exact, T.exactSub, `<button class="btn tonal" data-a="exactOn">${T.allow}</button>`) : ''}
-    ${item('prescriptions', '', T.rx, T.rxSub(T.fmt(rx), T.rel(rx, m.t)), `<button class="btn outlined" data-a="rxShift" aria-label="${T.moveAria}">${T.move}</button>`)}
+    ${item('prescriptions', '', T.rx, T.rxSub(state.settings.rxPacks || 2, T.fmt(rx), T.rel(rx, m.t)), `<button class="btn outlined" data-a="rxShift" aria-label="${T.moveAria}">${T.move}</button>`)}
     ${item('translate', '', T.language, T.langSub, langSel)}
     ${item('backup', '', T.backup, T.backupSub, `<button class="btn outlined" data-a="backupOpen">${T.open}</button>`)}
   </ul></section>`;
 }
 
-// Gentle warning under the date in the pack sheet: a start less than 24 days from another pack is almost always a typo.
+// The pack in the add/edit sheet: the recorded one being edited, or a new one with the pill chosen in the settings.
+const sheetPack = () => (ui.editStart && state.blisters.find(b => b.start === ui.editStart)) || newPack(state, null);
+
+// Gentle warning under the date in the pack sheet: a start before the active pills of another pack are over is almost always a typo.
 function overlapWarn(v) {
-  const o = overlappingPack(state.blisters, v, ui.editStart);
+  const o = overlappingPack(state.blisters, v, ui.editStart, sheetPack().active);
   return o ? `${icon('info')}<span>${T.overlapWarn(T.fmtFull(d2n(o)))}</span>` : '';
 }
 
 function dialogView() {
   if (ui.dialog === 'add') {
-    const opts = [['placebo', T.optTaken], ['skip', T.optSkipped], ['open', T.optOpen]];
-    const cur = ui.editStart && state.blisters.find(b => b.start === ui.editStart);
+    const cur = ui.editStart && state.blisters.find(b => b.start === ui.editStart), reg = sheetPack();
+    const opts = [['placebo', T.optTaken(reg.pause)], ['skip', T.optSkipped(reg.pause)], ['open', T.optOpen]];
     const sel = !cur ? 'placebo' : cur.placebo === true ? 'placebo' : cur.placebo === false ? 'skip' : 'open';
     return `<dialog id="dlg" class="sheet" aria-labelledby="dlg-t"><div><div class="handle"></div><div class="dlg-body">
       <h2 id="dlg-t" class="headline-s">${cur ? T.editTitle : T.addTitle}</h2>
       <label class="field"><span>${T.firstPill}</span><input type="date" class="input" id="add-date" max="${localToday()}"${cur ? ` value="${esc(cur.start)}"` : ''}></label>
       <p class="dlg-warn" id="add-warn" aria-live="polite">${overlapWarn(cur ? cur.start : '')}</p>
-      <fieldset class="seg"><legend>${T.placeboLegend}</legend><div class="seg-row">${opts.map(([v, l]) =>
-        `<label><input type="radio" name="add-out" value="${v}"${v === sel ? ' checked' : ''}><span class="seg-in">${icon('check')}${l}</span></label>`).join('')}</div></fieldset>
+      ${reg.off ? `<fieldset class="seg"><legend>${T.offLegend(reg.pause)}</legend><div class="seg-row">${opts.map(([v, l]) =>
+        `<label><input type="radio" name="add-out" value="${v}"${v === sel ? ' checked' : ''}><span class="seg-in">${icon('check')}${l}</span></label>`).join('')}</div></fieldset>` : ''}
       <p class="dlg-err" id="dlg-err" role="alert" hidden></p>
       <div class="actions-end"><button class="btn text" data-a="closeDialog">${T.cancel}</button><button class="btn filled" data-a="addSave">${cur ? T.save : T.add}</button></div>
     </div></div></dialog>`;
