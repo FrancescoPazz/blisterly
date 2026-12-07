@@ -18,7 +18,7 @@ export const GENERIC = [
 
 export const CUSTOM = 'custom';
 export const MIGRATED = 'yaz/24-4';   // the pill of data saved before the app let users choose one
-export const LIMITS = { active: [1, 84], off: [0, 7] };
+export const LIMITS = { active: [7, 84], off: [0, 7] };
 export const PACKS_PER_RX = [1, 6];
 
 const ALL = new Map([...PRODUCTS, ...GENERIC].map(p => [p.id, p]));

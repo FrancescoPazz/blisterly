@@ -1,11 +1,8 @@
 // Logica del blister. Funzioni pure, senza DOM: usate dall'app e dai test.
 // Le date sono stringhe "AAAA-MM-GG" oppure numeri di giorno (giorni dal 1970-01-01, UTC).
-import { MIGRATED, PACKS_PER_RX, validCustom, pillOf, packRegimen } from './pills.js';
+import { MIGRATED, PACKS_PER_RX, validCustom, pillOf, packRegimen, findPill, currentPill } from './pills.js';
 
 export const DAY = 864e5;
-export const ACTIVE = 24;      // compresse attive
-export const LENGTH = 28;      // blister completo con placebo
-const RX_DAY = 21;             // giorno del blister in cui ricordare la ricetta: una settimana prima della fine
 
 export const d2n = s => { const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / DAY); };
 export const n2d = n => new Date(n * DAY).toISOString().slice(0, 10);
@@ -13,160 +10,196 @@ export const localToday = (now = new Date()) =>
   now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
 
 /**
- * Stato salvato: { blisters: [{ start, placebo: true | false | null }], lastNo: "AAAA-MM-GG" | null,
- *                 settings: { time: "HH:MM", rx: "AAAA-MM-GG" | null, lang: "auto" | "it" | "en" } }
- * placebo: true = placebo prese, false = placebo saltate (blister nuovo il giorno 25), null = ancora da decidere.
- * rx: una data che cade in un blister in cui ricordare la ricetta (vedi rxStarts).
+ * Stato salvato: { blisters: [{ start, placebo, pill, active, off, pause, period }], lastNo: "AAAA-MM-GG" | null,
+ *   settings: { time: "HH:MM", rx: "AAAA-MM-GG" | null, lang: "auto" | "it" | "en", pill, custom, rxPacks } }
+ * Ogni blister ricorda la sua pillola (pill, vedi pills.js) e il suo schema: active compresse attive, poi off giorni
+ * di placebo (pause false) o senza compresse (pause true); off 0 = si continua senza pausa. period: in quei giorni è
+ * previsto il ciclo, che l'app mette nell'ultimo di quei giorni.
+ * placebo: true = placebo (o pausa) fatti, false = saltati (blister nuovo il giorno dopo l'ultima attiva), null = da decidere.
+ * settings.pill: la pillola dei prossimi blister; custom: { active, off, pause } della pillola personalizzata;
+ * rxPacks: quanti blister copre una ricetta; rx: una data che cade in un blister in cui ricordare la ricetta (vedi rxStarts).
  */
+const isId = v => typeof v === 'string' && v.length > 0 && v.length < 100;
+
+// The regimen a pack keeps; packs without one (saved before the pill choice, or written by hand in tests) were Yaz.
+function packReg(b, settings = {}) {
+  const id = isId(b.pill) ? b.pill : MIGRATED, own = validCustom(b);
+  return own ? { pill: id, ...own, period: typeof b.period === 'boolean' ? b.period && own.off > 0 : own.off > 0 }
+    : packRegimen(pillOf(id, settings));
+}
+const pack = (b, settings) => {
+  const r = packReg(b, settings);
+  return { s: d2n(b.start), p: b.placebo === undefined ? null : b.placebo, pill: r.pill, a: r.active, o: r.off, pause: r.pause, per: r.period };
+};
+const periodDay = b => b.s + b.a + b.o - 1;          // ultimo giorno di placebo o pausa: il ciclo previsto
+// "Placebo or a new pack?" is asked only where the leaflet explains skipping (custom and unlisted pills: when they have days off).
+const skippable = b => { const p = findPill(b.pill); return b.o > 0 && (p ? p.skip : true); };
+const kindOf = (b, day) => (day <= b.a ? 'active' : b.pause ? 'break' : 'placebo');
+
 export function compute(st, t) {
-  const B = (st.blisters || [])
-    .map(b => ({ s: d2n(b.start), p: b.placebo === undefined ? null : b.placebo }))
-    .sort((a, b) => a.s - b.s);
+  const settings = st.settings || {};
+  const B = (st.blisters || []).map(b => pack(b, settings)).sort((a, b) => a.s - b.s);
   if (!B.length) return null;
   const last = B[B.length - 1];
+  const pill = currentPill(settings, { active: last.a, off: last.o, pause: last.pause });
+  const next = packRegimen(pill);                  // schema dei prossimi blister
   const day = t - last.s + 1;                       // giorno del blister in corso (1 = prima attiva)
-  const len = last.p === false ? ACTIVE : LENGTH;
+  const len = last.p === false ? last.a : last.a + last.o;
   const nominalNext = last.s + len;                 // quando dovrebbe iniziare il prossimo blister
   const snoozed = st.lastNo === n2d(t);
   let nextStart = nominalNext;
   if (nominalNext <= t) nextStart = snoozed ? t + 1 : t;
   const proj = [];
-  for (let i = 0, s = nextStart; i < 14; i++, s += LENGTH) proj.push({ s, p: true, projected: true });
+  for (let i = 0, s = nextStart; i < 14; i++, s += next.active + next.off) {
+    proj.push({ s, p: true, pill: next.pill, a: next.active, o: next.off, pause: next.pause, per: next.period, projected: true });
+  }
 
   let phase;
-  if (day <= ACTIVE) phase = { kind: 'active', pill: day };
-  else if (day <= LENGTH && last.p !== false) phase = { kind: 'placebo', pill: day };
+  if (day <= last.a) phase = { kind: 'active', pill: day };
+  else if (day <= last.a + last.o && last.p !== false) phase = { kind: last.pause ? 'break' : 'placebo', pill: day };
   else phase = { kind: 'waiting', late: t - nominalNext };
 
   let q = null;
-  if (last.p === null && day >= 25 && day <= 28) q = { type: 'placebo', day };
+  if (last.p === null && skippable(last) && day > last.a && day <= last.a + last.o) q = { type: 'placebo', day };
   else if (day > len) q = snoozed ? { type: 'snoozed' } : { type: 'blister', late: t - nominalNext };
 
   const periods = [];
-  B.forEach(b => { if (b.p === false) periods.push({ n: b.s + 27, skipped: true }); });
-  if (last.p !== false) periods.push({ n: last.s + 27, tentative: last.p === null, current: true });
-  proj.forEach(b => periods.push({ n: b.s + 27, projected: true }));
+  B.forEach(b => { if (b.p === false && b.per) periods.push({ n: periodDay(b), skipped: true }); });
+  if (last.p !== false && last.per) periods.push({ n: periodDay(last), tentative: last.p === null && skippable(last), current: true });
+  proj.forEach(b => { if (b.per) periods.push({ n: periodDay(b), projected: true }); });
   periods.sort((a, b) => a.n - b.n);
   const prev = B.length > 1 ? B[B.length - 2] : null;
-  const skipNote = (prev && prev.p === false && day <= ACTIVE)
-    ? { skipped: prev.s + 27, next: periods.find(p => !p.skipped && p.n > prev.s + 27) } : null;
-  return { B, last, prev, day, len, phase, q, nominalNext, nextStart, proj, periods, skipNote, t };
+  const skipNote = (prev && prev.p === false && prev.per && day <= last.a)
+    ? { skipped: periodDay(prev), next: periods.find(p => !p.skipped && p.n > periodDay(prev)) } : null;
+  return { B, last, prev, day, len, phase, q, nominalNext, nextStart, proj, periods, skipNote, t, pill, canSkip: skippable(last) };
 }
 
 /** Mappa giorno → informazioni per il calendario. */
 export function buildMap(m) {
   const map = new Map();
   m.B.forEach((b, i) => {
-    const len = b.p === false ? ACTIVE : LENGTH;
+    const len = b.p === false ? b.a : b.a + b.o;
     const next = i < m.B.length - 1 ? m.B[i + 1].s : null;
     const end = next !== null ? Math.min(b.s + len, next) : b.s + len;
     for (let d = b.s; d < end; d++) {
       const day = d - b.s + 1;
-      map.set(d, { day, kind: day <= ACTIVE ? 'active' : 'placebo', start: day === 1, period: day === 28,
-        proj: d > m.t, skipend: b.p === false && day === ACTIVE });
+      map.set(d, { day, kind: kindOf(b, day), start: day === 1, period: b.per && day === b.a + b.o, proj: d > m.t,
+        skipend: b.p === false && day === b.a });
     }
     const gapEnd = next !== null ? next : m.nextStart;
     for (let d = end; d < gapEnd; d++) map.set(d, { kind: 'gap', late: d - end + 1, proj: d > m.t });
   });
   m.proj.forEach(b => {
-    for (let d = b.s; d < b.s + LENGTH; d++) {
+    for (let d = b.s; d < b.s + b.a + b.o; d++) {
       const day = d - b.s + 1;
-      map.set(d, { day, kind: day <= ACTIVE ? 'active' : 'placebo', start: day === 1, period: day === 28, proj: true });
+      map.set(d, { day, kind: kindOf(b, day), start: day === 1, period: b.per && day === b.a + b.o, proj: true });
     }
   });
   // After the projected packs, so a skipped period on the expected next pack keeps its marker.
   m.B.forEach(b => {
-    if (b.p !== false) return;
-    const n = b.s + 27, info = map.get(n) || { kind: 'gap', proj: n > m.t };
+    if (b.p !== false || !b.per) return;
+    const n = periodDay(b), info = map.get(n) || { kind: 'gap', proj: n > m.t };
     map.set(n, { ...info, skippedPeriod: true });
   });
   return map;
 }
 
 /* ---------- Ricetta dal medico ---------- */
-const starts = m => [...m.B, ...m.proj].map(b => b.s);
+const packsOf = m => [...m.B, ...m.proj];
+const perRx = st => (st.settings && st.settings.rxPacks) || 2;
+const rxDay = b => b.s + Math.max(0, b.a + b.o - 8);     // una settimana prima della fine del blister
 
 /**
- * Inizio dei blister (registrati e previsti) in cui ricordare la ricetta: uno ogni due.
- * Si conta dal blister che contiene settings.rx; senza rx, dal primo registrato (il secondo, il quarto…).
+ * Blister (registrati e previsti) in cui ricordare la ricetta: l'ultimo di ogni gruppo di settings.rxPacks blister.
+ * Si conta dal blister che contiene settings.rx; senza rx, dal primo registrato (con 2: il secondo, il quarto…).
  */
-export function rxStarts(st, m) {
-  const S = starts(m), rx = st.settings && st.settings.rx;
-  const a = rx ? S.filter(s => s <= d2n(rx)).length - 1 : 1;   // rx prima di tutti i blister dà -1: stessa parità di 1
-  return S.filter((s, i) => (i - a) % 2 === 0);
+function rxList(st, m) {
+  const P = packsOf(m), rx = st.settings && st.settings.rx, k = perRx(st);
+  const a = rx ? P.filter(b => b.s <= d2n(rx)).length - 1 : k - 1;   // rx prima di tutti i blister dà -1: come senza rx
+  return P.filter((b, i) => (i - a) % k === 0);
 }
+export const rxStarts = (st, m) => rxList(st, m).map(b => b.s);
 
 /** Giorno del prossimo promemoria della ricetta (oggi compreso). */
-export const nextRx = (st, m) => rxStarts(st, m).map(s => s + RX_DAY - 1).find(n => n >= m.t);
+export const nextRx = (st, m) => rxList(st, m).map(rxDay).find(n => n >= m.t);
 
 /** Sposta i promemoria della ricetta al blister accanto: restituisce il nuovo settings.rx. */
 export function shiftRx(st, m) {
-  const S = starts(m), i = S.indexOf(nextRx(st, m) - RX_DAY + 1);
-  return n2d(S[i + 1] + 14);   // metà del blister: resta dentro lo stesso blister anche se le date previste slittano
+  const P = packsOf(m), n = nextRx(st, m), b = P[P.findIndex(x => rxDay(x) === n) + 1];
+  return n2d(b.s + Math.floor((b.a + b.o) / 2));   // metà del blister: resta dentro lo stesso blister anche se le date previste slittano
 }
 
 /* ---------- Notifiche ---------- */
 export const KIND = { PLACEBO_Q: 1, PLACEBO_R: 2, BLISTER_Q: 3, PERIOD: 4, SKIPPED: 5, RX: 6 };
-const ACTIONS = { [KIND.PLACEBO_Q]: 'PLACEBO', [KIND.PLACEBO_R]: 'PLACEBO', [KIND.BLISTER_Q]: 'BLISTER' };
 
 /**
  * Elenco dei promemoria da programmare da oggi (t) in avanti, per i prossimi ~3 blister.
- * Ogni voce: { id, n, kind, actionTypeId?, blisterStart, expected?, confirmed?, next? }; i testi li scrive i18n.js.
+ * Ogni voce: { id, n, kind, actionTypeId?, blisterStart, expected?, confirmed?, next?, day?, pause? }; i testi li scrive i18n.js.
+ * actionTypeId: 'PLACEBO' o 'BREAK' (pulsanti Placebo/Pausa e Blister nuovo), 'BLISTER' (Sì e No).
  * Va ricalcolato e riprogrammato a ogni modifica dei dati e a ogni apertura dell'app.
  */
 export function planNotifications(st, t, horizon = 100) {
   const m = compute(st, t);
   if (!m) return [];
   const out = new Map();
-  const add = (n, kind, blisterStart, data) => {
+  const add = (n, kind, blisterStart, data = {}) => {
     if (n < t || n > t + horizon) return;
     const id = kind * 100000 + n;
-    if (!out.has(id)) out.set(id, { id, n, kind, actionTypeId: ACTIONS[kind], blisterStart: n2d(blisterStart), ...data });
+    const actionTypeId = kind === KIND.BLISTER_Q ? 'BLISTER' : kind === KIND.PLACEBO_Q || kind === KIND.PLACEBO_R ? (data.pause ? 'BREAK' : 'PLACEBO') : undefined;
+    if (!out.has(id)) out.set(id, { id, n, kind, actionTypeId, blisterStart: n2d(blisterStart), ...data });
   };
-  const placeboSeq = s => {
-    add(s + 24, KIND.PLACEBO_Q, s);
-    add(s + 25, KIND.PLACEBO_R, s);
-    add(s + 26, KIND.PLACEBO_R, s);
+  // The question on the day after the last active tablet, asked again on the next days off (two at most).
+  const placeboSeq = b => {
+    if (!skippable(b)) return;
+    const data = { day: b.a + 1, pause: b.pause };
+    add(b.s + b.a, KIND.PLACEBO_Q, b.s, data);
+    for (let k = 1; k < Math.min(3, b.o); k++) add(b.s + b.a + k, KIND.PLACEBO_R, b.s, data);
   };
   const blisterSeq = (from, prevStart, expected) => {
     for (let k = 0; k < 4; k++) add(from + k, KIND.BLISTER_Q, prevStart, { expected: from + k > expected ? expected : null });
   };
 
   const { last } = m;
-  if (last.p === null) placeboSeq(last.s);
-  if (last.p !== false) add(last.s + 27, KIND.PERIOD, last.s, { confirmed: last.p === true });
-  // Also when the placebo of the latest pack was skipped: the new pack is then expected on day 25.
+  if (last.p === null) placeboSeq(last);
+  if (last.p !== false && last.per) add(periodDay(last), KIND.PERIOD, last.s, { confirmed: last.p === true || !skippable(last) });
+  // Also when the placebo of the latest pack was skipped: the new pack is then expected the day after its last active tablet.
   blisterSeq(m.nextStart, last.s, m.nominalNext);
-  if (m.prev && m.prev.p === false) add(m.prev.s + 27, KIND.SKIPPED, m.prev.s, { next: last.s + 27 });
+  if (m.prev && m.prev.p === false && m.prev.per) add(periodDay(m.prev), KIND.SKIPPED, m.prev.s, { next: last.per ? periodDay(last) : null });
   m.proj.slice(0, 3).forEach(b => {
-    placeboSeq(b.s);
-    add(b.s + 27, KIND.PERIOD, b.s, { confirmed: false });
-    blisterSeq(b.s + LENGTH, b.s, b.s + LENGTH);
+    placeboSeq(b);
+    if (b.per) add(periodDay(b), KIND.PERIOD, b.s, { confirmed: !skippable(b) });
+    blisterSeq(b.s + b.a + b.o, b.s, b.s + b.a + b.o);
   });
-  rxStarts(st, m).forEach(s => add(s + RX_DAY - 1, KIND.RX, s));
+  rxList(st, m).forEach(b => add(rxDay(b), KIND.RX, b.s));
   return [...out.values()].sort((a, b) => a.n - b.n || a.kind - b.kind);
+}
+
+/** Un blister nuovo che inizia il giorno start, con la pillola scelta nelle impostazioni. */
+export function newPack(st, start) {
+  const last = (st.blisters || []).reduce((a, b) => (!a || b.start > a.start ? b : a), null);
+  return { start, placebo: null, ...packRegimen(currentPill(st.settings || {}, last && packReg(last, st.settings))) };
 }
 
 /**
  * Applica la risposta data da un pulsante di notifica (o dalla pagina) e restituisce il nuovo stato.
  * answer: 'placebo' | 'skip' | 'yes' | 'no'. blisterStart: blister a cui si riferisce la domanda. date: giorno della domanda.
- * Restituisce null se la domanda non vale più (ad esempio è già stata data una risposta).
+ * 'placebo' vale anche per i giorni di pausa. Restituisce null se la domanda non vale più (ad esempio ha già una risposta).
  */
 export function applyAnswer(st, answer, blisterStart, date) {
   const s = structuredCloneSafe(st);
   s.blisters.sort((a, b) => (a.start < b.start ? -1 : 1));
   const last = s.blisters[s.blisters.length - 1];
   if (!last || last.start !== blisterStart) return null;
-  const ls = d2n(last.start);
-  if (answer === 'placebo') { if (last.placebo !== null) return null; last.placebo = true; }
+  const ls = d2n(last.start), { active: a, off: o } = packReg(last, s.settings);
+  if (answer === 'placebo') { if (last.placebo !== null || !o) return null; last.placebo = true; }
   else if (answer === 'skip') {
-    if (last.placebo !== null) return null;
-    last.placebo = false; s.blisters.push({ start: n2d(ls + 24), placebo: null }); s.lastNo = null;
+    if (last.placebo !== null || !o) return null;
+    last.placebo = false; s.blisters.push(newPack(s, n2d(ls + a))); s.lastNo = null;
   } else if (answer === 'yes') {
     const n = d2n(date);
-    if (n < ls + 24) return null;
-    last.placebo = (n - ls === 24) ? false : (last.placebo === null ? true : last.placebo);
-    s.blisters.push({ start: date, placebo: null }); s.lastNo = null;
+    if (n < ls + a) return null;
+    last.placebo = (n - ls === a && o > 0) ? false : (last.placebo === null ? true : last.placebo);
+    s.blisters.push(newPack(s, date)); s.lastNo = null;
   } else if (answer === 'no') { s.lastNo = date; }
   else return null;
   return s;
@@ -177,8 +210,6 @@ function structuredCloneSafe(o) { return JSON.parse(JSON.stringify(o)); }
 // A "YYYY-MM-DD" string that is a real calendar day (2026-02-30 is not).
 const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && n2d(d2n(v)) === v;
 const isTime = v => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-
-const isId = v => typeof v === 'string' && v.length > 0 && v.length < 100;
 
 // Shared normalisation of saved or imported data. With strict, a bad pack throws; otherwise it is dropped and counted.
 // Data saved before the pill choice existed has no pill anywhere: it was all Yaz (24 + 4), so it becomes MIGRATED.
@@ -192,10 +223,7 @@ function normalize(d, strict) {
       dropped++; continue;
     }
     seen.add(b.start);
-    const id = isId(b.pill) ? b.pill : MIGRATED, own = validCustom(b);
-    const reg = own ? { pill: id, ...own, period: typeof b.period === 'boolean' ? b.period && own.off > 0 : own.off > 0 }
-      : packRegimen(pillOf(id, s));
-    blisters.push({ start: b.start, placebo: b.placebo === true ? true : b.placebo === false ? false : null, ...reg });
+    blisters.push({ start: b.start, placebo: b.placebo === true ? true : b.placebo === false ? false : null, ...packReg(b, s) });
   }
   blisters.sort((a, b) => (a.start < b.start ? -1 : 1));
   const settings = { time: isTime(s.time) ? s.time : '09:00', rx: isDate(s.rx) ? s.rx : null, lang: s.lang === 'it' || s.lang === 'en' ? s.lang : 'auto',
