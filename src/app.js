@@ -48,7 +48,8 @@ const icon = name => ICONS[name].replace('<svg', '<svg class="i" aria-hidden="tr
 
 const NATIVE = Capacitor.isNativePlatform();
 const CHANNEL = 'promemoria';
-const EMPTY = () => ({ blisters: [], lastNo: null, settings: { time: '09:00', rx: null, lang: 'auto' } });
+// pill: null until the user picks one on the first screen (saved data from before the choice is Yaz, see normalize).
+const EMPTY = () => ({ blisters: [], lastNo: null, settings: { time: '09:00', rx: null, lang: 'auto', pill: null, custom: null, rxPacks: 2 } });
 const TABS = [['oggi', 'today'], ['calendario', 'calendarMonth'], ['storico', 'history'], ['impostazioni', 'settings']];
 
 let state = null;

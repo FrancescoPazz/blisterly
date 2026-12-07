@@ -1,5 +1,6 @@
-// Logica del blister Yaz (24 attive + 4 placebo). Funzioni pure, senza DOM: usate dall'app e dai test.
+// Logica del blister. Funzioni pure, senza DOM: usate dall'app e dai test.
 // Le date sono stringhe "AAAA-MM-GG" oppure numeri di giorno (giorni dal 1970-01-01, UTC).
+import { MIGRATED, PACKS_PER_RX, validCustom, pillOf, packRegimen } from './pills.js';
 
 export const DAY = 864e5;
 export const ACTIVE = 24;      // compresse attive
@@ -177,8 +178,12 @@ function structuredCloneSafe(o) { return JSON.parse(JSON.stringify(o)); }
 const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && n2d(d2n(v)) === v;
 const isTime = v => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 
+const isId = v => typeof v === 'string' && v.length > 0 && v.length < 100;
+
 // Shared normalisation of saved or imported data. With strict, a bad pack throws; otherwise it is dropped and counted.
+// Data saved before the pill choice existed has no pill anywhere: it was all Yaz (24 + 4), so it becomes MIGRATED.
 function normalize(d, strict) {
+  const s = (d && d.settings) || {};
   const blisters = [], seen = new Set();
   let dropped = 0;
   for (const b of (d && Array.isArray(d.blisters)) ? d.blisters : []) {
@@ -187,11 +192,15 @@ function normalize(d, strict) {
       dropped++; continue;
     }
     seen.add(b.start);
-    blisters.push({ start: b.start, placebo: b.placebo === true ? true : b.placebo === false ? false : null });
+    const id = isId(b.pill) ? b.pill : MIGRATED, own = validCustom(b);
+    const reg = own ? { pill: id, ...own, period: typeof b.period === 'boolean' ? b.period && own.off > 0 : own.off > 0 }
+      : packRegimen(pillOf(id, s));
+    blisters.push({ start: b.start, placebo: b.placebo === true ? true : b.placebo === false ? false : null, ...reg });
   }
   blisters.sort((a, b) => (a.start < b.start ? -1 : 1));
-  const s = (d && d.settings) || {};
-  const settings = { time: isTime(s.time) ? s.time : '09:00', rx: isDate(s.rx) ? s.rx : null, lang: s.lang === 'it' || s.lang === 'en' ? s.lang : 'auto' };
+  const settings = { time: isTime(s.time) ? s.time : '09:00', rx: isDate(s.rx) ? s.rx : null, lang: s.lang === 'it' || s.lang === 'en' ? s.lang : 'auto',
+    pill: isId(s.pill) ? s.pill : MIGRATED, custom: validCustom(s.custom),
+    rxPacks: Number.isInteger(s.rxPacks) && s.rxPacks >= PACKS_PER_RX[0] && s.rxPacks <= PACKS_PER_RX[1] ? s.rxPacks : 2 };
   return { state: { blisters, lastNo: d && isDate(d.lastNo) ? d.lastNo : null, settings }, dropped };
 }
 

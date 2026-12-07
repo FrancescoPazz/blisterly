@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node scripts/test-logic.mjs",
+    "pills": "node scripts/pills.mjs",
     "sync": "npm run build && npx cap sync android",
     "open": "npx cap open android",
     "apk": "npm run sync && cd android && ./gradlew assembleDebug",
