@@ -5,6 +5,8 @@ name: Build APK
 on:
   push:
     branches: [main]
+    # Solo documentazione: niente APK nuovo né release.
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 
 permissions:
