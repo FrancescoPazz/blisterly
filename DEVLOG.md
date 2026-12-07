@@ -2,6 +2,49 @@
 
 Newest entries first.
 
+## 2026-12-07 — Blisterly 2.0: any pill, not only Yaz
+
+**What:** the app is now Blisterly (`io.github.francescopazz.blisterly`, releases `v2.0.N`) and works with the pill
+the user takes instead of a fixed 24 + 4.
+- Pill list: `scripts/pills.mjs` builds `src/catalog.js` from AIFA open data (CC BY 4.0) at build time, 85 entries for
+  81 pills, keeping only products checked by hand in their package leaflet (`scripts/pills-checked.json`: missed-pill
+  window, whether skipping the placebos or break is explained, bleeding pattern). Left out: Aglae and Dailyprev
+  (leaflet not downloadable), Soraya (flexible 24-120 day regimen), Seasonique (84 + 7 with active last tablets), the
+  21 + 7 placebo packs of Briladona Trifase (not described in the leaflet). Generic regimens (21 + 7 break or placebo,
+  24 + 4, 26 + 2, 28) and a custom pill (7-84 active, 0-7 days off) cover the rest.
+- Each pack stores its regimen (`pill`, `active`, `off`, `pause`, `period`); saved data and backups without it become
+  Yaz packs, and an empty diary has no pill until the first screen asks for it.
+- Today, Calendar, History, the questions and the notifications follow each pack's regimen: break days get their own
+  dashed band and a "Break" answer (also as a notification action), the placebo question is asked only where the
+  leaflet explains skipping, and progestogen-only pills get no period forecast.
+- The pill stays in a chip in the top bar; its sheet shows type, ingredients, regimen, bleeding and missed pill from
+  the leaflet, the AIFA leaflet link, the source and a disclaimer. Changing pill mid-pack asks whether it applies from
+  the current pack or the next. Settings gain packs per prescription (1-6).
+- New signing key, kept outside the repository; GitHub secrets renamed to `SIGNING_*`.
+
+**Why:** the app was useful only to Yaz users; the same diary works for any regimen once the numbers come from the
+pill. A new app id was chosen with the new name, so 1.x users move their data with the Backup copy and paste.
+
+**Files:** `src/pills.js`, `src/catalog.js`, `scripts/pills.mjs`, `scripts/pills-checked.json` (new); `src/logic.js`,
+`src/checks.js`, `src/app.js`, `src/i18n.js`, `src/styles.css`, `src/index.html`, `src/store.js`,
+`scripts/test-logic.mjs`, `package.json`, `package-lock.json`, `capacitor.config.json`, `android/app/build.gradle`,
+`android/app/src/main/java/io/github/francescopazz/blisterly/MainActivity.java` (moved),
+`android/app/src/main/res/values/strings.xml`, `.github/workflows/build-apk.yml`, `README.md`, `README.it.md`,
+`docs/screenshots/`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok, with new tests per regimen (Yasmin 21 + 7 break, Loette, Lasca 21 + 7 placebo, Arianna 24 + 4,
+  Klaira 26 + 2, Cerazette 28, Slinda 24 + 4, custom 84 + 7), migration of old data and backups, pill change, packs
+  per prescription, overlaps, spoken pack labels and notification texts in both languages
+- `npm run build` / `npm run sync`: ok
+- Playwright on `www/index.html`, Pixel 7 emulation, Italian light and English dark: Today, Calendar and History for
+  Yaz, Yasmin, Lasca, Klaira, Cerazette, a custom 84 + 7 pill and a skipped break; first launch with the pill picker
+  (search by ingredient, no-match message), info sheet, change from the next or the current pack, custom pill errors,
+  packs per prescription, an older pack of another pill added from History; no horizontal overflow, no page or
+  console errors.
+- `./gradlew assembleDebug`: not run, the Android SDK is not available in this environment (Java is). The first
+  GitHub build after the merge is the first signed with the new key.
+
 ## 2026-12-07 — Visible edges on the calendar pill bands
 
 **What:** the calendar bands for active pills and placebos now have a 1px edge: the secondary colour around active

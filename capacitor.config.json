@@ -1,6 +1,6 @@
 {
-  "appId": "it.diarioyaz.app",
-  "appName": "Diario Yaz",
+  "appId": "io.github.francescopazz.blisterly",
+  "appName": "Blisterly",
   "webDir": "www",
   "android": {
     "backgroundColor": "#FFF8F7"

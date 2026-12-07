@@ -85,13 +85,24 @@ h1, h2, h3, p { margin: 0; }
   padding: var(--safe-top) var(--gutter-r) 0 var(--gutter-l);
   display: flex; align-items: center; background: var(--md-sys-color-surface);
 }
-.top-title { font-size: 22px; line-height: 28px; font-weight: 500; opacity: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-title { flex: 1; min-width: 0; font-size: 22px; line-height: 28px; font-weight: 500; opacity: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-title::first-letter { text-transform: uppercase; }
 /* come la top app bar di M3: si colora quando la pagina scorre e il titolo piccolo compare quando quello grande esce dallo schermo */
 @supports (animation-timeline: scroll()) {
   .top-bar { animation: bar-fill linear both; animation-timeline: scroll(root); animation-range: 0 24px; }
   .top-title { animation: title-in linear both; animation-timeline: scroll(root); animation-range: 36px 76px; }
 }
+/* M3 assist chip with the pill being taken: 32px tall, 48px touch target */
+.pill-chip {
+  position: relative; flex: none; max-width: 55%; height: 32px; margin-left: 8px; padding: 0 12px 0 8px; display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--shape-s); background: transparent;
+  color: var(--md-sys-color-on-surface-variant); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .01em;
+}
+.pill-chip::after { content: ""; position: absolute; inset: -8px 0; }
+.pill-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill-chip .i { flex: none; width: 18px; height: 18px; color: var(--md-sys-color-primary); }
+.pill-chip:active { background: color-mix(in srgb, currentColor 10%, transparent); }
+.pill-chip:focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
 @keyframes bar-fill { to { background: var(--md-sys-color-surface-container); } }
 @keyframes title-in { to { opacity: 1; } }
 
@@ -215,6 +226,7 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
   background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
 }
 .pill.pl { background: var(--md-sys-color-surface-container-lowest); color: var(--md-sys-color-on-surface-variant); box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); }
+.pill.br { background: transparent; color: var(--md-sys-color-on-surface-variant); border: 1.5px dotted var(--md-sys-color-outline); }   /* giorno di pausa: nessuna compressa */
 .pill.taken { background: transparent; color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 65%, transparent); border: 1.5px dashed var(--md-sys-color-outline-variant); }   /* alveolo vuoto */
 .pill.flow { box-shadow: inset 0 0 0 2px var(--md-sys-color-primary); }
 .pill.skip { opacity: .45; }
@@ -225,6 +237,21 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0; }
 .li-acts { display: flex; gap: 4px; }
+/* A whole list row that is a button (pill picker) */
+button.li { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--shape-m); }
+button.li:active { background: color-mix(in srgb, currentColor 8%, transparent); }
+button.li:focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: -3px; }
+button.li .li-h, button.li .li-s { display: block; }
+.cu .field { flex: 1 1 9em; }
+/* Pill details: label above value, and the disclaimer that every info sheet carries */
+.info { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.info dt { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--md-sys-color-on-surface-variant); }
+.info dd { margin: 2px 0 0; font-size: 16px; line-height: 24px; }
+.info dd::first-letter { text-transform: uppercase; }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+.disclaimer { display: flex; gap: 8px; align-items: flex-start; padding: 12px; border-radius: var(--shape-m);
+  background: var(--md-sys-color-surface-container-highest); }
+.disclaimer .i { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--md-sys-color-tertiary); }
 /* Brief highlight of the row History scrolls to from the Today overlap hint; colour only, so it also runs with
    reduced motion. A primary state-layer tint keeps the secondary-container avatar visible; the side shadows widen
    it into the card padding without moving the row. */
@@ -268,6 +295,10 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
 .d.active::before, .d.placebo::before { box-shadow: inset 0 1px var(--edge), inset 0 -1px var(--edge), inset var(--edge-l, 0) 0 var(--edge), inset var(--edge-r, 0) 0 var(--edge); }
 .d.bs::before { left: 3px; border-radius: 18px 0 0 18px; --edge-l: 1px; }
 .d.be::before { right: 3px; border-top-right-radius: 18px; border-bottom-right-radius: 18px; --edge-r: -1px; }
+/* Tablet-free days: a dashed outline with no fill, open on the inner sides like the other bands */
+.d.break::before { border: 1px dashed var(--md-sys-color-outline); border-left-width: 0; border-right-width: 0; }
+.d.break.bs::before { border-left-width: 1px; }
+.d.break.be::before { border-right-width: 1px; }
 .d.proj::before { opacity: .5; }
 .d .n { position: relative; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-variant-numeric: tabular-nums; }
 .d.active .n { color: var(--md-sys-color-on-secondary-container); }
@@ -284,6 +315,7 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
 .legend .dot { width: 12px; border-radius: 50%; }
 .legend .mk { width: 6px; height: 6px; border-radius: 50%; }
 .legend .a { background: var(--md-sys-color-secondary-container); box-shadow: inset 0 0 0 1px var(--md-sys-color-secondary); }
+.legend .b { border: 1px dashed var(--md-sys-color-outline); }
 .legend .p { background: var(--md-sys-color-surface-container-highest); box-shadow: inset 0 0 0 1px var(--md-sys-color-outline); }
 .legend .c { background: var(--md-sys-color-primary); }
 .legend .cp { outline: 1.5px dashed var(--md-sys-color-primary); outline-offset: -1.5px; }
@@ -323,6 +355,7 @@ input.time { width: 8.5em; }                /* field-sizing non vale per l'ora d
 .seg label { position: relative; display: flex; }
 .seg label + label { border-left: 1px solid var(--md-sys-color-outline); }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg-row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .seg-in { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; cursor: pointer; user-select: none; -webkit-user-select: none; transition: background-color 150ms; }
 .seg-in .i { width: 18px; height: 18px; display: none; }
 .seg input:checked + .seg-in { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }

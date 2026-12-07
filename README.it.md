@@ -1,11 +1,12 @@
 <p align="center">
-  <img src="docs/logo.png" alt="Icona di Diario Yaz: sette pillole in cerchio attorno a un anello vuoto" width="128">
+  <img src="docs/logo.png" alt="Icona di Blisterly: sette pillole in cerchio attorno a un anello vuoto" width="128">
 </p>
 
-<h1 align="center">Diario Yaz</h1>
+<h1 align="center">Blisterly</h1>
 
 <p align="center">
-  Un diario Android per la pillola Yaz (24 compresse attive e 4 placebo).<br>
+  Un diario Android per la pillola anticoncezionale che prendi: la scegli dall'elenco delle pillole in commercio in
+  Italia, oppure ne inserisci lo schema.<br>
   Tiene il conto del blister, prevede il ciclo e manda promemoria a cui rispondi direttamente dalla notifica.
 </p>
 
@@ -27,46 +28,79 @@
 | Vuoi | Vai a |
 |---|---|
 | **Installarla sul telefono** | [Installazione](#installazione): l'APK è nelle Releases di questo repository. |
+| **Passare da Diario Yaz** | [Se usavi Diario Yaz](#se-usavi-diario-yaz): un backup, copiato e incollato. |
 | **Vederla prima** | [Com'è fatta](#comè-fatta): gli screenshot di ogni schermata. |
+| **Controllare che la tua pillola ci sia** | [Pillole](#pillole): da dove viene l'elenco e cosa fare se la tua manca. |
 | **Sapere quando arrivano i promemoria** | [Promemoria](#promemoria): cosa chiede ogni notifica e quando. |
 | **Modificare il codice** | [Sviluppo](#sviluppo): npm, test e un APK compilato sul tuo computer. |
 
-[Come funziona](#come-funziona) · [Com'è fatta](#comè-fatta) · [Promemoria](#promemoria) · [Installazione](#installazione) ·
-[Sviluppo](#sviluppo) · [Domande](#domande-frequenti)
+[Come funziona](#come-funziona) · [Pillole](#pillole) · [Com'è fatta](#comè-fatta) · [Promemoria](#promemoria) ·
+[Installazione](#installazione) · [Sviluppo](#sviluppo) · [Domande](#domande-frequenti)
 
 ## Come funziona
 
-Inserisci il giorno in cui hai preso la prima compressa del blister attuale. Da lì l'app conta i giorni e ti chiede
-solo quello che non può sapere da sola: se hai preso le placebo e quando hai cominciato il blister successivo.
+Scegli la tua pillola e inserisci il giorno in cui hai preso la prima compressa del blister attuale. Da lì l'app conta
+i giorni con lo schema di quella pillola e ti chiede solo quello che non può sapere da sola: se hai preso le placebo o
+fatto la pausa, e quando hai cominciato il blister successivo.
 
 | Giorno del blister | Cosa fa l'app |
 |---|---|
-| **Da 1 a 24** | Compresse attive. La schermata Oggi mostra a quale sei e quante ne restano. |
-| **25** | Chiede se cominci le placebo o un nuovo blister. Con il blister nuovo il conteggio riparte da quel giorno e quel mese salti il ciclo. |
-| **28** | Ciclo previsto, nel giorno della quarta placebo. |
-| **29** | Chiede se hai cominciato un nuovo blister. Se rispondi No, te lo richiede il giorno dopo. |
-| **21, ogni due blister** | Ricorda di chiedere la nuova ricetta al medico di base. |
+| **Compresse attive** | La schermata Oggi mostra a quale sei e quante ne restano. |
+| **Il giorno dopo l'ultima attiva** | Chiede se cominci le placebo (o la pausa) oppure un nuovo blister, se il foglietto della tua pillola spiega come saltarle. Con il blister nuovo il conteggio riparte da quel giorno e quel mese salti il ciclo. |
+| **Ultimo giorno di placebo o di pausa** | Ciclo previsto. Per le pillole solo progestiniche non c'è previsione: i loro foglietti descrivono un sanguinamento irregolare. |
+| **Il giorno dopo la fine del blister** | Chiede se hai cominciato un nuovo blister. Se rispondi No, te lo richiede il giorno dopo. |
+| **Una settimana prima della fine dell'ultimo blister di una ricetta** | Ricorda di chiedere la nuova ricetta al medico di base. |
 
-Le previsioni per i blister successivi suppongono che tu prenda tutte le placebo, e ogni risposta ricalcola le date
-che seguono.
+| Pillola | Domanda | Ciclo previsto | Nuovo blister |
+|---|---|---|---|
+| 24 attive + 4 placebo (Yaz) | giorno 25 | giorno 28 | giorno 29 |
+| 21 attive + 7 di pausa (Yasmin) | giorno 22 | giorno 28 | giorno 29 |
+| 28 attive, senza pausa (Cerazette) | nessuna | nessuno | giorno 29 |
+
+Le previsioni per i blister successivi suppongono che tu prenda tutte le placebo o faccia tutte le pause, e ogni
+risposta ricalcola le date che seguono. Ogni blister tiene lo schema con cui l'hai preso, quindi cambiare pillola non
+sposta le date già registrate.
+
+## Pillole
+
+L'elenco contiene 81 pillole anticoncezionali autorizzate in Italia, quattro delle quali in due confezioni (21 + 7 con
+pausa o con placebo). Viene dagli open data dell'AIFA, l'Agenzia Italiana del Farmaco (CC BY 4.0), ed entra nell'app
+quando si compila il codice, quindi l'app non va mai in rete. Per ogni pillola lo schema, quello che il foglietto dice
+sul sanguinamento e il ritardo entro cui una compressa dimenticata non riduce la protezione sono stati controllati a
+mano nel suo foglietto illustrativo.
+
+| Se la tua pillola è | Scegli |
+|---|---|
+| Nell'elenco | Il suo nome. Puoi cercarla per nome o per principio attivo. |
+| Fuori elenco, con uno schema comune | Uno schema generico: 21 + 7 pausa, 21 + 7 placebo, 24 + 4, 26 + 2 o 28 senza pausa. |
+| Fuori elenco, con un altro schema | Una pillola personalizzata: da 7 a 84 compresse attive, poi da 0 a 7 giorni di placebo o pausa. |
+
+La pillola è sempre in alto a destra. Toccandola si aprono le sue informazioni: tipo, principi attivi, schema e, per
+le pillole dell'elenco, ciclo e compressa dimenticata come li riporta il foglietto, con il link al foglietto ufficiale
+sul sito dell'AIFA. Per gli schemi generici e le pillole personalizzate le informazioni rimandano al tuo foglietto.
+Le informazioni non sostituiscono il parere del medico né il foglietto illustrativo.
+
+Se cambi pillola a metà blister, l'app chiede se il cambio vale dal blister in corso o dal prossimo.
 
 ## Com'è fatta
 
 | | |
 |---|---|
-| <img src="docs/screenshots/it/today.png" alt="Schermata Oggi: compressa attiva 21 di 24, il blister con le compresse già prese e le prossime date" width="270"> | <img src="docs/screenshots/it/day25.png" alt="Giorno 25: la domanda su placebo o blister nuovo, con due pulsanti" width="270"> |
-| *Oggi: la compressa a cui sei, il blister e le prossime date* | *Giorno 25: placebo o blister nuovo, con un tocco* |
-| <img src="docs/screenshots/it/calendar.png" alt="Calendario di novembre con giorni attivi, placebo e ciclo previsto cerchiato" width="270"> | <img src="docs/screenshots/it/add.png" alt="Storico con il pannello per aggiungere un blister passato" width="270"> |
-| *Calendario: ogni blister è una fascia sul mese* | *Storico: aggiunta di un blister passato* |
-| <img src="docs/screenshots/it/settings.png" alt="Impostazioni: orario dei promemoria, notifiche, orario esatto, ricetta, lingua e backup" width="270"> | <img src="docs/screenshots/it/dark.png" alt="Schermata Oggi con il tema scuro e l'avviso del ciclo saltato" width="270"> |
-| *Impostazioni: orario, ricetta, lingua, backup* | *Tema scuro, dopo un ciclo saltato* |
+| <img src="docs/screenshots/it/today.png" alt="Schermata Oggi con Yasmin: compressa attiva 15 di 21, il blister con sette giorni di pausa e le prossime date" width="270"> | <img src="docs/screenshots/it/question.png" alt="Giorno 22: la domanda su pausa o blister nuovo, con due pulsanti" width="270"> |
+| *Oggi: la compressa a cui sei, il blister e le prossime date* | *Giorno 22: pausa o blister nuovo, con un tocco* |
+| <img src="docs/screenshots/it/calendar.png" alt="Calendario di novembre con giorni attivi, giorni di pausa e ciclo previsto" width="270"> | <img src="docs/screenshots/it/picker.png" alt="Il pannello per scegliere la pillola, con la ricerca e l'elenco delle pillole" width="270"> |
+| *Calendario: ogni blister è una fascia sul mese* | *Scelta della pillola* |
+| <img src="docs/screenshots/it/info.png" alt="Informazioni su Yasmin: tipo, principi attivi, schema, ciclo, compressa dimenticata, link al foglietto e avviso" width="270"> | <img src="docs/screenshots/it/add.png" alt="Storico con blister di Yaz e di Yasmin e il pannello per aggiungere un blister passato" width="270"> |
+| *Le informazioni della pillola, dal foglietto* | *Storico: aggiunta di un blister passato* |
+| <img src="docs/screenshots/it/settings.png" alt="Impostazioni: pillola, orario dei promemoria, notifiche, ricetta, blister per ricetta, lingua e backup" width="270"> | <img src="docs/screenshots/it/dark.png" alt="Schermata Oggi con il tema scuro e l'avviso del ciclo saltato" width="270"> |
+| *Impostazioni: pillola, promemoria, ricetta, lingua, backup* | *Tema scuro, dopo un ciclo saltato* |
 
 | Schermata | Cosa c'è |
 |---|---|
-| **Oggi** | La domanda del giorno quando c'è, il blister con le compresse già prese e le prossime date in ordine: placebo, ciclo, nuovo blister, ricetta. |
-| **Calendario** | Giorni attivi, placebo, cicli previsti e saltati, mese per mese (scorri di lato o usa le frecce per cambiare mese); toccando un giorno vedi cos'è (numero della compressa, placebo, ciclo). Sotto, l'elenco dei prossimi cicli. |
-| **Storico** | I blister registrati, con le placebo prese o saltate. Puoi aggiungere blister passati, modificarne data di inizio e placebo, o eliminarne uno (per qualche secondo il pulsante "Annulla" lo riporta indietro). Se una data è a meno di 24 giorni da un altro blister, un avviso ti chiede di controllarla. |
-| **Impostazioni** | Orario dei promemoria, prova delle notifiche, orario esatto, promemoria della ricetta, lingua e backup. |
+| **Oggi** | La domanda del giorno quando c'è, il blister con le compresse già prese e le prossime date in ordine: placebo o pausa, ciclo, nuovo blister, ricetta. |
+| **Calendario** | Giorni attivi, di placebo e di pausa, cicli previsti e saltati, mese per mese (scorri di lato o usa le frecce per cambiare mese); toccando un giorno vedi cos'è. Sotto, l'elenco dei prossimi cicli. |
+| **Storico** | I blister registrati, con le placebo o la pausa fatte o saltate e, quando ce n'è più di una, la pillola. Puoi aggiungere blister passati, modificarne data di inizio ed esito, o eliminarne uno (per qualche secondo il pulsante "Annulla" lo riporta indietro). Se un blister inizia prima che finiscano le attive di un altro, un avviso ti chiede di controllare la data. |
+| **Impostazioni** | Pillola, orario dei promemoria, prova delle notifiche, orario esatto, promemoria della ricetta, blister per ricetta, lingua e backup. |
 
 L'app segue la lingua del telefono (italiano, altrimenti inglese) e il suo tema chiaro o scuro. La lingua si può
 anche scegliere nelle Impostazioni.
@@ -75,11 +109,11 @@ anche scegliere nelle Impostazioni.
 
 | Notifica | Quando | Pulsanti |
 |---|---|---|
-| **Placebo o blister nuovo?** | Giorno 25, ripetuta i giorni 26 e 27 finché non rispondi | Placebo, Blister nuovo |
-| **Nuovo blister** | Il giorno dopo l'ultima placebo, per quattro giorni | Sì, No |
-| **Ciclo previsto oggi** | Giorno 28 | |
+| **Placebo (o pausa) o blister nuovo?** | Il giorno dopo l'ultima attiva, ripetuta i due giorni seguenti finché non rispondi. Solo per le pillole il cui foglietto spiega come saltarle | Placebo o Pausa, Blister nuovo |
+| **Nuovo blister** | Il giorno dopo la fine del blister, per quattro giorni | Sì, No |
+| **Ciclo previsto oggi** | L'ultimo giorno di placebo o di pausa | |
 | **Questo mese salti il ciclo** | Il giorno in cui sarebbe arrivato il ciclo saltato | |
-| **Ricetta dal medico** | Giorno 21, ogni due blister | |
+| **Ricetta dal medico** | Una settimana prima della fine dell'ultimo blister coperto dalla ricetta (due blister, se non lo cambi nelle Impostazioni) | |
 
 Le notifiche sono locali, senza server e senza connessione. L'app programma i 100 giorni successivi nelle sveglie di
 Android, che le mostrano anche ad app chiusa, e dopo un riavvio il plugin delle notifiche le riprogramma. A ogni
@@ -92,9 +126,20 @@ alla voce "Orario esatto" nelle Impostazioni dell'app.
 
 | Dove | Cosa succede |
 |---|---|
-| **GitHub** | A ogni push su `main` parte [`build-apk.yml`](.github/workflows/build-apk.yml): test, APK di release e una nuova versione nelle [Releases](https://github.com/FrancescoPazz/diario-yaz/releases/latest) con il file `diario-yaz-N.apk`, dove N è il numero della build. Una build dura circa quattro minuti. |
-| **Sul telefono** | Apri l'[ultima release](https://github.com/FrancescoPazz/diario-yaz/releases/latest) nel browser del telefono e scarica l'APK; non serve un account GitHub. Android chiede il permesso di installare app da quel browser, e Play Protect può segnalare l'app come sconosciuta perché non arriva dal Play Store. |
-| **Aggiornamenti** | Ogni versione si installa sopra la precedente senza perdere i dati: la chiave di firma è sempre la stessa e il numero di versione cresce con la build. |
+| **GitHub** | A ogni push su `main` parte [`build-apk.yml`](.github/workflows/build-apk.yml): test, APK di release e una nuova versione nelle [Releases](https://github.com/FrancescoPazz/blisterly/releases/latest), con tag `v2.0.N` e il file `blisterly-N.apk`, dove N è il numero della build. Una build dura circa quattro minuti. |
+| **Sul telefono** | Apri l'[ultima release](https://github.com/FrancescoPazz/blisterly/releases/latest) nel browser del telefono e scarica l'APK; non serve un account GitHub. Android chiede il permesso di installare app da quel browser, e Play Protect può segnalare l'app come sconosciuta perché non arriva dal Play Store. |
+| **Aggiornamenti** | Ogni versione 2.x si installa sopra la precedente senza perdere i dati: la chiave di firma è sempre la stessa e il numero di versione cresce con la build. |
+
+### Se usavi Diario Yaz
+
+Le versioni 1.x si chiamavano Diario Yaz e funzionavano solo con Yaz. Blisterly ha un nuovo identificativo, quindi
+Android la installa come un'app separata che da sola non vede i vecchi dati:
+
+1. In Diario Yaz apri Impostazioni › Backup e premi Copia.
+2. Installa Blisterly e, nella prima schermata, scegli "Ho un backup da ripristinare". Incolla il testo e conferma.
+3. I blister arrivano come blister di Yaz. Se ora prendi un'altra pillola, sceglila nelle Impostazioni: l'app chiede
+   se il cambio vale dal blister in corso o dal prossimo.
+4. Disinstalla Diario Yaz, altrimenti riceverai i promemoria da tutte e due le app.
 
 ## Sviluppo
 
@@ -133,9 +178,10 @@ un backup, oppure usare un emulatore.
 <summary><b>Traduzioni</b></summary>
 
 Tutti i testi stanno in [`src/i18n.js`](src/i18n.js), un blocco per lingua con le stesse chiavi, notifiche comprese.
-`npm test` fallisce se a una delle due lingue manca una chiave, o se una notifica esce senza titolo o senza testo. La
-lingua è quella scelta nelle Impostazioni; con Automatica è l'italiano se il telefono è in italiano e l'inglese in tutti
-gli altri casi. Cambiando lingua anche le notifiche vengono riprogrammate con i nuovi testi.
+`npm test` fallisce se a una delle due lingue manca una chiave, se una notifica esce senza titolo o senza testo, o se
+un principio attivo dell'elenco delle pillole non ha un nome. La lingua è quella scelta nelle Impostazioni; con
+Automatica è l'italiano se il telefono è in italiano e l'inglese in tutti gli altri casi. Cambiando lingua anche le
+notifiche vengono riprogrammate con i nuovi testi.
 
 </details>
 
@@ -144,10 +190,14 @@ gli altri casi. Cambiando lingua anche le notifiche vengono riprogrammate con i 
 
 | Percorso | Contenuto |
 |---|---|
-| `src/logic.js` | Calcoli: giorno del blister, placebo, cicli previsti e saltati, ricetta, programma delle notifiche, risposte |
+| `src/logic.js` | Calcoli: giorno del blister, placebo e pause, cicli previsti e saltati, ricetta, programma delle notifiche, risposte, cambio di pillola |
+| `src/pills.js` | Le pillole che l'app conosce: l'elenco, gli schemi generici e la pillola personalizzata |
+| `src/catalog.js` | L'elenco delle pillole, generato da `npm run pills` (non si modifica a mano) |
 | `src/i18n.js` | Testi in italiano e inglese, formati delle date |
 | `src/app.js` | Interfaccia, salvataggio sul telefono, notifiche e pulsanti |
+| `src/checks.js`, `src/store.js` | Controlli sulle date inserite, lettura del diario salvato |
 | `src/index.html`, `src/styles.css` | Pagina e stile, con i token colore Material 3 in cima al CSS |
+| `scripts/pills.mjs`, `scripts/pills-checked.json` | Crea l'elenco delle pillole dagli open data AIFA, solo con le pillole controllate a mano nel foglietto |
 | `scripts/test-logic.mjs` | Test (`npm test`) |
 | `scripts/build.mjs` | Crea la cartella `www/` che va nell'app |
 | `assets/` | Icona e schermata di avvio (si rigenerano con `npm run icons`) |
@@ -165,14 +215,27 @@ Su GitHub il workflow la legge da quattro secret del repository (Settings › Se
 
 | Secret | Contenuto |
 |---|---|
-| `DIARIOYAZ_KEYSTORE_BASE64` | il file keystore codificato in base64 (`base64 -w0 diario-yaz.keystore`) |
-| `DIARIOYAZ_STORE_PASSWORD` | la password del keystore |
-| `DIARIOYAZ_KEY_ALIAS` | l'alias della chiave |
-| `DIARIOYAZ_KEY_PASSWORD` | la password della chiave |
+| `SIGNING_KEYSTORE_BASE64` | il file keystore codificato in base64 (`base64 -w0 blisterly.keystore`) |
+| `SIGNING_STORE_PASSWORD` | la password del keystore |
+| `SIGNING_KEY_ALIAS` | l'alias della chiave |
+| `SIGNING_KEY_PASSWORD` | la password della chiave |
 
-Per un APK firmato sul computer, crea `android/keystore.properties` (escluso da git) con `storeFile` (percorso relativo a `android/app`), `storePassword`,
-`keyAlias` e `keyPassword`. Senza quel file le build locali usano la chiave di debug standard di Android. Se la chiave
-cambia, Android rifiuta l'aggiornamento: l'app va disinstallata e i dati si perdono, a meno di averne fatto un backup.
+Per un APK firmato sul computer, crea `android/keystore.properties` (escluso da git) con `storeFile` (un percorso
+assoluto, o relativo a `android/app`), `storePassword`, `keyAlias` e `keyPassword`. Senza quel file le build locali
+usano la chiave di debug standard di Android. Se la chiave cambia, Android rifiuta l'aggiornamento: l'app va
+disinstallata e i dati si perdono, a meno di averne fatto un backup.
+
+</details>
+
+<details>
+<summary><b>Elenco delle pillole</b></summary>
+
+`npm run pills` scarica `confezioni_fornitura.csv` e `PA_confezioni.csv` dagli open data AIFA
+(`https://drive.aifa.gov.it/farmaci/`) e scrive `src/catalog.js`; `npm run pills <cartella>` legge invece i due file
+da una cartella. Tiene le confezioni di compresse autorizzate con codice ATC G03AA, G03AB o G03AC, le raggruppa per
+nome e numero di compresse, e lascia fuori ogni prodotto che non è in `scripts/pills-checked.json`, elencandolo perché
+venga controllato. Ogni voce di quel file riporta quello che dice il foglietto illustrativo: il ritardo massimo in ore
+per una compressa dimenticata, se spiega come ritardare il ciclo saltando placebo o pausa, e il tipo di sanguinamento.
 
 </details>
 
@@ -226,11 +289,15 @@ L'app non sa quando hai preso l'ultima ricetta, quindi conta dal primo blister d
 </details>
 
 <details>
-<summary><b>Funziona con altre pillole?</b></summary>
+<summary><b>La mia pillola non è nell'elenco.</b></summary>
 
-Solo con lo schema 24 + 4 di Yaz. Con pillole da 21 compresse e 7 giorni di pausa, o con altri schemi, le date
-risultano sbagliate.
+Scegli lo schema generico che corrisponde al tuo blister, oppure una pillola personalizzata con il suo numero di
+compresse attive e di giorni di placebo o pausa. Alcune pillole sono escluse di proposito: Aglae e Dailyprev (il
+foglietto non si poteva scaricare dall'AIFA quando l'elenco è stato creato), Soraya (il foglietto descrive uno schema
+prolungato flessibile, da 24 a 120 giorni) e Seasonique (84 + 7, dove le ultime sette compresse non sono placebo).
+Sono escluse anche le confezioni 21 + 7 con placebo di Briladona Trifase, perché il foglietto descrive solo quella da
+21 compresse.
 
 </details>
 
-Le previsioni non sostituiscono le indicazioni del medico o del foglietto illustrativo.
+Le previsioni e le informazioni sulle pillole non sostituiscono le indicazioni del medico o del foglietto illustrativo.

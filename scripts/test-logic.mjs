@@ -1,9 +1,13 @@
 // Test dei calcoli del blister: node scripts/test-logic.mjs (oppure npm test)
 import assert from 'node:assert/strict';
-import { d2n, n2d, compute, buildMap, planNotifications, applyAnswer, parseBackup, normalizeState, KIND, nextRx, shiftRx, rxStarts } from '../src/logic.js';
+import { d2n, n2d, compute, buildMap, planNotifications, applyAnswer, parseBackup, normalizeState, KIND, nextRx, shiftRx, rxStarts, choosePill } from '../src/logic.js';
 import { strings, pickLang } from '../src/i18n.js';
 import { overlappingPack, overlapCount, newestOverlapping, packsByYear } from '../src/checks.js';
 import { loadStored, STORE_KEY, UNREADABLE_KEY } from '../src/store.js';
+import { PRODUCTS, GENERIC, MIGRATED, CUSTOM, LIMITS, findPill, pillOf, packRegimen, validCustom, currentPill } from '../src/pills.js';
+
+const YAZ = { pill: MIGRATED, active: 24, off: 4, pause: false, period: true };   // what a pack saved before the pill choice becomes
+const SET = { time: '09:00', rx: null, lang: 'auto', pill: MIGRATED, custom: null, rxPacks: 2 };
 
 const at = (st, day) => compute(st, d2n(day));
 const base = { blisters: [{ start: '2026-10-12', placebo: null }], lastNo: null, settings: { time: '09:00' } };
@@ -129,7 +133,7 @@ assert.ok(m.periods.some(p => p.skipped && n2d(p.n) === '2026-11-08'));
 map = buildMap(m);
 assert.ok(day(map, '2026-11-04').skipend);
 assert.ok(day(map, '2026-11-05').start && day(map, '2026-11-05').proj);
-assert.deepEqual(day(map, '2026-11-08'), { day: 4, kind: 'active', start: false, period: false, proj: true, skippedPeriod: true });
+assert.deepEqual(day(map, '2026-11-08'), { day: 4, n: 4, kind: 'active', start: false, period: false, proj: true, skippedPeriod: true });
 assert.ok(!day(map, '2026-12-02').skippedPeriod && day(map, '2026-12-02').period);
 map = buildMap(at({ ...skipLast, blisters: [...skipLast.blisters, { start: '2026-11-05', placebo: null }] }, '2026-11-05'));
 assert.ok(day(map, '2026-11-08').skippedPeriod);
@@ -176,7 +180,7 @@ assert.equal(applyAnswer({ ...base, blisters: [] }, 'yes', '2026-10-12', '2026-1
 assert.equal(JSON.stringify(base), frozen);
 
 // Backup.
-assert.deepEqual(parseBackup(JSON.stringify(skipped)).blisters, skipped.blisters);
+assert.deepEqual(parseBackup(JSON.stringify(skipped)).blisters, skipped.blisters.map(b => ({ ...b, ...YAZ })));
 assert.equal(parseBackup(JSON.stringify(moved)).settings.rx, moved.settings.rx);
 assert.throws(() => parseBackup('{}'), { message: 'list' });
 assert.throws(() => parseBackup('{"blisters":[{"start":"2026-02-30"}]}'), { message: 'date' });   // not a real day
@@ -186,14 +190,160 @@ assert.equal(parseBackup('{"blisters":[],"settings":{"time":"25:00","lang":"fr"}
 // Saved data read on startup: broken entries are dropped instead of breaking the calendar, the rest is kept.
 let loaded = normalizeState({ blisters: [{ start: '2026-10-12', placebo: true }, null, { start: 'abc' }, { start: '2026-11-09' },
   { start: '2026-11-09', placebo: true }, { placebo: false }], lastNo: 'yesterday', settings: { time: '7:5', rx: '2026-11-29', lang: 'en' } });
-assert.deepEqual(loaded.state.blisters, [{ start: '2026-10-12', placebo: true }, { start: '2026-11-09', placebo: null }]);
+assert.deepEqual(loaded.state.blisters, [{ start: '2026-10-12', placebo: true, ...YAZ }, { start: '2026-11-09', placebo: null, ...YAZ }]);
 assert.equal(loaded.dropped, 4);
-assert.deepEqual(loaded.state.settings, { time: '09:00', rx: '2026-11-29', lang: 'en' });
+assert.deepEqual(loaded.state.settings, { ...SET, rx: '2026-11-29', lang: 'en' });
 assert.equal(loaded.state.lastNo, null);
 assert.ok(compute(loaded.state, d2n('2026-11-10')));
 loaded = normalizeState(skipped);
-assert.deepEqual(loaded, { state: { ...skipped, settings: { time: '09:00', rx: null, lang: 'auto' } }, dropped: 0 });
-assert.deepEqual(normalizeState(null), { state: { blisters: [], lastNo: null, settings: { time: '09:00', rx: null, lang: 'auto' } }, dropped: 0 });
+assert.deepEqual(loaded, { state: { ...skipped, blisters: skipped.blisters.map(b => ({ ...b, ...YAZ })), settings: SET }, dropped: 0 });
+// An empty diary has no pill yet (chosen on the first screen); a diary with packs and no pill was Yaz.
+assert.deepEqual(normalizeState(null), { state: { blisters: [], lastNo: null, settings: { ...SET, pill: null } }, dropped: 0 });
+assert.equal(normalizeState({ blisters: [], settings: { pill: 'cerazette/28' } }).state.settings.pill, 'cerazette/28');
+
+// Pill catalog: every entry has a usable regimen and a unique id; Yaz (the pill of migrated data) is there as checked on
+// its leaflet; a product's link is an AIFA leaflet.
+const ids = new Set();
+for (const p of [...PRODUCTS, ...GENERIC]) {
+  assert.ok(!ids.has(p.id), p.id); ids.add(p.id);
+  assert.ok(Number.isInteger(p.active) && p.active >= 1 && p.active <= LIMITS.active[1], p.id);
+  assert.ok(Number.isInteger(p.off) && p.off >= 0 && p.off <= LIMITS.off[1], p.id);
+  assert.ok(['combined', 'pop'].includes(p.type) && ['withdrawal', 'day26', 'irregular'].includes(p.bleed), p.id);
+  assert.ok(p.window === null || [12, 24].includes(p.window), p.id);
+  assert.ok(!p.skip || (p.off > 0 && p.type === 'combined' && !p.multi), p.id);   // skipping only for monophasic combined pills
+}
+for (const p of PRODUCTS) assert.ok(p.name && p.ingredients.length && /^https:\/\/api\.aifa\.gov\.it\/.+ts=FI$/.test(p.fi), p.id);
+assert.ok(PRODUCTS.length > 50);
+assert.deepEqual(packRegimen(findPill(MIGRATED)), YAZ);
+assert.deepEqual([findPill(MIGRATED).name, findPill(MIGRATED).window, findPill(MIGRATED).skip], ['Yaz', 24, true]);
+assert.deepEqual(packRegimen(findPill('cerazette/28')), { pill: 'cerazette/28', active: 28, off: 0, pause: false, period: false });
+assert.equal(packRegimen(findPill('slinda/24-4')).period, false);                 // progestogen only: irregular bleeding
+assert.deepEqual(packRegimen(findPill('loette/21-7-break')).pause, true);
+assert.equal(findPill('klaira/26-2').skip, false);                                // multiphasic: no skipping
+// Custom regimen: whole numbers within the limits; no tablet-free days means no pause.
+assert.deepEqual(validCustom({ active: 21, off: 7, pause: true }), { active: 21, off: 7, pause: true });
+assert.deepEqual(validCustom({ active: 28, off: 0, pause: true }), { active: 28, off: 0, pause: false });
+for (const bad of [null, {}, { active: 0, off: 4, pause: false }, { active: 6, off: 1, pause: false }, { active: 85, off: 0, pause: false }, { active: 21, off: 8, pause: true },
+  { active: 21.5, off: 7, pause: true }, { active: 21, off: 7 }, { active: '21', off: 7, pause: true }]) assert.equal(validCustom(bad), null);
+assert.deepEqual(packRegimen(pillOf(CUSTOM, { custom: { active: 21, off: 7, pause: true } })),
+  { pill: CUSTOM, active: 21, off: 7, pause: true, period: true });
+assert.equal(pillOf(CUSTOM, { custom: null }).id, MIGRATED);                      // custom chosen but never filled in
+assert.equal(pillOf('gone/21-7-break', {}, { active: 21, off: 7, pause: true }).active, 21);   // no longer listed: keeps the last pack
+assert.equal(currentPill({ pill: null }).id, MIGRATED);
+assert.equal(currentPill({ pill: 'loette/21-7-break' }).id, 'loette/21-7-break');
+
+// Migration and mixed histories: packs keep their own pill and regimen; packs saved without one were Yaz.
+const mixed = normalizeState({ blisters: [
+  { start: '2026-08-17', placebo: true },                                                             // saved by the old app
+  { start: '2026-09-14', placebo: true, pill: 'loette/21-7-break' },                                  // id only: from the catalog
+  { start: '2026-10-12', placebo: null, pill: CUSTOM, active: 26, off: 2, pause: false, period: true },
+  { start: '2026-11-09', placebo: null, pill: 'gone/x', active: 0, off: 4, pause: false },             // bad numbers, unknown id
+], settings: { pill: CUSTOM, custom: { active: 26, off: 2, pause: false }, rxPacks: 3 } }).state;
+assert.deepEqual(mixed.blisters.map(b => [b.pill, b.active, b.off, b.pause, b.period]), [
+  [MIGRATED, 24, 4, false, true], ['loette/21-7-break', 21, 7, true, true], [CUSTOM, 26, 2, false, true], [MIGRATED, 24, 4, false, true]]);
+assert.deepEqual([mixed.settings.pill, mixed.settings.custom, mixed.settings.rxPacks], [CUSTOM, { active: 26, off: 2, pause: false }, 3]);
+assert.equal(normalizeState({ blisters: [], settings: { rxPacks: 9, custom: { active: 0 } } }).state.settings.rxPacks, 2);
+// A backup made by the old app imports as Yaz, with its settings kept.
+const oldBackup = parseBackup('{"blisters":[{"start":"2026-10-12","placebo":true},{"start":"2026-11-09","placebo":null}],"lastNo":null,"settings":{"time":"08:30","rx":"2026-11-20","lang":"it"}}');
+assert.deepEqual(oldBackup.blisters.map(b => b.pill), [MIGRATED, MIGRATED]);
+assert.deepEqual(oldBackup.settings, { ...SET, time: '08:30', rx: '2026-11-20', lang: 'it' });
+// A backup made by this version comes back the same.
+assert.deepEqual(parseBackup(JSON.stringify(mixed)), mixed);
+
+// ---------- Every regimen: days, phases, questions, periods, reminders, answers (one pack started on 12 Oct) ----------
+const one = (pill, extra = {}) => ({ blisters: [{ start: '2026-10-12', placebo: null, ...packRegimen(findPill(pill) || pillOf(pill, extra)) }],
+  lastNo: null, settings: { ...SET, pill, ...extra } });
+const kinds = (st, from, to) => { const mp = buildMap(at(st, from)); return Array.from({ length: d2n(to) - d2n(from) + 1 }, (_, i) => mp.get(d2n(from) + i).kind); };
+const notifPlan = st => planNotifications(st, d2n('2026-11-01'));
+const notif = (st, today) => planNotifications(st, d2n(today)).map(p => [n2d(p.n), p.kind, p.actionTypeId || '', p.day || '', p.pause === undefined ? '' : p.pause]);
+
+// 21 + 7 tablet-free days (Yasmin): tablet-free days from day 22, question on day 22 with "Break", period on day 28.
+const yasmin = one('yasmin/21-7-break');
+m = at(yasmin, '2026-11-01');
+assert.deepEqual([m.day, m.phase.kind, m.q, n2d(m.periods[0].n), n2d(m.nextStart)], [21, 'active', null, '2026-11-08', '2026-11-09']);
+m = at(yasmin, '2026-11-02');
+assert.deepEqual([m.phase.kind, m.q], ['break', { type: 'placebo', day: 22 }]);
+assert.deepEqual(kinds(yasmin, '2026-11-01', '2026-11-09'), ['active', 'break', 'break', 'break', 'break', 'break', 'break', 'break', 'active']);
+assert.ok(buildMap(m).get(d2n('2026-11-08')).period);
+plan = notif(yasmin, '2026-11-01');
+assert.deepEqual(plan.filter(p => p[1] <= KIND.PLACEBO_R && p[0] < '2026-11-20'),
+  [['2026-11-02', KIND.PLACEBO_Q, 'BREAK', 22, true], ['2026-11-03', KIND.PLACEBO_R, 'BREAK', 22, true], ['2026-11-04', KIND.PLACEBO_R, 'BREAK', 22, true]]);
+assert.ok(plan.some(p => p[0] === '2026-11-08' && p[1] === KIND.PERIOD) && plan.some(p => p[0] === '2026-11-09' && p[1] === KIND.BLISTER_Q));
+assert.ok(plan.some(p => p[0] === '2026-11-29' && p[1] === KIND.RX));                  // day 21 of the 2nd pack
+let ans = applyAnswer(yasmin, 'skip', '2026-10-12', '2026-11-02');                       // skip the break: new pack on day 22
+assert.deepEqual(ans.blisters.map(b => [b.start, b.placebo, b.pill]), [['2026-10-12', false, 'yasmin/21-7-break'], ['2026-11-02', null, 'yasmin/21-7-break']]);
+assert.deepEqual([n2d(at(ans, '2026-11-02').skipNote.skipped), at(ans, '2026-11-02').day], ['2026-11-08', 1]);
+assert.equal(applyAnswer(yasmin, 'yes', '2026-10-12', '2026-11-02').blisters[0].placebo, false);   // new pack the day after the 21st
+assert.equal(applyAnswer(yasmin, 'yes', '2026-10-12', '2026-11-01'), null);              // before the last active tablet
+// Loette's leaflet does not describe skipping the break: no question there, just the new pack after it.
+assert.deepEqual([at(one('loette/21-7-break'), '2026-11-02').phase.kind, at(one('loette/21-7-break'), '2026-11-02').q], ['break', null]);
+
+// 21 + 7 placebo (Lasca 28): same days, placebo tablets instead of a break.
+const lasca = one('lasca/21-7-placebo');
+assert.deepEqual([at(lasca, '2026-11-02').phase.kind, at(lasca, '2026-11-02').q.type], ['placebo', 'placebo']);
+assert.equal(notif(lasca, '2026-11-01').find(p => p[1] === KIND.PLACEBO_Q)[2], 'PLACEBO');
+
+// 24 + 4 whose leaflet does not describe skipping the placebo (Arianna): no question, the period is not "to be confirmed".
+const arianna = one('arianna/24-4');
+m = at(arianna, '2026-11-05');
+assert.deepEqual([m.phase.kind, m.q, m.canSkip, m.periods[0].tentative], ['placebo', null, false, false]);
+plan = planNotifications(arianna, d2n('2026-11-01'));
+assert.ok(!plan.some(p => p.kind <= KIND.PLACEBO_R));
+assert.equal(plan.find(p => p.kind === KIND.PERIOD).confirmed, true);
+assert.equal(at(arianna, '2026-11-09').q.type, 'blister');
+
+// 26 + 2 (Klaira): placebo on days 27 and 28, period on day 28, no question.
+const klaira = one('klaira/26-2');
+assert.deepEqual([at(klaira, '2026-11-06').phase.kind, at(klaira, '2026-11-07').phase.kind, at(klaira, '2026-11-07').q], ['active', 'placebo', null]);
+assert.deepEqual([n2d(at(klaira, '2026-11-01').periods[0].n), n2d(at(klaira, '2026-11-01').nextStart)], ['2026-11-08', '2026-11-09']);
+
+// 28 with no break (Cerazette): no placebo, no expected period, a new pack every 28 days.
+const cera = one('cerazette/28');
+m = at(cera, '2026-11-08');
+assert.deepEqual([m.day, m.phase.kind, m.q, m.periods.length, n2d(m.nextStart), n2d(m.proj[1].s)], [28, 'active', null, 0, '2026-11-09', '2026-12-07']);
+assert.deepEqual(kinds(cera, '2026-11-07', '2026-11-10'), ['active', 'active', 'active', 'active']);
+assert.ok(!buildMap(m).get(d2n('2026-11-08')).period);
+plan = planNotifications(cera, d2n('2026-11-01'));
+assert.ok(!plan.some(p => [KIND.PLACEBO_Q, KIND.PLACEBO_R, KIND.PERIOD, KIND.SKIPPED].includes(p.kind)));
+assert.ok(plan.some(p => p.kind === KIND.BLISTER_Q && n2d(p.n) === '2026-11-09'));
+assert.equal(at(cera, '2026-11-09').q.type, 'blister');
+assert.equal(applyAnswer(cera, 'yes', '2026-10-12', '2026-11-09').blisters[0].placebo, true);   // not a skipped placebo
+assert.equal(applyAnswer(cera, 'skip', '2026-10-12', '2026-11-09'), null);
+
+// 24 + 4 progestogen only (Slinda): placebo days, but bleeding is irregular, so no expected period.
+const slinda = one('slinda/24-4');
+assert.deepEqual([at(slinda, '2026-11-05').phase.kind, at(slinda, '2026-11-05').q, at(slinda, '2026-11-01').periods.length], ['placebo', null, 0]);
+assert.ok(!planNotifications(slinda, d2n('2026-11-01')).some(p => p.kind === KIND.PERIOD));
+
+// Custom 84 + 7 tablet-free: question on day 85, period on day 91, prescription a week before the end of the pack.
+const ext = one(CUSTOM, { custom: { active: 84, off: 7, pause: true } });
+m = at(ext, '2027-01-04');
+assert.deepEqual([m.day, m.phase.kind, m.q, n2d(m.periods[0].n), n2d(m.nextStart)], [85, 'break', { type: 'placebo', day: 85 }, '2027-01-10', '2027-01-11']);
+assert.equal(n2d(nextRx({ ...ext, settings: { ...ext.settings, rx: '2026-10-20' } }, at(ext, '2026-11-01'))), '2027-01-03');
+
+// Switching pill: the recorded packs keep theirs, the packs ahead follow the new one.
+const sw = { ...yasmin, settings: { ...SET, pill: 'cerazette/28' } };
+m = at(sw, '2026-11-01');
+assert.deepEqual([n2d(m.periods[0].n), m.periods.length, m.proj[0].pill, m.proj[0].a, m.proj[0].o], ['2026-11-08', 1, 'cerazette/28', 28, 0]);
+ans = applyAnswer(sw, 'yes', '2026-10-12', '2026-11-09');
+assert.deepEqual(ans.blisters.map(b => [b.pill, b.active, b.off]), [['yasmin/21-7-break', 21, 7], ['cerazette/28', 28, 0]]);
+assert.equal(at(ans, '2026-11-20').periods.length, 0);                                  // Cerazette from now on: no periods ahead
+
+// Packs per prescription: with 3, the reminder falls in the 3rd, 6th... pack; "Move" still cycles through them.
+const rx3p = { ...base, settings: { ...SET, rxPacks: 3 } };
+m = at(rx3p, '2026-11-01');
+assert.deepEqual(rxStarts(rx3p, m).slice(0, 2).map(n2d), ['2026-12-07', '2027-03-01']);
+assert.equal(n2d(nextRx(rx3p, m)), '2026-12-27');
+let mv = rx3p;
+for (const want of ['2026-11-01', '2026-11-29', '2026-12-27']) { mv = { ...mv, settings: { ...mv.settings, rx: shiftRx(mv, m) } }; assert.equal(n2d(nextRx(mv, m)), want); }
+assert.deepEqual(planNotifications(rx3p, m.t).filter(p => p.kind === KIND.RX).map(p => n2d(p.n)), ['2026-12-27']);
+
+// Overlaps follow the earlier pack's active tablets.
+const l21 = [{ start: '2026-10-12', placebo: null, ...packRegimen(findPill('loette/21-7-break')) }];
+assert.equal(overlappingPack(l21, '2026-11-01'), '2026-10-12');          // 20 days after a 21-tablet pack
+assert.equal(overlappingPack(l21, '2026-11-02'), null);                  // the day after its last active tablet
+assert.equal(overlappingPack([{ ...l21[0], ...packRegimen(findPill('cerazette/28')) }], '2026-11-08'), '2026-10-12');
+assert.equal(overlappingPack(l21, '2026-09-20', null, 28), '2026-10-12'); // a 28-tablet pack typed 22 days before
 
 // Overlapping packs: a start less than 24 days from another pack is reported (saving is still allowed).
 const packs = [{ start: '2026-09-14', placebo: true }, { start: '2026-10-12', placebo: false }, { start: '2026-11-05', placebo: null }];
@@ -275,7 +425,7 @@ const fakePrefs = (init = {}, failSet = false) => {
     async set({ key, value }) { if (failSet) throw new Error('disk'); m.set(key, value); },
     async remove({ key }) { m.delete(key); } };
 };
-const EMPTY_ST = () => ({ blisters: [], lastNo: null, settings: { time: '09:00', rx: null, lang: 'auto' } });
+const EMPTY_ST = () => ({ blisters: [], lastNo: null, settings: { time: '09:00', rx: null, lang: 'auto', pill: null, custom: null, rxPacks: 2 } });
 let ld = await loadStored(fakePrefs(), EMPTY_ST);
 assert.deepEqual([ld.status, ld.unreadable, ld.state.blisters.length], ['ok', null, 0]);
 ld = await loadStored(fakePrefs({ [STORE_KEY]: JSON.stringify(base) }), EMPTY_ST);
@@ -298,7 +448,7 @@ assert.deepEqual([ld.status, ld.unreadable], ['unreadable', '{bad']);
 
 // Spoken label of the Today pack follows the phase of the pack, in both languages.
 {
-  const it = strings('it').packAria, en = strings('en').packAria;
+  const it = (d, skip) => strings('it').packAria(d, skip, 24, 4, false), en = (d, skip) => strings('en').packAria(d, skip, 24, 4, false);
   assert.equal(it(1, null), 'Blister attuale, giorno 1: compressa attiva 1 di 24, ne restano 23; poi 4 placebo');
   assert.equal(en(12, true), 'Current pack, day 12: active pill 12 of 24, 12 left; placebos skipped, then a new pack');
   assert.equal(en(24, false), 'Current pack, day 24: active pill 24 of 24; then 4 placebos');
@@ -306,6 +456,64 @@ assert.deepEqual([ld.status, ld.unreadable], ['unreadable', '{bad']);
   assert.equal(en(28, false), 'Current pack, day 28: placebo 4 of 4, all 24 active pills taken');
   assert.equal(en(25, true), 'Pack finished: 24 active pills taken, placebos skipped; waiting for the new pack');
   assert.equal(it(30, false), 'Blister finito: 24 attive prese e 4 placebo; in attesa del blister nuovo');
+  // 21 + 7 tablet-free days and 28 with no break.
+  assert.equal(strings('it').packAria(23, null, 21, 7, true), 'Blister attuale, giorno 23: pausa, giorno 2 di 7, le 21 attive sono finite');
+  assert.equal(strings('en').packAria(3, null, 21, 7, true), 'Current pack, day 3: active pill 3 of 21, 18 left; then 7 days off');
+  assert.equal(strings('en').packAria(28, null, 28, 0, false), 'Current pack, day 28: active pill 28 of 28; then a new pack');
+  assert.equal(strings('it').packAria(29, null, 28, 0, false), 'Blister finito: 28 attive prese; in attesa del blister nuovo');
 }
+
+// Notification texts for every regimen: a title and a body, the right day and word (placebo or break), nothing undefined.
+for (const L of [it, en]) {
+  for (const st of [yasmin, lasca, arianna, klaira, cera, slinda, ext, sw, rx3p]) {
+    for (const p of planNotifications(st, d2n('2026-11-01'), 400)) {
+      const [title, body] = L.msg[p.kind](p);
+      assert.ok(title && body && !/undefined|NaN|null/.test(title + body), `${L.lang} ${p.kind} ${title} ${body}`);
+    }
+  }
+}
+assert.equal(it.msg[KIND.PLACEBO_Q](notifPlan(yasmin).find(p => p.kind === KIND.PLACEBO_Q))[0], 'Giorno 22 · pausa o blister nuovo?');
+assert.equal(en.msg[KIND.PLACEBO_Q](notifPlan(lasca).find(p => p.kind === KIND.PLACEBO_Q))[0], 'Day 22 · placebos or a new pack?');
+assert.equal(en.msg[KIND.PLACEBO_Q](notifPlan(base).find(p => p.kind === KIND.PLACEBO_Q))[0], 'Day 25 · placebos or a new pack?');
+assert.equal(it.msg[KIND.PERIOD](notifPlan(yasmin).find(p => p.kind === KIND.PERIOD))[1], 'Se hai fatto la pausa, oggi è il giorno previsto del ciclo.');
+
+// Changing pill: from the next pack the recorded packs stay as they are and the forecast follows the new pill; from the
+// current pack the latest one takes the new regimen and keeps its start and answer.
+{
+  const st = normalizeState({ blisters: [{ start: '2026-10-15', placebo: true }, { start: '2026-11-12', placebo: null }] }).state;
+  const next = choosePill(st, 'yasmin/21-7-break', null, false);
+  assert.deepEqual(next.blisters, st.blisters);
+  assert.equal(next.settings.pill, 'yasmin/21-7-break');
+  let m2 = at(next, '2026-11-20');
+  assert.equal(n2d(m2.nextStart), '2026-12-10');                                   // this Yaz pack still ends after 28 days
+  assert.deepEqual([m2.proj[0].a, m2.proj[0].o, m2.proj[0].pause], [21, 7, true]);
+  const now = choosePill(st, 'yasmin/21-7-break', null, true);
+  assert.deepEqual(now.blisters[0], st.blisters[0]);
+  assert.deepEqual(now.blisters[1], { start: '2026-11-12', placebo: null, pill: 'yasmin/21-7-break', active: 21, off: 7, pause: true, period: true });
+  m2 = at(now, '2026-12-03');
+  assert.deepEqual([m2.phase.kind, n2d(m2.nextStart)], ['break', '2026-12-10']);
+  assert.deepEqual(st.blisters[1].pill, MIGRATED);                                // the state passed in is not changed
+  // Custom: saved with the choice; an invalid one is refused.
+  const cu = choosePill(st, CUSTOM, { active: 63, off: 7, pause: true }, false);
+  assert.deepEqual([cu.settings.pill, cu.settings.custom], [CUSTOM, { active: 63, off: 7, pause: true }]);
+  assert.equal(at(cu, '2026-11-20').proj[0].a, 63);
+  assert.equal(choosePill(st, CUSTOM, { active: 99, off: 7, pause: true }, false), null);
+  // First screen: no packs yet, only the setting changes.
+  assert.deepEqual(choosePill({ blisters: [], lastNo: null, settings: { ...SET, pill: null } }, 'cerazette/28', null, true).blisters, []);
+}
+
+// Info sheet texts: every ingredient, pill type and bleeding pattern in the catalog has words in both languages.
+for (const L of [it, en]) {
+  for (const p of [...PRODUCTS, ...GENERIC]) {
+    for (const i of p.ingredients || []) assert.ok(L.ingr[i], `${L.lang} ${i}`);
+    assert.ok(L.typeName[p.type] && L.typeShort[p.type], `${L.lang} ${p.type}`);
+    if (p.bleed) assert.ok(L.bleed[p.bleed](p.pause), `${L.lang} ${p.bleed}`);
+    assert.ok(!/undefined|NaN/.test(L.regLong(p.active, p.off, p.pause) + L.regShort(p.active, p.off, p.pause)));
+  }
+}
+assert.equal(it.regShort(24, 4, false), '24 + 4 placebo');
+assert.equal(en.regShort(21, 7, true), '21 + 7 break');
+assert.equal(it.regShort(28, 0, false), '28 senza pausa');
+assert.equal(en.window(12), 'If you are less than 12 hours late with an active pill, take it as soon as you remember: protection is not reduced. If you are later than that, follow the package leaflet.');
 
 console.log('Tutti i test sui calcoli sono passati.');
