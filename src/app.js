@@ -1,4 +1,4 @@
-// Diario Yaz — interfaccia Material 3, salvataggio sul telefono e promemoria.
+// Blisterly — interfaccia Material 3, salvataggio sul telefono e promemoria.
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -49,6 +49,7 @@ const ICONS = { today, todayFill, calendarMonth, calendarMonthFill, history, his
 const icon = name => ICONS[name].replace('<svg', '<svg class="i" aria-hidden="true" focusable="false"');
 
 const NATIVE = Capacitor.isNativePlatform();
+const APP_NAME = 'Blisterly';
 const CHANNEL = 'promemoria';
 // pill: null until the user picks one on the first screen (saved data from before the choice is Yaz, see normalize).
 const EMPTY = () => ({ blisters: [], lastNo: null, settings: { time: '09:00', rx: null, lang: 'auto', pill: null, custom: null, rxPacks: 2 } });
@@ -336,7 +337,7 @@ const actions = {
   async testNotif() {
     if (notif.display !== 'granted') return askPermission();
     try {
-      await LocalNotifications.schedule({ notifications: [{ id: 999999, title: 'Diario Yaz', body: T.testBody(state.settings.time), channelId: CHANNEL, smallIcon: 'ic_stat_notify', iconColor: '#A92D58', isExactNotification: exact(), schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true } }] });
+      await LocalNotifications.schedule({ notifications: [{ id: 999999, title: APP_NAME, body: T.testBody(state.settings.time), channelId: CHANNEL, smallIcon: 'ic_stat_notify', iconColor: '#A92D58', isExactNotification: exact(), schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true } }] });
       toast(T.testIn5);
     } catch (e) { showErr(T.err.test); }
   },
@@ -460,7 +461,7 @@ function render() {
   const keep = ['backup-in', 'setup-date'].map(id => [id, $(id) && $(id).value]);
   const m = compute(state, d2n(localToday()));
   const tab = m ? ui.tab : 'setup';
-  const [title, body] = m ? VIEWS[tab](m) : ['Diario Yaz', setupView()];
+  const [title, body] = m ? VIEWS[tab](m) : [APP_NAME, setupView()];
   document.body.classList.toggle('no-nav', !m);
   $('nav').hidden = !m;
   for (const b of $('nav').children) b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
@@ -499,7 +500,7 @@ function setupView() {
   const p = state.settings.pill && currentPill(state.settings);
   return `<section class="setup">
     <div class="setup-mark">${icon('pill')}</div>
-    <div class="page-head" style="padding:0"><h1 class="headline-l">Diario Yaz</h1><p class="body-l muted">${T.setupSub}</p></div>
+    <div class="page-head" style="padding:0"><h1 class="headline-l">${APP_NAME}</h1><p class="body-l muted">${T.setupSub}</p></div>
     <div class="card">
       <h2 class="title-l">${T.setupPillQ}</h2>
       ${p ? `<div class="row"><span class="body-l grow">${esc(pillName(p.id, p))}</span><button class="btn text" data-a="pillInfo">${T.info}</button><button class="btn outlined" data-a="pillsOpen">${T.change}</button></div>`

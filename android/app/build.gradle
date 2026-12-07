@@ -1,15 +1,15 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "it.diarioyaz.app"
+    namespace = "io.github.francescopazz.blisterly"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "it.diarioyaz.app"
+        applicationId "io.github.francescopazz.blisterly"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Su GitHub il numero di versione cresce a ogni build, così Android accetta l'aggiornamento.
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
-        versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1")
+        versionName "2.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -27,16 +27,16 @@ android {
         signingFile.withInputStream { signingProps.load(it) }
     }
     def signingValue = { String key, String env -> System.getenv(env) ?: signingProps.getProperty(key) }
-    def storePath = signingValue('storeFile', 'DIARIOYAZ_KEYSTORE')
+    def storePath = signingValue('storeFile', 'SIGNING_KEYSTORE')
     def hasSigning = storePath && file(storePath).exists()
 
     signingConfigs {
         if (hasSigning) {
-            diarioyaz {
+            blisterly {
                 storeFile file(storePath)
-                storePassword signingValue('storePassword', 'DIARIOYAZ_STORE_PASSWORD')
-                keyAlias signingValue('keyAlias', 'DIARIOYAZ_KEY_ALIAS')
-                keyPassword signingValue('keyPassword', 'DIARIOYAZ_KEY_PASSWORD')
+                storePassword signingValue('storePassword', 'SIGNING_STORE_PASSWORD')
+                keyAlias signingValue('keyAlias', 'SIGNING_KEY_ALIAS')
+                keyPassword signingValue('keyPassword', 'SIGNING_KEY_PASSWORD')
             }
         }
     }
@@ -44,12 +44,12 @@ android {
         debug {
             // Senza chiave configurata usa la chiave di debug standard di Android.
             if (hasSigning) {
-                signingConfig signingConfigs.diarioyaz
+                signingConfig signingConfigs.blisterly
             }
         }
         release {
             if (hasSigning) {
-                signingConfig signingConfigs.diarioyaz
+                signingConfig signingConfigs.blisterly
             }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

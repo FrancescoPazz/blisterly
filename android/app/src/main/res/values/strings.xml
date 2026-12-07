@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Diario Yaz</string>
-    <string name="title_activity_main">Diario Yaz</string>
-    <string name="package_name">it.diarioyaz.app</string>
-    <string name="custom_url_scheme">it.diarioyaz.app</string>
+    <string name="app_name">Blisterly</string>
+    <string name="title_activity_main">Blisterly</string>
+    <string name="package_name">io.github.francescopazz.blisterly</string>
+    <string name="custom_url_scheme">io.github.francescopazz.blisterly</string>
 </resources>

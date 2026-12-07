@@ -1,4 +1,4 @@
-# Costruisce l'APK di Diario Yaz su GitHub a ogni modifica del ramo main (o a mano da Actions › Run workflow)
+# Costruisce l'APK di Blisterly su GitHub a ogni modifica del ramo main (o a mano da Actions › Run workflow)
 # e lo pubblica nella sezione Releases del repository, pronto da scaricare sul telefono.
 name: Build APK
 
@@ -41,37 +41,37 @@ jobs:
 
       - name: Prepara la chiave di firma dai Secrets
         env:
-          KEYSTORE_BASE64: ${{ secrets.DIARIOYAZ_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Manca il secret DIARIOYAZ_KEYSTORE_BASE64: senza la chiave l'APK non si potrebbe aggiornare sul telefono."
+            echo "::error::Manca il secret SIGNING_KEYSTORE_BASE64: senza la chiave l'APK non si potrebbe aggiornare sul telefono."
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/diario-yaz.keystore"
-          echo "DIARIOYAZ_KEYSTORE=$RUNNER_TEMP/diario-yaz.keystore" >> "$GITHUB_ENV"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/blisterly.keystore"
+          echo "SIGNING_KEYSTORE=$RUNNER_TEMP/blisterly.keystore" >> "$GITHUB_ENV"
 
       - name: Compila l'APK
         working-directory: android
         env:
-          DIARIOYAZ_STORE_PASSWORD: ${{ secrets.DIARIOYAZ_STORE_PASSWORD }}
-          DIARIOYAZ_KEY_ALIAS: ${{ secrets.DIARIOYAZ_KEY_ALIAS }}
-          DIARIOYAZ_KEY_PASSWORD: ${{ secrets.DIARIOYAZ_KEY_PASSWORD }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
       - name: Rinomina l'APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk "diario-yaz-${{ github.run_number }}.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "blisterly-${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: diario-yaz-apk
-          path: diario-yaz-*.apk
+          name: blisterly-apk
+          path: blisterly-*.apk
 
       - name: Pubblica nella pagina Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" "diario-yaz-${{ github.run_number }}.apk" \
-            --title "Diario Yaz 1.0.${{ github.run_number }}" \
+          gh release create "v2.0.${{ github.run_number }}" "blisterly-${{ github.run_number }}.apk" \
+            --title "Blisterly 2.0.${{ github.run_number }}" \
             --notes "Scarica il file .apk dal telefono e aprilo per installare o aggiornare l'app."

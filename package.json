@@ -1,8 +1,8 @@
 {
-  "name": "diario-yaz",
-  "version": "1.0.0",
+  "name": "blisterly",
+  "version": "2.0.0",
   "private": true,
-  "description": "Diario della pillola Yaz (24+4): calendario, previsione del ciclo e promemoria",
+  "description": "Pill diary for Android: calendar, period forecast and reminders for the contraceptive pill you take",
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node scripts/test-logic.mjs",

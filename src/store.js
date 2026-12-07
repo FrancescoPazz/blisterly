@@ -2,6 +2,7 @@
 // get/set/remove methods in the tests.
 import { normalizeState } from './logic.js';
 
+// The key keeps the app's first name: saved diaries open without a migration.
 export const STORE_KEY = 'diario-yaz';
 // Raw text of saved data that could not be read, kept apart so the next save doesn't overwrite it.
 export const UNREADABLE_KEY = 'diario-yaz-unreadable';

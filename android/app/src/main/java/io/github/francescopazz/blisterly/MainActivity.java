@@ -1,4 +1,4 @@
-package it.diarioyaz.app;
+package io.github.francescopazz.blisterly;
 
 import com.getcapacitor.BridgeActivity;
 
