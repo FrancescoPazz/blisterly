@@ -2,6 +2,30 @@
 
 Newest entries first.
 
+## 2026-12-07 — Visible edges on the calendar pill bands
+
+**What:** the calendar bands for active pills and placebos now have a 1px edge: the secondary colour around active
+bands and the outline colour around placebo bands, drawn only on the outer sides of each band (top and bottom on
+every day, left and right where the band starts or ends) so a band still reads as one shape. The matching legend
+swatches get the same edge. Measured against the card, the fills alone were 1.58:1 (active) and 1.17:1 (placebo) in
+light, 1.91:1 and 1.39:1 in dark; the new edges are 5.9:1 and 4.0:1 in light, 10.1:1 and 5.4:1 in dark, above the
+3:1 asked for non-text elements. Forecast bands keep their 50 % opacity, so they still look tentative.
+
+**Why:** first item of the roadmap. On a bright screen the placebo week almost disappeared into the card, and the
+legend swatch for placebos was nearly invisible.
+
+**Files:** `src/styles.css` (`.d.active::before`, `.d.placebo::before`, `.d.bs`, `.d.be`, `.legend .a`, `.legend .p`),
+`DEVLOG.md`, `ROADMAP.md`. No new strings; `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`: ok
+- `npm test`: ok
+- `npm run build` / `npm run sync`: ok
+- Playwright on `www/index.html`, Pixel 7 emulation, Italian light and English dark, November and December 2026 with
+  an ordinary pack, a pack with the placebo skipped and a forecast: edges drawn on the outer sides only, period and
+  today circles unchanged, before/after screenshots compared, no horizontal overflow, no page or console errors.
+- `./gradlew assembleDebug`: not run, the Android SDK is not available in this environment (Java is).
+
 ## 2026-12-06 — Date and backup fields announce their errors
 
 **What:** when Save fails because of a wrong value (no date, a date in the future, a pack already starting that day,

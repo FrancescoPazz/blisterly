@@ -262,10 +262,12 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
 .cal-detail strong { font-weight: 600; }
 .cal-detail strong::first-letter { text-transform: uppercase; }
 .d::before { content: ""; position: absolute; inset: 6px 0; }
-.d.active::before { background: var(--md-sys-color-secondary-container); }
-.d.placebo::before { background: var(--md-sys-color-surface-container-highest); }
-.d.bs::before { left: 3px; border-radius: 18px 0 0 18px; }
-.d.be::before { right: 3px; border-top-right-radius: 18px; border-bottom-right-radius: 18px; }
+.d.active::before { --edge: var(--md-sys-color-secondary); background: var(--md-sys-color-secondary-container); }
+.d.placebo::before { --edge: var(--md-sys-color-outline); background: var(--md-sys-color-surface-container-highest); }
+/* 1px edge so the pale bands keep at least 3:1 against the card in both themes; drawn only on the outer sides of a band */
+.d.active::before, .d.placebo::before { box-shadow: inset 0 1px var(--edge), inset 0 -1px var(--edge), inset var(--edge-l, 0) 0 var(--edge), inset var(--edge-r, 0) 0 var(--edge); }
+.d.bs::before { left: 3px; border-radius: 18px 0 0 18px; --edge-l: 1px; }
+.d.be::before { right: 3px; border-top-right-radius: 18px; border-bottom-right-radius: 18px; --edge-r: -1px; }
 .d.proj::before { opacity: .5; }
 .d .n { position: relative; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-variant-numeric: tabular-nums; }
 .d.active .n { color: var(--md-sys-color-on-secondary-container); }
@@ -281,8 +283,8 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
 .legend i { width: 16px; height: 12px; border-radius: 6px; flex: none; }
 .legend .dot { width: 12px; border-radius: 50%; }
 .legend .mk { width: 6px; height: 6px; border-radius: 50%; }
-.legend .a { background: var(--md-sys-color-secondary-container); }
-.legend .p { background: var(--md-sys-color-surface-container-highest); }
+.legend .a { background: var(--md-sys-color-secondary-container); box-shadow: inset 0 0 0 1px var(--md-sys-color-secondary); }
+.legend .p { background: var(--md-sys-color-surface-container-highest); box-shadow: inset 0 0 0 1px var(--md-sys-color-outline); }
 .legend .c { background: var(--md-sys-color-primary); }
 .legend .cp { outline: 1.5px dashed var(--md-sys-color-primary); outline-offset: -1.5px; }
 .legend .st { background: var(--md-sys-color-primary); }
