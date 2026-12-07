@@ -1,6 +1,6 @@
 // Test dei calcoli del blister: node scripts/test-logic.mjs (oppure npm test)
 import assert from 'node:assert/strict';
-import { d2n, n2d, compute, buildMap, planNotifications, applyAnswer, parseBackup, normalizeState, KIND, nextRx, shiftRx, rxStarts } from '../src/logic.js';
+import { d2n, n2d, compute, buildMap, planNotifications, applyAnswer, parseBackup, normalizeState, KIND, nextRx, shiftRx, rxStarts, choosePill } from '../src/logic.js';
 import { strings, pickLang } from '../src/i18n.js';
 import { overlappingPack, overlapCount, newestOverlapping, packsByYear } from '../src/checks.js';
 import { loadStored, STORE_KEY, UNREADABLE_KEY } from '../src/store.js';
@@ -197,7 +197,9 @@ assert.equal(loaded.state.lastNo, null);
 assert.ok(compute(loaded.state, d2n('2026-11-10')));
 loaded = normalizeState(skipped);
 assert.deepEqual(loaded, { state: { ...skipped, blisters: skipped.blisters.map(b => ({ ...b, ...YAZ })), settings: SET }, dropped: 0 });
-assert.deepEqual(normalizeState(null), { state: { blisters: [], lastNo: null, settings: SET }, dropped: 0 });
+// An empty diary has no pill yet (chosen on the first screen); a diary with packs and no pill was Yaz.
+assert.deepEqual(normalizeState(null), { state: { blisters: [], lastNo: null, settings: { ...SET, pill: null } }, dropped: 0 });
+assert.equal(normalizeState({ blisters: [], settings: { pill: 'cerazette/28' } }).state.settings.pill, 'cerazette/28');
 
 // Pill catalog: every entry has a usable regimen and a unique id; Yaz (the pill of migrated data) is there as checked on
 // its leaflet; a product's link is an AIFA leaflet.
@@ -474,5 +476,44 @@ assert.equal(it.msg[KIND.PLACEBO_Q](notifPlan(yasmin).find(p => p.kind === KIND.
 assert.equal(en.msg[KIND.PLACEBO_Q](notifPlan(lasca).find(p => p.kind === KIND.PLACEBO_Q))[0], 'Day 22 · placebos or a new pack?');
 assert.equal(en.msg[KIND.PLACEBO_Q](notifPlan(base).find(p => p.kind === KIND.PLACEBO_Q))[0], 'Day 25 · placebos or a new pack?');
 assert.equal(it.msg[KIND.PERIOD](notifPlan(yasmin).find(p => p.kind === KIND.PERIOD))[1], 'Se hai fatto la pausa, oggi è il giorno previsto del ciclo.');
+
+// Changing pill: from the next pack the recorded packs stay as they are and the forecast follows the new pill; from the
+// current pack the latest one takes the new regimen and keeps its start and answer.
+{
+  const st = normalizeState({ blisters: [{ start: '2026-10-15', placebo: true }, { start: '2026-11-12', placebo: null }] }).state;
+  const next = choosePill(st, 'yasmin/21-7-break', null, false);
+  assert.deepEqual(next.blisters, st.blisters);
+  assert.equal(next.settings.pill, 'yasmin/21-7-break');
+  let m2 = at(next, '2026-11-20');
+  assert.equal(n2d(m2.nextStart), '2026-12-10');                                   // this Yaz pack still ends after 28 days
+  assert.deepEqual([m2.proj[0].a, m2.proj[0].o, m2.proj[0].pause], [21, 7, true]);
+  const now = choosePill(st, 'yasmin/21-7-break', null, true);
+  assert.deepEqual(now.blisters[0], st.blisters[0]);
+  assert.deepEqual(now.blisters[1], { start: '2026-11-12', placebo: null, pill: 'yasmin/21-7-break', active: 21, off: 7, pause: true, period: true });
+  m2 = at(now, '2026-12-03');
+  assert.deepEqual([m2.phase.kind, n2d(m2.nextStart)], ['break', '2026-12-10']);
+  assert.deepEqual(st.blisters[1].pill, MIGRATED);                                // the state passed in is not changed
+  // Custom: saved with the choice; an invalid one is refused.
+  const cu = choosePill(st, CUSTOM, { active: 63, off: 7, pause: true }, false);
+  assert.deepEqual([cu.settings.pill, cu.settings.custom], [CUSTOM, { active: 63, off: 7, pause: true }]);
+  assert.equal(at(cu, '2026-11-20').proj[0].a, 63);
+  assert.equal(choosePill(st, CUSTOM, { active: 99, off: 7, pause: true }, false), null);
+  // First screen: no packs yet, only the setting changes.
+  assert.deepEqual(choosePill({ blisters: [], lastNo: null, settings: { ...SET, pill: null } }, 'cerazette/28', null, true).blisters, []);
+}
+
+// Info sheet texts: every ingredient, pill type and bleeding pattern in the catalog has words in both languages.
+for (const L of [it, en]) {
+  for (const p of [...PRODUCTS, ...GENERIC]) {
+    for (const i of p.ingredients || []) assert.ok(L.ingr[i], `${L.lang} ${i}`);
+    assert.ok(L.typeName[p.type] && L.typeShort[p.type], `${L.lang} ${p.type}`);
+    if (p.bleed) assert.ok(L.bleed[p.bleed](p.pause), `${L.lang} ${p.bleed}`);
+    assert.ok(!/undefined|NaN/.test(L.regLong(p.active, p.off, p.pause) + L.regShort(p.active, p.off, p.pause)));
+  }
+}
+assert.equal(it.regShort(24, 4, false), '24 + 4 placebo');
+assert.equal(en.regShort(21, 7, true), '21 + 7 break');
+assert.equal(it.regShort(28, 0, false), '28 senza pausa');
+assert.equal(en.window(12), 'If you are less than 12 hours late with an active pill, take it as soon as you remember: protection is not reduced. If you are later than that, follow the package leaflet.');
 
 console.log('Tutti i test sui calcoli sono passati.');

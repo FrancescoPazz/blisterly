@@ -1,6 +1,6 @@
 // Logica del blister. Funzioni pure, senza DOM: usate dall'app e dai test.
 // Le date sono stringhe "AAAA-MM-GG" oppure numeri di giorno (giorni dal 1970-01-01, UTC).
-import { MIGRATED, PACKS_PER_RX, validCustom, pillOf, packRegimen, findPill, currentPill } from './pills.js';
+import { MIGRATED, CUSTOM, PACKS_PER_RX, validCustom, pillOf, packRegimen, findPill, currentPill } from './pills.js';
 
 export const DAY = 864e5;
 
@@ -186,6 +186,20 @@ export function newPack(st, start) {
 }
 
 /**
+ * Sceglie la pillola dei prossimi blister (CUSTOM: con lo schema custom { active, off, pause }). Con fromCurrent cambia
+ * anche il blister in corso, che tiene inizio e risposta e prende il nuovo schema. Restituisce il nuovo stato, oppure
+ * null se lo schema personalizzato non è valido.
+ */
+export function choosePill(st, id, custom, fromCurrent) {
+  const s = structuredCloneSafe(st);
+  s.settings = { ...s.settings, pill: id };
+  if (id === CUSTOM) { s.settings.custom = validCustom(custom); if (!s.settings.custom) return null; }
+  const last = (s.blisters || []).reduce((a, b) => (!a || b.start > a.start ? b : a), null);
+  if (fromCurrent && last) Object.assign(last, packRegimen(pillOf(id, s.settings)));
+  return s;
+}
+
+/**
  * Applica la risposta data da un pulsante di notifica (o dalla pagina) e restituisce il nuovo stato.
  * answer: 'placebo' | 'skip' | 'yes' | 'no'. blisterStart: blister a cui si riferisce la domanda. date: giorno della domanda.
  * 'placebo' vale anche per i giorni di pausa. Restituisce null se la domanda non vale più (ad esempio ha già una risposta).
@@ -218,6 +232,7 @@ const isTime = v => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v)
 
 // Shared normalisation of saved or imported data. With strict, a bad pack throws; otherwise it is dropped and counted.
 // Data saved before the pill choice existed has no pill anywhere: it was all Yaz (24 + 4), so it becomes MIGRATED.
+// Without packs and without a pill the choice is still to be made on the first screen: the pill stays null.
 function normalize(d, strict) {
   const s = (d && d.settings) || {};
   const blisters = [], seen = new Set();
@@ -232,7 +247,7 @@ function normalize(d, strict) {
   }
   blisters.sort((a, b) => (a.start < b.start ? -1 : 1));
   const settings = { time: isTime(s.time) ? s.time : '09:00', rx: isDate(s.rx) ? s.rx : null, lang: s.lang === 'it' || s.lang === 'en' ? s.lang : 'auto',
-    pill: isId(s.pill) ? s.pill : MIGRATED, custom: validCustom(s.custom),
+    pill: isId(s.pill) ? s.pill : blisters.length ? MIGRATED : null, custom: validCustom(s.custom),
     rxPacks: Number.isInteger(s.rxPacks) && s.rxPacks >= PACKS_PER_RX[0] && s.rxPacks <= PACKS_PER_RX[1] ? s.rxPacks : 2 };
   return { state: { blisters, lastNo: d && isDate(d.lastNo) ? d.lastNo : null, settings }, dropped };
 }

@@ -3,7 +3,9 @@ import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { App } from '@capacitor/app';
-import { DAY, d2n, n2d, localToday, compute, buildMap, planNotifications, applyAnswer, parseBackup, nextRx, shiftRx, newPack } from './logic.js';
+import { DAY, d2n, n2d, localToday, compute, buildMap, planNotifications, applyAnswer, parseBackup, nextRx, shiftRx, newPack, choosePill } from './logic.js';
+import { PRODUCTS, GENERIC, CUSTOM, LIMITS, PACKS_PER_RX, findPill, validCustom, currentPill } from './pills.js';
+import { SOURCE_DATE } from './catalog.js';
 import { strings, pickLang } from './i18n.js';
 import { overlappingPack, overlapCount, newestOverlapping, packsByYear } from './checks.js';
 import { STORE_KEY, UNREADABLE_KEY, loadStored } from './store.js';
@@ -54,7 +56,7 @@ const TABS = [['oggi', 'today'], ['calendario', 'calendarMonth'], ['storico', 'h
 
 let state = null;
 let T = strings(pickLang('auto', navigator.language));
-let ui = { tab: 'oggi', month: null, calDay: null, pickDate: false, dialog: null, opener: null, delStart: null, editStart: null };
+let ui = { tab: 'oggi', month: null, calDay: null, pickDate: false, dialog: null, opener: null, delStart: null, editStart: null, pending: null };
 let shownTab = null;
 let unreadable = null;   // kept raw text of saved data the app could not read, shown in the Backup sheet
 let calSlide = null;   // 'next' | 'prev': direction of the month change to animate on the next render
@@ -62,6 +64,17 @@ let notif = { display: 'unknown', exact: 'unknown' };
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = id => document.getElementById(id);
+
+// Names of a pill (or of a pack's pill): the full one in sheets and settings, the short one on the chip and in History
+// (the brand, or just the regimen for generic and custom pills).
+const regShort = r => T.regShort(r.active, r.off, r.pause);
+function pillName(id, reg) {
+  const p = findPill(id);
+  return p ? p.name || T.genericName(p.type, regShort(p)) : id === CUSTOM ? T.customName(regShort(reg)) : T.pillGone(regShort(reg));
+}
+const pillShort = (id, reg) => { const p = findPill(id); return p && p.name ? p.name : regShort(p || reg); };
+const norm = v => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();   // search ignores case and accents
+const BY_NAME = PRODUCTS.slice().sort((a, b) => a.name.localeCompare(b.name, 'it'));
 
 // Con una finestra aperta l'errore va dentro la finestra: tutto il resto della pagina sta sotto lo sfondo scuro.
 function showErr(msg) {
@@ -244,6 +257,7 @@ const actions = {
     li.addEventListener('animationend', e => { if (e.target === li) li.classList.remove('flash'); }, { once: true });
   },
   async setup() {
+    if (!state.settings.pill) return fieldErr('setup-pill', T.err.setupPill);
     const v = $('setup-date').value;
     if (!v) return fieldErr('setup-date', T.err.setupDate);
     if (d2n(v) > d2n(localToday())) return fieldErr('setup-date', T.err.future);
@@ -273,12 +287,11 @@ const actions = {
   edit(el) { ui.editStart = el.dataset.start; openDialog('add', el); },
   addSave() {
     // Without placebo or tablet-free days there is no choice to make: the pack just ends.
-    const v = $('add-date').value, r = document.querySelector('[name=add-out]:checked'), o = r ? r.value : 'placebo';
+    const reg = sheetReg(), v = $('add-date').value, r = document.querySelector('[name=add-out]:checked'), o = reg.off && r ? r.value : 'placebo';
     if (!v) return fieldErr('add-date', T.err.addDate);
     if (state.blisters.some(b => b.start === v && b.start !== ui.editStart)) return fieldErr('add-date', T.err.dup);
     if (d2n(v) > d2n(localToday())) return fieldErr('add-date', T.err.future);
-    // An edited pack keeps its pill and regimen; a new one follows the pill chosen in the settings.
-    const pack = { ...sheetPack(), start: v, placebo: o === 'placebo' ? true : o === 'skip' ? false : null };
+    const pack = { ...reg, start: v, placebo: o === 'placebo' ? true : o === 'skip' ? false : null };
     if (ui.editStart) state.blisters = state.blisters.map(b => (b.start === ui.editStart ? pack : b));
     else state.blisters.push(pack);
     const edited = ui.editStart; ui.dialog = null; ui.editStart = null; persist();
@@ -302,6 +315,18 @@ const actions = {
     const before = undo; $('snackbar').hidden = true; clearTimeout(toastTimer);
     state.blisters = before; persist(); refocus(btnSel('del', ui.delStart)); toast(T.restored);   // the snackbar button is gone
   },
+  // From the info sheet the picker takes its place, so focus still goes back to what opened the info sheet.
+  pillsOpen(el) { if (ui.dialog) { ui.dialog = 'pill'; render(); } else openDialog('pill', el); },
+  pillInfo(el) { openDialog('info', el); },
+  pillPick(el) { pickPill(el.dataset.id); },
+  customUse() {
+    const a = Number($('cu-a').value), o = Number($('cu-o').value);
+    const c = validCustom({ active: a, off: o, pause: document.querySelector('[name=cu-p]:checked').value === 'break' });
+    if (!c) return fieldErr(validCustom({ active: a, off: 0, pause: false }) ? 'cu-o' : 'cu-a', T.err.custom(LIMITS.active, LIMITS.off));
+    pickPill(CUSTOM, c);
+  },
+  pillNow() { setPill(true); },
+  pillNext() { setPill(false); },
   rxShift() { state.settings.rx = shiftRx(state, compute(state, d2n(localToday()))); persist(); },
   notifOn() { askPermission(); },
   async exactOn() {
@@ -340,6 +365,21 @@ const actions = {
     catch (e) { showErr(T.backupErr[e.message] || T.backupErr.json); }
   },
 };
+// A pill picked in the sheet. With a pack in progress the user says whether it switches too; otherwise only the next
+// packs follow the new pill (on the first screen there are no packs yet).
+function pickPill(id, custom = null) {
+  if (id === state.settings.pill && id !== CUSTOM) return closeDialog();
+  ui.pending = { id, custom };
+  const m = compute(state, d2n(localToday()));
+  if (m && m.phase.kind !== 'waiting') { ui.dialog = 'when'; render(); } else setPill(false);
+}
+function setPill(fromCurrent) {
+  const { id, custom } = ui.pending, next = choosePill(state, id, custom, fromCurrent);
+  if (!next) return;
+  state = next; ui.dialog = null; persist(); refocus(ui.opener);
+  if (state.blisters.length) toast(T.pillSet(pillName(id, custom)));
+}
+
 // Inline confirmations in the Backup sheet swap the action row for a question row. The focused button is hidden by
 // the swap, so focus follows it: to "Cancel" when the question appears (the question is its description), back to
 // the action that asked when it is dismissed.
@@ -370,10 +410,23 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   if (e.target.getAttribute('aria-invalid')) showErr('');   // the wrong value is being fixed: drop the error
   if (e.target.id === 'add-date') $('add-warn').innerHTML = overlapWarn(e.target.value);
+  if (e.target.id === 'pill-q') {
+    const q = norm(e.target.value.trim());
+    let shown = 0;
+    for (const li of $('pill-list').children) { li.hidden = !li.dataset.q.includes(q); if (!li.hidden) shown++; }
+    $('pill-none').hidden = shown > 0;
+  }
 });
 document.addEventListener('change', async e => {
   if (e.target.id === 'notif-time' && /^\d{2}:\d{2}$/.test(e.target.value)) {
     state.settings.time = e.target.value; persist(); toast(T.remindAt(e.target.value));
+  }
+  if (e.target.id === 'rx-packs') { state.settings.rxPacks = Number(e.target.value); persist(); }
+  // Another pill for the pack in the sheet: its placebo or break choice follows (none for pills without days off).
+  if (e.target.id === 'add-pill') {
+    const r = document.querySelector('[name=add-out]:checked');
+    $('add-out').outerHTML = outField(sheetReg(), r ? r.value : 'placebo');
+    $('add-warn').innerHTML = overlapWarn($('add-date').value);
   }
   if (e.target.id === 'lang') {
     state.settings.lang = e.target.value; applyLang();
@@ -403,7 +456,8 @@ document.addEventListener('close', e => { if (e.target.id === 'dlg' && ui.dialog
 function render() {
   if (!state) return;
   const app = $('app');
-  const keep = $('backup-in') ? $('backup-in').value : null;
+  // Typed values that a re-render would lose: the pasted backup, and the first-pack date while the pill is being chosen.
+  const keep = ['backup-in', 'setup-date'].map(id => [id, $(id) && $(id).value]);
   const m = compute(state, d2n(localToday()));
   const tab = m ? ui.tab : 'setup';
   const [title, body] = m ? VIEWS[tab](m) : ['Diario Yaz', setupView()];
@@ -411,10 +465,13 @@ function render() {
   $('nav').hidden = !m;
   for (const b of $('nav').children) b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   $('top-title').textContent = title;
+  // The pill being taken stays in the top bar on every screen; tapping it opens its details.
+  const chip = $('pill-chip'); chip.hidden = !m;
+  if (m) { chip.innerHTML = icon('pill') + `<span>${esc(pillShort(m.pill.id, m.pill))}</span>`; chip.setAttribute('aria-label', T.chipAria(pillName(m.pill.id, m.pill))); }
   app.className = 'screen' + (m ? '' : ' bare') + (tab === 'storico' ? ' has-fab' : '');
   if (tab !== shownTab) { void app.offsetWidth; app.classList.add('enter'); shownTab = tab; }
-  app.innerHTML = body + dialogView();
-  if (keep !== null && $('backup-in')) $('backup-in').value = keep;
+  app.innerHTML = body + dialogView(m);
+  for (const [id, v] of keep) if (v && $(id)) $(id).value = v;
   const d = $('dlg'); if (d) d.showModal();
 }
 
@@ -439,10 +496,14 @@ function buildNav() {
 }
 
 function setupView() {
+  const p = state.settings.pill && currentPill(state.settings);
   return `<section class="setup">
     <div class="setup-mark">${icon('pill')}</div>
     <div class="page-head" style="padding:0"><h1 class="headline-l">Diario Yaz</h1><p class="body-l muted">${T.setupSub}</p></div>
     <div class="card">
+      <h2 class="title-l">${T.setupPillQ}</h2>
+      ${p ? `<div class="row"><span class="body-l grow">${esc(pillName(p.id, p))}</span><button class="btn text" data-a="pillInfo">${T.info}</button><button class="btn outlined" data-a="pillsOpen">${T.change}</button></div>`
+        : `<button class="btn tonal" id="setup-pill" data-a="pillsOpen">${icon('pill')}${T.choosePill}</button>`}
       <h2 class="title-l">${T.setupQ}</h2>
       <p class="body-m muted">${T.setupWhy}</p>
       <label class="field"><span>${T.firstPill}</span><input type="date" class="input" id="setup-date" max="${localToday()}"></label>
@@ -621,14 +682,16 @@ function historySummary(m) {
 }
 
 function historyView() {
+  const many = new Set(state.blisters.map(b => b.pill)).size > 1;
   const row = b => {
     // The period is the last placebo or tablet-free day; pills without one (progestogen only) just say how the pack went.
     const s = d2n(b.start), period = T.fmt(s + b.active + b.off - 1), per = b.period;
-    const [ic, tone, sub] = b.placebo === true ? ['checkCircle', '', per ? T.histTaken(period, b.pause) : T.histDone]
+    const [ic, tone, how] = b.placebo === true ? ['checkCircle', '', per ? T.histTaken(period, b.pause) : T.histDone]
       : b.placebo === false ? ['skipNext', 'tertiary', per ? T.histSkipped(period, b.pause) : T.histDone]
         : ['pill', 'primary', per ? T.histOpen(period) : T.histNow];
     // Packs that start before the active pills of another one are over are flagged, so old typos are easy to spot.
     const o = overlappingPack(state.blisters, b.start, null, b.active);
+    const sub = many ? `${esc(pillShort(b.pill, b))} · ${how}` : how;   // the pill is named once the diary has more than one
     const warn = o ? `<div class="li-s li-warn">${icon('info')}<span>${T.histOverlap(T.fmt(d2n(o)))}</span></div>` : '';
     return `<li class="li"><span class="av ${tone}">${icon(ic)}</span>
       <div><div class="li-h">${T.fmtFull(s)}</div><div class="li-s">${sub}</div>${warn}</div>
@@ -651,41 +714,111 @@ function settingsView(m) {
   const lang = state.settings.lang || 'auto';
   const langSel = `<select class="time" id="lang" aria-label="${T.language}">${[['auto', T.langAuto], ['it', 'Italiano'], ['en', 'English']].map(([v, l]) =>
     `<option value="${v}"${v === lang ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  const p = m.pill, k = state.settings.rxPacks || 2;
+  const rxSel = `<select class="time" id="rx-packs" aria-label="${T.rxPacks}">${Array.from({ length: PACKS_PER_RX[1] - PACKS_PER_RX[0] + 1 }, (_, i) => PACKS_PER_RX[0] + i)
+    .map(n => `<option value="${n}"${n === k ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
   return `<section class="card"><ul class="list">
+    ${item('pill', '', T.pill, esc(p.name ? `${p.name} · ${regShort(p)}` : pillName(p.id, p)),
+      `<div class="li-acts"><button class="btn text" data-a="pillInfo">${T.info}</button><button class="btn outlined" data-a="pillsOpen">${T.change}</button></div>`)}
     ${item('schedule', '', T.time, T.timeSub, `<input type="time" class="time" id="notif-time" value="${esc(state.settings.time)}" aria-label="${T.time}">`)}
     ${!NATIVE ? item('notificationsOff', 'neutral', T.notif, T.notifWeb)
       : granted ? item('notifications', '', T.notif, T.notifOn, `<button class="btn tonal" data-a="testNotif">${T.test}</button>`)
         : item('notificationsOff', 'neutral', T.notif, T.notifOff, `<button class="btn filled" data-a="notifOn">${T.enable}</button>`)}
     ${NATIVE && granted && notif.exact !== 'granted' && notif.exact !== 'unknown' ? item('alarm', '', T.exact, T.exactSub, `<button class="btn tonal" data-a="exactOn">${T.allow}</button>`) : ''}
-    ${item('prescriptions', '', T.rx, T.rxSub(state.settings.rxPacks || 2, T.fmt(rx), T.rel(rx, m.t)), `<button class="btn outlined" data-a="rxShift" aria-label="${T.moveAria}">${T.move}</button>`)}
+    ${item('prescriptions', '', T.rx, T.rxSub(k, T.fmt(rx), T.rel(rx, m.t)), `<button class="btn outlined" data-a="rxShift" aria-label="${T.moveAria}">${T.move}</button>`)}
+    ${item('prescriptions', '', T.rxPacks, T.rxPacksSub, rxSel)}
     ${item('translate', '', T.language, T.langSub, langSel)}
     ${item('backup', '', T.backup, T.backupSub, `<button class="btn outlined" data-a="backupOpen">${T.open}</button>`)}
   </ul></section>`;
 }
 
-// The pack in the add/edit sheet: the recorded one being edited, or a new one with the pill chosen in the settings.
-const sheetPack = () => (ui.editStart && state.blisters.find(b => b.start === ui.editStart)) || newPack(state, null);
+// Regimen of the pack in the add/edit sheet: the pack being edited keeps its own, a new one follows the pill chosen in
+// the settings. With more than one pill in the diary the sheet lets the user pick among them.
+const regOf = b => ({ pill: b.pill, active: b.active, off: b.off, pause: b.pause, period: b.period });
+function sheetReg() {
+  const own = (ui.editStart && state.blisters.find(b => b.start === ui.editStart)) || newPack(state, null);
+  const id = $('add-pill') ? $('add-pill').value : own.pill;
+  return regOf(id === own.pill ? own : id === state.settings.pill ? newPack(state, null) : state.blisters.find(b => b.pill === id));
+}
+// The placebo or break outcome of the pack in the sheet; pills without days off have nothing to choose.
+const outField = (reg, sel) => (reg.off ? `<fieldset class="seg" id="add-out"><legend>${T.offLegend(reg.pause)}</legend><div class="seg-row">${
+  [['placebo', T.optTaken(reg.pause)], ['skip', T.optSkipped(reg.pause)], ['open', T.optOpen]].map(([v, l]) =>
+    `<label><input type="radio" name="add-out" value="${v}"${v === sel ? ' checked' : ''}><span class="seg-in">${icon('check')}${l}</span></label>`).join('')}</div></fieldset>`
+  : '<div id="add-out"></div>');
 
 // Gentle warning under the date in the pack sheet: a start before the active pills of another pack are over is almost always a typo.
 function overlapWarn(v) {
-  const o = overlappingPack(state.blisters, v, ui.editStart, sheetPack().active);
+  const o = overlappingPack(state.blisters, v, ui.editStart, sheetReg().active);
   return o ? `${icon('info')}<span>${T.overlapWarn(T.fmtFull(d2n(o)))}</span>` : '';
 }
 
-function dialogView() {
+function dialogView(m) {
   if (ui.dialog === 'add') {
-    const cur = ui.editStart && state.blisters.find(b => b.start === ui.editStart), reg = sheetPack();
-    const opts = [['placebo', T.optTaken(reg.pause)], ['skip', T.optSkipped(reg.pause)], ['open', T.optOpen]];
+    const cur = ui.editStart && state.blisters.find(b => b.start === ui.editStart), reg = sheetReg();
+    const ids = [...new Set([...state.blisters.map(b => b.pill), state.settings.pill])];
+    const pillSel = ids.length < 2 ? '' : `<label class="field"><span>${T.pill}</span><select class="input" id="add-pill">${ids.map(id =>
+      `<option value="${esc(id)}"${id === reg.pill ? ' selected' : ''}>${esc(pillName(id, id === state.settings.pill ? newPack(state, null) : state.blisters.find(b => b.pill === id)))}</option>`).join('')}</select></label>`;
     const sel = !cur ? 'placebo' : cur.placebo === true ? 'placebo' : cur.placebo === false ? 'skip' : 'open';
     return `<dialog id="dlg" class="sheet" aria-labelledby="dlg-t"><div><div class="handle"></div><div class="dlg-body">
       <h2 id="dlg-t" class="headline-s">${cur ? T.editTitle : T.addTitle}</h2>
       <label class="field"><span>${T.firstPill}</span><input type="date" class="input" id="add-date" max="${localToday()}"${cur ? ` value="${esc(cur.start)}"` : ''}></label>
       <p class="dlg-warn" id="add-warn" aria-live="polite">${overlapWarn(cur ? cur.start : '')}</p>
-      ${reg.off ? `<fieldset class="seg"><legend>${T.offLegend(reg.pause)}</legend><div class="seg-row">${opts.map(([v, l]) =>
-        `<label><input type="radio" name="add-out" value="${v}"${v === sel ? ' checked' : ''}><span class="seg-in">${icon('check')}${l}</span></label>`).join('')}</div></fieldset>` : ''}
+      ${pillSel}${outField(reg, sel)}
       <p class="dlg-err" id="dlg-err" role="alert" hidden></p>
       <div class="actions-end"><button class="btn text" data-a="closeDialog">${T.cancel}</button><button class="btn filled" data-a="addSave">${cur ? T.save : T.add}</button></div>
     </div></div></dialog>`;
+  }
+  if (ui.dialog === 'pill') {
+    const cur = state.settings.pill;
+    const row = p => `<li data-q="${esc(norm(`${p.name || ''} ${(p.ingredients || []).join(' ')}`))}"><button class="li pick-row" data-a="pillPick" data-id="${esc(p.id)}"${p.id === cur ? ' aria-current="true"' : ''}>
+      <span class="av${p.id === cur ? ' primary' : ''}">${icon(p.id === cur ? 'check' : 'pill')}</span>
+      <span><span class="li-h">${esc(pillName(p.id, p))}</span><span class="li-s">${p.name ? `${regShort(p)} · ${T.typeShort[p.type]}` : T.regLong(p.active, p.off, p.pause)}</span></span></button></li>`;
+    const c = state.settings.custom || { active: 21, off: 7, pause: true };
+    return `<dialog id="dlg" class="sheet" aria-labelledby="dlg-t"><div><div class="handle"></div><div class="dlg-body">
+      <h2 id="dlg-t" class="headline-s" tabindex="-1" autofocus>${T.pickTitle}</h2>
+      <label class="field"><span>${T.pickSearch}</span><input type="search" class="input" id="pill-q" autocomplete="off" spellcheck="false"></label>
+      <ul class="list" id="pill-list">${BY_NAME.map(row).join('')}</ul>
+      <p class="body-m muted" id="pill-none" hidden>${T.pickNone}</p>
+      <h3 class="title-m">${T.pickGeneric}</h3><p class="body-m muted">${T.pickGenericWhy}</p>
+      <ul class="list">${GENERIC.map(row).join('')}</ul>
+      <h3 class="title-m">${T.customTitle}</h3>
+      <div class="row cu"><label class="field"><span>${T.customActive}</span><input type="number" inputmode="numeric" class="input" id="cu-a" min="${LIMITS.active[0]}" max="${LIMITS.active[1]}" value="${c.active}"></label>
+        <label class="field"><span>${T.customOff}</span><input type="number" inputmode="numeric" class="input" id="cu-o" min="${LIMITS.off[0]}" max="${LIMITS.off[1]}" value="${c.off}"></label></div>
+      <fieldset class="seg"><legend>${T.customPause}</legend><div class="seg-row two">${[['placebo', T.customPlacebo], ['break', T.customBreak]].map(([v, l]) =>
+        `<label><input type="radio" name="cu-p" value="${v}"${(v === 'break') === c.pause ? ' checked' : ''}><span class="seg-in">${icon('check')}${l}</span></label>`).join('')}</div></fieldset>
+      <div class="row"><button class="btn tonal" data-a="customUse">${cur === CUSTOM ? icon('check') : ''}${T.customUse}</button></div>
+      <p class="dlg-err" id="dlg-err" role="alert" hidden></p>
+      <div class="actions-end"><button class="btn text" data-a="closeDialog">${T.cancel}</button></div>
+    </div></div></dialog>`;
+  }
+  if (ui.dialog === 'info') {
+    // Type, ingredients and regimen for every pill; bleeding and the missed-pill window only as the leaflet of a listed
+    // pill states them. The disclaimer is always shown.
+    const p = m ? m.pill : currentPill(state.settings), listed = !!p.fi;
+    const rows = [
+      p.type && [T.infoType, T.typeName[p.type] + (p.multi ? ', ' + T.multi : '')],
+      p.ingredients && [T.infoIngr, p.ingredients.map(i => T.ingr[i] || i.toLowerCase()).join(', ')],
+      [T.infoReg, T.regLong(p.active, p.off, p.pause)],
+      listed && p.bleed && [T.infoCycle, T.bleed[p.bleed](p.pause)],
+      listed && p.window && [T.infoMissed, T.window(p.window)],
+    ].filter(Boolean);
+    return `<dialog id="dlg" class="sheet" aria-labelledby="dlg-t"><div><div class="handle"></div><div class="dlg-body">
+      <h2 id="dlg-t" class="headline-s" tabindex="-1" autofocus>${esc(pillName(p.id, p))}</h2>
+      <dl class="info">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      ${!listed || !p.bleed || !p.window ? `<p class="body-m">${T.infoLeaflet}</p>` : ''}
+      ${listed ? `<div><a class="btn tonal" href="${esc(p.fi)}" target="_blank" rel="noopener">${T.leaflet}</a></div>
+      <p class="body-s muted">${T.leafletWhy} ${T.source(T.fmtFull(d2n(SOURCE_DATE)))}</p>` : ''}
+      <p class="disclaimer body-m">${icon('info')}<span>${T.disclaimer}</span></p>
+      <div class="actions-end"><button class="btn text" data-a="pillsOpen">${T.change}</button><button class="btn filled" data-a="closeDialog">${T.close}</button></div>
+    </div></div></dialog>`;
+  }
+  if (ui.dialog === 'when') {
+    const { id, custom } = ui.pending;
+    return `<dialog id="dlg" class="dlg" aria-labelledby="dlg-t" aria-describedby="dlg-d"><div class="dlg-body">
+      <h2 id="dlg-t" class="headline-s">${esc(T.whenTitle(pillName(id, custom)))}</h2>
+      <p class="body-m muted" id="dlg-d">${T.whenWhy(T.fmtLong(d2n(lastB().start)))}</p>
+      <div class="actions-end"><button class="btn text" data-a="closeDialog">${T.cancel}</button><button class="btn tonal" data-a="pillNext">${T.whenNext}</button><button class="btn tonal" data-a="pillNow">${T.whenNow}</button></div>
+    </div></dialog>`;
   }
   if (ui.dialog === 'del') {
     return `<dialog id="dlg" class="dlg" aria-labelledby="dlg-t"><div class="dlg-body">
