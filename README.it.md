@@ -126,8 +126,8 @@ alla voce "Orario esatto" nelle Impostazioni dell'app.
 
 | Dove | Cosa succede |
 |---|---|
-| **GitHub** | A ogni push su `main` parte [`build-apk.yml`](.github/workflows/build-apk.yml): test, APK di release e una nuova versione nelle [Releases](https://github.com/FrancescoPazz/diario-yaz/releases/latest), con tag `v2.0.N` e il file `blisterly-N.apk`, dove N è il numero della build. Una build dura circa quattro minuti. |
-| **Sul telefono** | Apri l'[ultima release](https://github.com/FrancescoPazz/diario-yaz/releases/latest) nel browser del telefono e scarica l'APK; non serve un account GitHub. Android chiede il permesso di installare app da quel browser, e Play Protect può segnalare l'app come sconosciuta perché non arriva dal Play Store. |
+| **GitHub** | A ogni push su `main` parte [`build-apk.yml`](.github/workflows/build-apk.yml): test, APK di release e una nuova versione nelle [Releases](https://github.com/FrancescoPazz/blisterly/releases/latest), con tag `v2.0.N` e il file `blisterly-N.apk`, dove N è il numero della build. Una build dura circa quattro minuti. |
+| **Sul telefono** | Apri l'[ultima release](https://github.com/FrancescoPazz/blisterly/releases/latest) nel browser del telefono e scarica l'APK; non serve un account GitHub. Android chiede il permesso di installare app da quel browser, e Play Protect può segnalare l'app come sconosciuta perché non arriva dal Play Store. |
 | **Aggiornamenti** | Ogni versione 2.x si installa sopra la precedente senza perdere i dati: la chiave di firma è sempre la stessa e il numero di versione cresce con la build. |
 
 ### Se usavi Diario Yaz
