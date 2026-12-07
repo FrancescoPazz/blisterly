@@ -1,5 +1,5 @@
-/* Material 3. Colori: schema "content" generato da #A92D58 con @material/material-color-utilities (tema chiaro e scuro).
-   Forme: contenitori 28px, pulsanti e pillole a capsula, campi di testo 4px, snackbar 4px, FAB 16px. */
+/* Material 3. Colours: "content" scheme generated from #A92D58 with @material/material-color-utilities (light and dark theme).
+   Shapes: containers 28px, buttons and pills as capsules, text fields 4px, snackbar 4px, FAB 16px. */
 @font-face { font-family: "Roboto Flex"; src: url(fonts/roboto-flex.woff2) format("woff2"); font-weight: 100 1000; font-stretch: 25% 151%; font-display: swap; }
 
 :root {
@@ -23,7 +23,7 @@
   --shape-xs: 4px; --shape-s: 8px; --shape-m: 12px; --shape-l: 16px; --shape-xl: 28px;
   --ease-emph: cubic-bezier(.2, 0, 0, 1);
   --ease-emph-dec: cubic-bezier(.05, .7, .1, 1);
-  --spring-fast: cubic-bezier(.42, 1.67, .21, .9);   /* approssimazione CSS della molla "fast spatial" di M3 Expressive */
+  --spring-fast: cubic-bezier(.42, 1.67, .21, .9);   /* CSS approximation of the M3 Expressive "fast spatial" spring */
   --shadow-3: 0 1px 3px rgb(0 0 0 / .18), 0 4px 8px 3px color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
 
   --safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
@@ -67,7 +67,7 @@ h1, h2, h3, p { margin: 0; }
 .i { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .muted { color: var(--md-sys-color-on-surface-variant); }
 
-/* scala tipografica M3 */
+/* M3 type scale */
 .display { font-size: 57px; line-height: 64px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .headline-l { font-size: 32px; line-height: 40px; font-weight: 500; letter-spacing: -.01em; }
 .headline-s { font-size: 24px; line-height: 32px; font-weight: 500; }
@@ -79,7 +79,7 @@ h1, h2, h3, p { margin: 0; }
 .label-l { font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .01em; }
 .label-m { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .04em; }
 
-/* ---------- barre ---------- */
+/* ---------- bars ---------- */
 .top-bar {
   position: sticky; top: 0; z-index: 2; height: calc(var(--bar-h) + var(--safe-top));
   padding: var(--safe-top) var(--gutter-r) 0 var(--gutter-l);
@@ -87,7 +87,7 @@ h1, h2, h3, p { margin: 0; }
 }
 .top-title { flex: 1; min-width: 0; font-size: 22px; line-height: 28px; font-weight: 500; opacity: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-title::first-letter { text-transform: uppercase; }
-/* come la top app bar di M3: si colora quando la pagina scorre e il titolo piccolo compare quando quello grande esce dallo schermo */
+/* like the M3 top app bar: it takes a colour when the page scrolls, and the small title appears once the large one leaves the screen */
 @supports (animation-timeline: scroll()) {
   .top-bar { animation: bar-fill linear both; animation-timeline: scroll(root); animation-range: 0 24px; }
   .top-title { animation: title-in linear both; animation-timeline: scroll(root); animation-range: 36px 76px; }
@@ -130,7 +130,7 @@ h1, h2, h3, p { margin: 0; }
 .nav-item:focus-visible { outline: none; }
 .nav-item:focus-visible .nav-ind { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
 
-/* ---------- pagina ---------- */
+/* ---------- page ---------- */
 .screen {
   max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px;
   padding: 4px var(--gutter-r) calc(var(--nav-h) + var(--safe-bottom) + 32px) var(--gutter-l);
@@ -154,7 +154,7 @@ h1, h2, h3, p { margin: 0; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .note-text { padding: 0 4px; font-size: 12px; line-height: 16px; letter-spacing: .03em; color: var(--md-sys-color-on-surface-variant); }
 
-/* ---------- pulsanti ---------- */
+/* ---------- buttons ---------- */
 .btn, .icon-btn, .fab { position: relative; isolation: isolate; overflow: hidden; border: 0; transition: border-radius 350ms var(--spring-fast); }
 .btn::before, .icon-btn::before, .fab::before { content: ""; position: absolute; inset: 0; z-index: -1; background: currentColor; opacity: 0; transition: opacity 120ms; }
 .btn:active::before, .icon-btn:active::before, .fab:active::before { opacity: .1; }
@@ -167,7 +167,7 @@ h1, h2, h3, p { margin: 0; }
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
   font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .01em;
 }
-.btn:active { border-radius: var(--shape-m); }   /* M3 Expressive: la forma cambia alla pressione */
+.btn:active { border-radius: var(--shape-m); }   /* M3 Expressive: the shape changes on press */
 .btn.m { --h: 56px; padding: 0 28px; font-size: 16px; line-height: 24px; }
 .btn.m:active { border-radius: var(--shape-l); }
 .btn .i { width: 20px; height: 20px; margin-left: -6px; }
@@ -190,7 +190,7 @@ h1, h2, h3, p { margin: 0; }
 body.fab-small .fab { padding: 0 16px; gap: 0; }
 body.fab-small .fab-label { max-width: 0; opacity: 0; }
 
-/* ---------- domanda del giorno e avvisi ---------- */
+/* ---------- question of the day and notices ---------- */
 .ask { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); padding: 24px; gap: 16px; }
 .ask-tag { display: flex; align-items: center; gap: 8px; }
 .ask-tag .i { width: 20px; height: 20px; }
@@ -211,7 +211,7 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
 .notice > div { display: flex; flex-direction: column; gap: 4px; }
 .notice.soft { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); align-items: center; flex-wrap: wrap; }
 
-/* ---------- oggi: blister ---------- */
+/* ---------- today: pack ---------- */
 .hero { gap: 20px; }
 .hero-row { display: flex; align-items: center; gap: 16px; }
 .count { display: flex; align-items: baseline; gap: 4px; color: var(--md-sys-color-primary); }
@@ -226,14 +226,14 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
   background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
 }
 .pill.pl { background: var(--md-sys-color-surface-container-lowest); color: var(--md-sys-color-on-surface-variant); box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); }
-.pill.br { background: transparent; color: var(--md-sys-color-on-surface-variant); border: 1.5px dotted var(--md-sys-color-outline); }   /* giorno di pausa: nessuna compressa */
-.pill.taken { background: transparent; color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 65%, transparent); border: 1.5px dashed var(--md-sys-color-outline-variant); }   /* alveolo vuoto */
+.pill.br { background: transparent; color: var(--md-sys-color-on-surface-variant); border: 1.5px dotted var(--md-sys-color-outline); }   /* tablet-free day: no tablet */
+.pill.taken { background: transparent; color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 65%, transparent); border: 1.5px dashed var(--md-sys-color-outline-variant); }   /* empty blister cell */
 .pill.flow { box-shadow: inset 0 0 0 2px var(--md-sys-color-primary); }
 .pill.skip { opacity: .45; }
 .pill.skip::after { content: ""; position: absolute; left: 18%; right: 18%; top: 50%; height: 1.5px; background: currentColor; transform: rotate(-35deg); }
 .pill.now { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); box-shadow: 0 0 0 3px var(--md-sys-color-surface-container-low), 0 0 0 5px var(--md-sys-color-primary); }
 
-/* ---------- elenchi ---------- */
+/* ---------- lists ---------- */
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; min-height: 64px; padding: 8px 0; }
 .li-acts { display: flex; gap: 4px; }
@@ -274,7 +274,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .av.tertiary { background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }
 .av.neutral { background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); }
 
-/* ---------- calendario ---------- */
+/* ---------- calendar ---------- */
 .cal-card { overflow-x: clip; }   /* keeps the month slide from widening the page */
 .cal-head h2::first-letter { text-transform: uppercase; }
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px; touch-action: pan-y; }
@@ -323,7 +323,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .legend .ps { background: var(--md-sys-color-tertiary); }
 .legend .cs { background: var(--md-sys-color-tertiary-container); }
 
-/* ---------- campi ---------- */
+/* ---------- fields ---------- */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .field > span { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--md-sys-color-on-surface-variant); }
 .ask .field > span { color: inherit; }
@@ -342,9 +342,9 @@ textarea.input[aria-invalid="true"] { padding: 11px 15px; }
 .ask .field:has(> .input[aria-invalid="true"]) > span { color: inherit; }
 .time {
   height: 40px; padding: 0 12px; border: 0; border-radius: var(--shape-s); font-size: 16px; font-weight: 600;
-  field-sizing: content; max-width: 40vw;   /* nella WebView di Android ora e select sarebbero larghissimi */
+  field-sizing: content; max-width: 40vw;   /* in the Android WebView the time and select fields would be very wide */
 }
-input.time { width: 8.5em; }                /* field-sizing non vale per l'ora di Android: basta per "09:00" e "9:00 AM" */
+input.time { width: 8.5em; }                /* field-sizing does not apply to the Android time field: wide enough for "09:00" and "9:00 AM" */
 .time {
   background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
 }
@@ -362,20 +362,20 @@ input.time { width: 8.5em; }                /* field-sizing non vale per l'ora d
 .seg input:checked + .seg-in .i { display: block; }
 .seg input:focus-visible + .seg-in { outline: 3px solid var(--md-sys-color-secondary); outline-offset: -3px; }
 
-/* ---------- impostazioni ---------- */
+/* ---------- settings ---------- */
 .status-ok { color: var(--md-sys-color-primary); font-weight: 600; }
 .status-off { color: var(--md-sys-color-error); font-weight: 600; }
 
-/* ---------- prima apertura ---------- */
+/* ---------- first launch ---------- */
 .setup { padding-top: 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
 .setup .card { align-self: stretch; }
 .setup-mark { width: 72px; height: 72px; border-radius: 24px; display: grid; place-items: center; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
 .setup-mark .i { width: 40px; height: 40px; }
 
-/* ---------- finestre, pannelli dal basso, snackbar ---------- */
+/* ---------- dialogs, bottom sheets, snackbar ---------- */
 dialog { border: 0; padding: 0; color: var(--md-sys-color-on-surface); background: transparent; max-width: 100%; max-height: 100%; }
 dialog::backdrop { background: rgb(0 0 0 / .32); }
-/* il contenuto sta in un div interno: un tocco sullo sfondo arriva al <dialog> e lo chiude */
+/* the content sits in an inner div: a tap on the scrim reaches the <dialog> and closes it */
 .dlg { width: min(560px, calc(100% - 48px)); border-radius: var(--shape-xl); background: var(--md-sys-color-surface-container-high); }
 .dlg-body { display: flex; flex-direction: column; gap: 16px; }
 .dlg > .dlg-body { padding: 24px; }
@@ -411,9 +411,9 @@ dialog::backdrop { background: rgb(0 0 0 / .32); }
 .screen.has-fab ~ .snackbar { bottom: calc(var(--nav-h) + var(--safe-bottom) + 84px); }
 .loading { padding: 48px 4px; }
 
-/* ---------- movimento ---------- */
+/* ---------- motion ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .screen.enter > :not(dialog) { animation: fade-through 300ms var(--ease-emph-dec); }   /* sui figli: un transform sulla pagina sposterebbe il FAB */
+  .screen.enter > :not(dialog) { animation: fade-through 300ms var(--ease-emph-dec); }   /* on the children: a transform on the page would move the FAB */
   .snackbar:not([hidden]) { animation: rise 300ms var(--ease-emph-dec); }
   .sheet[open] { animation: sheet-in 450ms var(--ease-emph-dec); }
   .dlg[open] { animation: dlg-in 300ms var(--ease-emph-dec); }

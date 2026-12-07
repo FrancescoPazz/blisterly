@@ -1,11 +1,11 @@
-# Costruisce l'APK di Blisterly su GitHub a ogni modifica del ramo main (o a mano da Actions › Run workflow)
-# e lo pubblica nella sezione Releases del repository, pronto da scaricare sul telefono.
+# Builds the Blisterly APK on GitHub on every change to the main branch that is not documentation only (or by hand
+# from Actions › Run workflow) and publishes it in the repository's Releases section, ready to download on the phone.
 name: Build APK
 
 on:
   push:
     branches: [main]
-    # Solo documentazione: niente APK nuovo né release.
+    # Documentation only: no new APK and no release.
     paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 
@@ -30,29 +30,29 @@ jobs:
 
       - uses: android-actions/setup-android@v4
         with:
-          packages: platform-tools   # il predefinito include "tools", che l'SDK non ha più
+          packages: platform-tools   # the default includes "tools", which the SDK no longer has
 
-      - name: Installa le dipendenze
+      - name: Install the dependencies
         run: npm ci
 
-      - name: Controlla i calcoli delle date
+      - name: Check the date calculations
         run: npm test
 
-      - name: Prepara l'app web e sincronizza Android
+      - name: Build the web app and sync Android
         run: npm run sync
 
-      - name: Prepara la chiave di firma dai Secrets
+      - name: Prepare the signing key from the Secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Manca il secret SIGNING_KEYSTORE_BASE64: senza la chiave l'APK non si potrebbe aggiornare sul telefono."
+            echo "::error::The SIGNING_KEYSTORE_BASE64 secret is missing: without the key the APK could not update the app on the phone."
             exit 1
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/blisterly.keystore"
           echo "SIGNING_KEYSTORE=$RUNNER_TEMP/blisterly.keystore" >> "$GITHUB_ENV"
 
-      - name: Compila l'APK
+      - name: Build the APK
         working-directory: android
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
@@ -62,7 +62,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
-      - name: Rinomina l'APK
+      - name: Rename the APK
         run: cp android/app/build/outputs/apk/release/app-release.apk "blisterly-${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v7
@@ -70,10 +70,10 @@ jobs:
           name: blisterly-apk
           path: blisterly-*.apk
 
-      - name: Pubblica nella pagina Releases
+      - name: Publish on the Releases page
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v2.0.${{ github.run_number }}" "blisterly-${{ github.run_number }}.apk" \
             --title "Blisterly 2.0.${{ github.run_number }}" \
-            --notes "Scarica il file .apk dal telefono e aprilo per installare o aggiornare l'app."
+            --notes "Download the .apk file on the phone and open it to install or update the app."

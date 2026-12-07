@@ -1,4 +1,4 @@
-// Blisterly — interfaccia Material 3, salvataggio sul telefono e promemoria.
+// Blisterly — Material 3 interface, storage on the phone and reminders.
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -10,7 +10,7 @@ import { strings, pickLang } from './i18n.js';
 import { overlappingPack, overlapCount, newestOverlapping, packsByYear } from './checks.js';
 import { STORE_KEY, UNREADABLE_KEY, loadStored } from './store.js';
 
-// Material Symbols (stile rounded): esbuild li include come testo SVG
+// Material Symbols (rounded style): esbuild bundles them as SVG text
 import today from '@material-symbols/svg-400/rounded/today.svg';
 import todayFill from '@material-symbols/svg-400/rounded/today-fill.svg';
 import calendarMonth from '@material-symbols/svg-400/rounded/calendar_month.svg';
@@ -50,14 +50,15 @@ const icon = name => ICONS[name].replace('<svg', '<svg class="i" aria-hidden="tr
 
 const NATIVE = Capacitor.isNativePlatform();
 const APP_NAME = 'Blisterly';
+// Android keeps the user's sound and vibration choices under the channel id: a new id would leave a second channel.
 const CHANNEL = 'promemoria';
 // pill: null until the user picks one on the first screen (saved data from before the choice is Yaz, see normalize).
 const EMPTY = () => ({ blisters: [], lastNo: null, settings: { time: '09:00', rx: null, lang: 'auto', pill: null, custom: null, rxPacks: 2 } });
-const TABS = [['oggi', 'today'], ['calendario', 'calendarMonth'], ['storico', 'history'], ['impostazioni', 'settings']];
+const TABS = [['today', 'today'], ['calendar', 'calendarMonth'], ['history', 'history'], ['settings', 'settings']];
 
 let state = null;
 let T = strings(pickLang('auto', navigator.language));
-let ui = { tab: 'oggi', month: null, calDay: null, pickDate: false, dialog: null, opener: null, delStart: null, editStart: null, pending: null };
+let ui = { tab: 'today', month: null, calDay: null, pickDate: false, dialog: null, opener: null, delStart: null, editStart: null, pending: null };
 let shownTab = null;
 let unreadable = null;   // kept raw text of saved data the app could not read, shown in the Backup sheet
 let calSlide = null;   // 'next' | 'prev': direction of the month change to animate on the next render
@@ -77,7 +78,7 @@ const pillShort = (id, reg) => { const p = findPill(id); return p && p.name ? p.
 const norm = v => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();   // search ignores case and accents
 const BY_NAME = PRODUCTS.slice().sort((a, b) => a.name.localeCompare(b.name, 'it'));
 
-// Con una finestra aperta l'errore va dentro la finestra: tutto il resto della pagina sta sotto lo sfondo scuro.
+// With a dialog or sheet open the error goes inside it: the rest of the page is under the dark scrim.
 function showErr(msg) {
   const e = document.querySelector('dialog[open] .dlg-err') || $('err'); e.textContent = msg || ''; e.hidden = !msg;
   if (!msg) for (const f of document.querySelectorAll('[aria-invalid]')) clearInvalid(f);
@@ -116,7 +117,7 @@ function applyLang() {
   buildNav();
 }
 
-/* ---------- salvataggio sul dispositivo ---------- */
+/* ---------- storage on the device ---------- */
 async function load() {
   try {
     // Damaged packs are skipped so the rest of the diary still opens; the user is told to check the history.
@@ -145,8 +146,8 @@ function persist() {
     .then(() => reschedule());
 }
 
-/* ---------- promemoria (notifiche locali) ---------- */
-// Canale e pulsanti delle notifiche portano testi: si registrano di nuovo quando cambia la lingua.
+/* ---------- reminders (local notifications) ---------- */
+// The notification channel and buttons carry texts: they are registered again when the language changes.
 async function registerNotificationTexts() {
   if (!NATIVE) return;
   try {
@@ -156,13 +157,13 @@ async function registerNotificationTexts() {
       { id: 'BREAK', actions: [{ id: 'placebo', title: T.btnBreak }, { id: 'skip', title: T.btnNewPack }] },
       { id: 'BLISTER', actions: [{ id: 'yes', title: T.yes }, { id: 'no', title: T.no }] },
     ] });
-  } catch (e) { /* le notifiche restano disattivate, l'app funziona comunque */ }
+  } catch (e) { /* notifications stay off, the app still works */ }
 }
 
 async function setupNotifications() {
   if (!NATIVE) return;
   await registerNotificationTexts();
-  try { await LocalNotifications.addListener('localNotificationActionPerformed', onNotificationAction); } catch (e) { /* nulla */ }
+  try { await LocalNotifications.addListener('localNotificationActionPerformed', onNotificationAction); } catch (e) { /* nothing to do */ }
   await refreshPermissions();
 }
 
@@ -174,14 +175,14 @@ async function refreshPermissions() {
 
 async function askPermission() {
   if (!NATIVE) return;
-  try { notif.display = (await LocalNotifications.requestPermissions()).display; } catch (e) { /* nulla */ }
+  try { notif.display = (await LocalNotifications.requestPermissions()).display; } catch (e) { /* nothing to do */ }
   if (notif.display !== 'granted') showErr(T.err.notifOff);
   await reschedule();
   render();
 }
 
-// Con isExactNotification a true (predefinito) il plugin apre la pagina "Sveglie e promemoria" a ogni schedule()
-// finché il permesso manca: lo si chiede solo se c'è già. Per concederlo c'è "Consenti" nelle Impostazioni dell'app.
+// With isExactNotification true (the default) the plugin opens the "Alarms & reminders" page on every schedule()
+// while the permission is missing: exact timing is used only once it is granted. Settings has an "Allow" button for it.
 const exact = () => notif.exact === 'granted';
 
 let schedQueue = Promise.resolve();
@@ -214,8 +215,8 @@ async function doReschedule() {
 
 function onNotificationAction(ev) {
   const id = ev.actionId, x = (ev.notification && ev.notification.extra) || {};
-  ui.tab = 'oggi'; ui.dialog = null;
-  if (!state || !T.answered[id]) { render(); return; }      // semplice tocco sulla notifica: apre l'app sulla domanda
+  ui.tab = 'today'; ui.dialog = null;
+  if (!state || !T.answered[id]) { render(); return; }      // a plain tap on the notification: opens the app on the question
   const b = state.blisters.find(p => p.start === x.blisterStart), next = applyAnswer(state, id, x.blisterStart, x.date);
   if (!next) { toast(T.alreadyAnswered); render(); return; }
   next.settings = state.settings;
@@ -224,7 +225,7 @@ function onNotificationAction(ev) {
 // "Placebo" also answers for tablet-free days: the confirmation names the break for those packs.
 const answeredMsg = (kind, b) => T.answered[kind === 'placebo' && b && b.pause ? 'break' : kind];
 
-/* ---------- azioni ---------- */
+/* ---------- actions ---------- */
 const lastB = () => state.blisters[state.blisters.length - 1];
 function answer(kind, date) {
   const b = lastB(), next = applyAnswer(state, kind, b.start, date || localToday());
@@ -246,7 +247,7 @@ const actions = {
   // From the Today hint: open History on the newest flagged pack, centred above the FAB and bar, with focus on its
   // Edit button so keyboard and TalkBack users land on the row to fix.
   overlapGo() {
-    setTab('storico');
+    setTab('history');
     const start = newestOverlapping(state.blisters), btn = start && document.querySelector(btnSel('edit', start));
     if (!btn) return;
     const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -262,7 +263,7 @@ const actions = {
     const v = $('setup-date').value;
     if (!v) return fieldErr('setup-date', T.err.setupDate);
     if (d2n(v) > d2n(localToday())) return fieldErr('setup-date', T.err.future);
-    state.blisters = [newPack(state, v)]; state.lastNo = null; ui.tab = 'oggi'; persist();
+    state.blisters = [newPack(state, v)]; state.lastNo = null; ui.tab = 'today'; persist();
     if (NATIVE && notif.display !== 'granted') await askPermission();
   },
   placebo() { answer('placebo'); },
@@ -331,7 +332,7 @@ const actions = {
   rxShift() { state.settings.rx = shiftRx(state, compute(state, d2n(localToday()))); persist(); },
   notifOn() { askPermission(); },
   async exactOn() {
-    try { notif.exact = (await LocalNotifications.changeExactNotificationSetting()).exact_alarm; } catch (e) { /* nulla */ }
+    try { notif.exact = (await LocalNotifications.changeExactNotificationSetting()).exact_alarm; } catch (e) { /* nothing to do */ }
     await reschedule(); render();
   },
   async testNotif() {
@@ -342,7 +343,7 @@ const actions = {
     } catch (e) { showErr(T.err.test); }
   },
   backupOpen(el) { openDialog('backup', el); },
-  // Dentro la finestra la snackbar non si vedrebbe: la conferma va sul pulsante stesso.
+  // The snackbar would be hidden behind the sheet: the confirmation goes on the button itself.
   async copyBackup(el) {
     const ta = $(el.dataset.src || 'backup-out');
     try { await navigator.clipboard.writeText(ta.value); el.innerHTML = icon('check') + T.copied; }
@@ -403,7 +404,7 @@ function monthChanged(from) {
 function shiftMonth(m, k) { const t = new Date(); let [y, mo] = m || [t.getFullYear(), t.getMonth()]; mo += k; y += Math.floor(mo / 12); mo = ((mo % 12) + 12) % 12; return [y, mo]; }
 
 document.addEventListener('click', e => {
-  if (e.target.id === 'dlg') return closeDialog();      // tocco sullo sfondo scuro fuori dalla finestra
+  if (e.target.id === 'dlg') return closeDialog();      // tap on the dark scrim outside the dialog
   const el = e.target.closest('[data-a]'); if (!el) return;
   e.preventDefault(); showErr('');
   actions[el.dataset.a] && actions[el.dataset.a](el);
@@ -431,7 +432,7 @@ document.addEventListener('change', async e => {
   }
   if (e.target.id === 'lang') {
     state.settings.lang = e.target.value; applyLang();
-    await registerNotificationTexts(); persist();     // persist riprogramma le notifiche con i nuovi testi
+    await registerNotificationTexts(); persist();     // persist schedules the notifications again with the new texts
   }
 });
 // Horizontal swipe on the calendar grid changes month (left = next, right = previous)
@@ -451,9 +452,9 @@ document.addEventListener('touchcancel', () => { swipe = null; }, { passive: tru
 // The label stays in the DOM, so TalkBack still reads "Add"; the class lives on <body> to survive re-renders.
 const syncFab = () => document.body.classList.toggle('fab-small', window.scrollY > 24);
 window.addEventListener('scroll', syncFab, { passive: true });
-document.addEventListener('close', e => { if (e.target.id === 'dlg' && ui.dialog) { ui.dialog = null; refocus(ui.opener); } }, true);   // chiusa con Esc
+document.addEventListener('close', e => { if (e.target.id === 'dlg' && ui.dialog) { ui.dialog = null; refocus(ui.opener); } }, true);   // closed with Esc
 
-/* ---------- interfaccia ---------- */
+/* ---------- interface ---------- */
 function render() {
   if (!state) return;
   const app = $('app');
@@ -469,7 +470,7 @@ function render() {
   // The pill being taken stays in the top bar on every screen; tapping it opens its details.
   const chip = $('pill-chip'); chip.hidden = !m;
   if (m) { chip.innerHTML = icon('pill') + `<span>${esc(pillShort(m.pill.id, m.pill))}</span>`; chip.setAttribute('aria-label', T.chipAria(pillName(m.pill.id, m.pill))); }
-  app.className = 'screen' + (m ? '' : ' bare') + (tab === 'storico' ? ' has-fab' : '');
+  app.className = 'screen' + (m ? '' : ' bare') + (tab === 'history' ? ' has-fab' : '');
   if (tab !== shownTab) { void app.offsetWidth; app.classList.add('enter'); shownTab = tab; }
   app.innerHTML = body + dialogView(m);
   for (const [id, v] of keep) if (v && $(id)) $(id).value = v;
@@ -477,13 +478,13 @@ function render() {
 }
 
 const VIEWS = {
-  oggi: m => {
+  today: m => {
     const head = T.fmtLong(m.t);
     return [head, pageHead(head, T.dayOf(Math.max(m.day, 1), T.fmt(m.last.s))) + askView(m) + skipView(m) + overlapView() + todayView(m) + nextView(m)];
   },
-  calendario: m => [T.tabs.calendario, pageHead(T.tabs.calendario) + calendarView(m) + periodsView(m)],
-  storico: m => [T.tabs.storico, pageHead(T.tabs.storico, historySummary(m)) + historyView()],
-  impostazioni: m => [T.tabs.impostazioni, pageHead(T.tabs.impostazioni) + settingsView(m) + `<p class="note-text">${T.note}</p>`],
+  calendar: m => [T.tabs.calendar, pageHead(T.tabs.calendar) + calendarView(m) + periodsView(m)],
+  history: m => [T.tabs.history, pageHead(T.tabs.history, historySummary(m)) + historyView()],
+  settings: m => [T.tabs.settings, pageHead(T.tabs.settings) + settingsView(m) + `<p class="note-text">${T.note}</p>`],
 };
 
 function pageHead(title, sub) {
@@ -628,7 +629,7 @@ function calendarView(m) {
     if (info) {
       if (info.kind === 'gap') { cls.push('gap'); tip.push(C.noPack); }
       else {
-        // fascia continua per i giorni dello stesso tipo, arrotondata dove cambia tipo, blister, settimana o mese
+        // one continuous band for the days of the same kind, rounded where the kind, pack, week or month changes
         const prev = map.get(n - 1), next = map.get(n + 1);
         cls.push(info.kind);
         if (col === 0 || k === 0 || info.start || !prev || prev.kind !== info.kind) cls.push('bs');
@@ -645,7 +646,7 @@ function calendarView(m) {
     if (n === sel) { cls.push('sel'); detail = tip; }
     cells += `<button class="${cls.join(' ')}" data-a="calDay" data-n="${n}" aria-pressed="${n === sel}" aria-label="${esc(tip.join(', '))}"><span class="n">${k + 1}</span>${mark ? '<i class="mk"></i>' : ''}</button>`;
   }
-  // Dettaglio del giorno toccato (di base oggi): le stesse informazioni che il lettore di schermo legge sulla casella
+  // Details of the tapped day (today by default): the same information the screen reader reads on its cell
   const [dHead, ...dInfo] = detail || [];
   const dText = dInfo.join(', ') || C.noInfo;
   const dayDetail = `<p class="cal-detail body-m" aria-live="polite">${detail
@@ -852,7 +853,7 @@ function dialogView(m) {
   return '';
 }
 
-/* ---------- avvio ---------- */
+/* ---------- startup ---------- */
 async function boot() {
   state = await load();
   applyLang();
@@ -861,10 +862,10 @@ async function boot() {
   reschedule();
   if (NATIVE) {
     App.addListener('resume', async () => { await refreshPermissions(); render(); reschedule(); });
-    // Indietro di Android: chiude la finestra aperta, poi torna a Oggi, poi riduce l'app
+    // Android Back: closes the open dialog, then goes back to Today, then minimises the app
     App.addListener('backButton', () => {
       if (ui.dialog) return closeDialog();
-      if (ui.tab !== 'oggi' && state.blisters.length) return setTab('oggi');
+      if (ui.tab !== 'today' && state.blisters.length) return setTab('today');
       App.minimizeApp();
     });
   }

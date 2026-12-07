@@ -1,4 +1,4 @@
-// Test dei calcoli del blister: node scripts/test-logic.mjs (oppure npm test)
+// Tests of the pack calculations: node scripts/test-logic.mjs (or npm test)
 import assert from 'node:assert/strict';
 import { d2n, n2d, compute, buildMap, planNotifications, applyAnswer, parseBackup, normalizeState, KIND, nextRx, shiftRx, rxStarts, choosePill } from '../src/logic.js';
 import { strings, pickLang } from '../src/i18n.js';
@@ -12,22 +12,22 @@ const SET = { time: '09:00', rx: null, lang: 'auto', pill: MIGRATED, custom: nul
 const at = (st, day) => compute(st, d2n(day));
 const base = { blisters: [{ start: '2026-10-12', placebo: null }], lastNo: null, settings: { time: '09:00' } };
 
-// Blister in corso: giorno 21, ciclo previsto l'8 novembre (giorno 28), prossimo blister il 9.
+// Current pack: day 21, period expected on 8 November (day 28), next pack on the 9th.
 let m = at(base, '2026-11-01');
 assert.equal(m.day, 21);
 assert.equal(n2d(m.periods[0].n), '2026-11-08');
 assert.equal(n2d(m.nextStart), '2026-11-09');
 assert.equal(m.q, null);
 
-// Giorno 25: domanda placebo / blister nuovo.
+// Day 25: the placebo or new pack question.
 assert.deepEqual(at(base, '2026-11-05').q, { type: 'placebo', day: 25 });
 
-// Giorno 29: domanda sul nuovo blister; con "No" si rimanda a domani.
+// Day 29: the new pack question; "No" puts it off until tomorrow.
 assert.equal(at(base, '2026-11-09').q.type, 'blister');
 assert.equal(at({ ...base, lastNo: '2026-11-09' }, '2026-11-09').q.type, 'snoozed');
 assert.equal(n2d(at({ ...base, lastNo: '2026-11-09' }, '2026-11-09').nextStart), '2026-11-10');
 
-// Placebo saltate: il blister nuovo parte il giorno 25 e il ciclo dell'8 novembre salta.
+// Placebo skipped: the new pack starts on day 25 and the 8 November period is skipped.
 const skipped = applyAnswer(base, 'skip', '2026-10-12', '2026-11-05');
 assert.deepEqual(skipped.blisters.map(b => [b.start, b.placebo]), [['2026-10-12', false], ['2026-11-05', null]]);
 m = at(skipped, '2026-11-05');
@@ -37,15 +37,15 @@ assert.equal(n2d(m.skipNote.next.n), '2026-12-02');
 assert.ok(buildMap(m).get(d2n('2026-11-08')).skippedPeriod);
 assert.ok(m.periods.find(p => p.skipped && n2d(p.n) === '2026-11-08'));
 
-// Una risposta già data non viene applicata due volte.
+// An answer already given is not applied twice.
 assert.equal(applyAnswer(skipped, 'placebo', '2026-10-12', '2026-11-05'), null);
 
-// Nuovo blister confermato con "Sì" il giorno 29.
+// New pack confirmed with "Yes" on day 29.
 const placebo = applyAnswer(base, 'placebo', '2026-10-12', '2026-11-05');
 const next = applyAnswer(placebo, 'yes', '2026-10-12', '2026-11-09');
 assert.deepEqual(next.blisters.map(b => [b.start, b.placebo]), [['2026-10-12', true], ['2026-11-09', null]]);
 
-// Promemoria: domanda del giorno 25, giorno del ciclo, domanda di inizio blister; il ciclo saltato ha il suo avviso.
+// Reminders: the day 25 question, the period day, the new pack question; a skipped period gets its own notice.
 let plan = planNotifications(base, d2n('2026-11-01'));
 const has = (p, kind, day) => p.some(x => x.kind === kind && n2d(x.n) === day);
 assert.ok(has(plan, KIND.PLACEBO_Q, '2026-11-05'));
@@ -58,14 +58,14 @@ assert.ok(!has(plan, KIND.PERIOD, '2026-11-08'));
 assert.ok(has(plan, KIND.PLACEBO_Q, '2026-11-29'));
 assert.equal(new Set(plan.map(p => p.id)).size, plan.length);
 
-// Ricetta: promemoria il giorno 21 di un blister sì e uno no; "Sposta" lo porta al blister accanto e ritorno.
+// Prescription: a reminder on day 21 of every other pack; "Move" takes it to the next pack and back.
 m = at(base, '2026-11-01');
 plan = planNotifications(base, m.t);
-assert.ok(has(plan, KIND.RX, '2026-11-29'));          // secondo blister, iniziato il 9 novembre
-assert.ok(!has(plan, KIND.RX, '2026-12-27'));         // terzo blister: niente
+assert.ok(has(plan, KIND.RX, '2026-11-29'));          // second pack, started on 9 November
+assert.ok(!has(plan, KIND.RX, '2026-12-27'));         // third pack: none
 assert.equal(n2d(nextRx(base, m)), '2026-11-29');
 const moved = { ...base, settings: { time: '09:00', rx: shiftRx(base, m) } };
-assert.equal(n2d(nextRx(moved, m)), '2026-11-01');    // primo blister: oggi è proprio il giorno 21
+assert.equal(n2d(nextRx(moved, m)), '2026-11-01');    // first pack: today is day 21
 assert.ok(has(planNotifications(moved, m.t), KIND.RX, '2026-12-27'));
 assert.equal(n2d(nextRx({ ...base, settings: { time: '09:00', rx: shiftRx(moved, m) } }, m)), '2026-11-29');
 
@@ -386,11 +386,11 @@ assert.deepEqual(packsByYear(undefined), []);
 assert.equal(overlapCount(undefined), 0);
 assert.equal(overlapCount([{ start: '2026-09-14' }, { start: '2026-09-20' }]), 2);
 
-// Lingue: italiano e inglese hanno le stesse chiavi; senza scelta si segue il telefono (italiano solo se è in italiano).
+// Languages: Italian and English have the same keys; with no choice the phone decides (Italian only if it is in Italian).
 const it = strings('it'), en = strings('en');
 const keys = o => Object.keys(o).sort().join();
 assert.equal(keys(en), keys(it));
-assert.equal(it.lang, 'it');                 // il codice lingua non deve coprire un testo con lo stesso nome
+assert.equal(it.lang, 'it');                 // the language code must not hide a text with the same name
 assert.equal(it.language, 'Lingua');
 for (const k of Object.keys(it)) if (it[k] && typeof it[k] === 'object') assert.equal(keys(en[k]), keys(it[k]), k);
 assert.equal(pickLang('auto', 'it-IT'), 'it');
@@ -415,7 +415,7 @@ for (const L of [it, en]) for (const p of [...plan, ...planNotifications(base, d
   const [title, body] = L.msg[p.kind](p);
   assert.ok(title && body && !body.includes('undefined'), `${L.lang} ${p.kind}`);
 }
-assert.throws(() => parseBackup('ciao'));
+assert.throws(() => parseBackup('hello'));
 
 // Loading saved data: unreadable text is copied aside instead of being lost at the next save.
 const fakePrefs = (init = {}, failSet = false) => {
@@ -516,4 +516,4 @@ assert.equal(en.regShort(21, 7, true), '21 + 7 break');
 assert.equal(it.regShort(28, 0, false), '28 senza pausa');
 assert.equal(en.window(12), 'If you are less than 12 hours late with an active pill, take it as soon as you remember: protection is not reduced. If you are later than that, follow the package leaflet.');
 
-console.log('Tutti i test sui calcoli sono passati.');
+console.log('All calculation tests passed.');

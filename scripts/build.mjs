@@ -1,7 +1,7 @@
-// Prepara la cartella www/ che Capacitor inserisce nell'app Android.
-// - copia index.html e styles.css
-// - unisce src/app.js e le sue dipendenze in un solo www/app.js (esbuild); le icone SVG entrano come testo
-// - copia il font, così l'app funziona anche senza connessione
+// Prepares the www/ folder that Capacitor puts into the Android app.
+// - copies index.html and styles.css
+// - bundles src/app.js and its dependencies into a single www/app.js (esbuild); the SVG icons go in as text
+// - copies the font, so the app also works offline
 import { build } from 'esbuild';
 import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
