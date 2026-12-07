@@ -1,11 +1,11 @@
-// Testi dell'app in italiano e inglese. La lingua segue il telefono, oppure quella scelta nelle Impostazioni.
-// Le due lingue devono avere le stesse chiavi: lo controlla scripts/test-logic.mjs.
+// The app's texts in Italian and English. The language follows the phone, or the one chosen in Settings.
+// Both languages must have the same keys: scripts/test-logic.mjs checks it.
 import { DAY, KIND } from './logic.js';
 
 const TEXT = {
   it: {
     sections: 'Sezioni',
-    tabs: { oggi: 'Oggi', calendario: 'Calendario', storico: 'Storico', impostazioni: 'Impostazioni' },
+    tabs: { today: 'Oggi', calendar: 'Calendario', history: 'Storico', settings: 'Impostazioni' },
     dayOf: (d, start) => `Giorno ${d} del blister iniziato ${start}`,
 
     setupSub: 'Calendario, ciclo previsto e promemoria per la tua pillola.',
@@ -266,7 +266,7 @@ const TEXT = {
 
   en: {
     sections: 'Sections',
-    tabs: { oggi: 'Today', calendario: 'Calendar', storico: 'History', impostazioni: 'Settings' },
+    tabs: { today: 'Today', calendar: 'Calendar', history: 'History', settings: 'Settings' },
     dayOf: (d, start) => `Day ${d} of the pack started on ${start}`,
 
     setupSub: 'Calendar, expected period and reminders for your pill.',
@@ -524,10 +524,10 @@ const TEXT = {
   },
 };
 
-/** Lingua da usare: quella scelta nelle Impostazioni, altrimenti italiano se il telefono è in italiano, inglese in tutti gli altri casi. */
+/** Language to use: the one chosen in Settings, otherwise Italian if the phone is in Italian, English in every other case. */
 export const pickLang = (setting, nav) => setting === 'it' || setting === 'en' ? setting : /^it\b/i.test(nav || '') ? 'it' : 'en';
 
-/** Testi e formati di data per una lingua. Le date sono numeri di giorno (vedi logic.js). */
+/** Texts and date formats for a language. Dates are day numbers (see logic.js). */
 export function strings(lang) {
   const loc = lang === 'it' ? 'it-IT' : 'en-GB';
   const date = (n, o) => new Date(n * DAY).toLocaleDateString(loc, { ...o, timeZone: 'UTC' });
@@ -539,7 +539,7 @@ export function strings(lang) {
     fmtFull: n => date(n, { day: 'numeric', month: 'long', year: 'numeric' }),
     monthTitle: n => date(n, { month: 'long', year: 'numeric' }),
     rel: (n, t) => relFmt.format(n - t, 'day'),
-    weekdays: Array.from({ length: 7 }, (_, i) => date(19723 + i, { weekday: 'narrow' })),   // 19723 = lunedì 1 gennaio 2024
+    weekdays: Array.from({ length: 7 }, (_, i) => date(19723 + i, { weekday: 'narrow' })),   // 19723 = Monday 1 January 2024
   };
   L.msg = TEXT[lang].msg(L);
   return L;

@@ -7,7 +7,7 @@ android {
         applicationId "io.github.francescopazz.blisterly"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // Su GitHub il numero di versione cresce a ogni build, così Android accetta l'aggiornamento.
+        // On GitHub the version number grows with every build, so Android accepts the update.
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
         versionName "2.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -17,10 +17,10 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Firma sempre con la stessa chiave: così ogni nuova versione si installa sopra la precedente
-    // senza disinstallare l'app e senza perdere i dati salvati sul telefono.
-    // La chiave NON è nel repository: su GitHub arriva dai Secrets (vedi build-apk.yml),
-    // sul computer da android/keystore.properties (escluso da git).
+    // Always signs with the same key, so every new version installs over the previous one
+    // without uninstalling the app and without losing the data saved on the phone.
+    // The key is NOT in the repository: on GitHub it comes from the Secrets (see build-apk.yml),
+    // on the computer from android/keystore.properties (ignored by git).
     def signingProps = new Properties()
     def signingFile = rootProject.file('keystore.properties')
     if (signingFile.exists()) {
@@ -42,7 +42,7 @@ android {
     }
     buildTypes {
         debug {
-            // Senza chiave configurata usa la chiave di debug standard di Android.
+            // Without a configured key it uses Android's standard debug key.
             if (hasSigning) {
                 signingConfig signingConfigs.blisterly
             }

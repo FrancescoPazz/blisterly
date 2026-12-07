@@ -1,5 +1,5 @@
-// Logica del blister. Funzioni pure, senza DOM: usate dall'app e dai test.
-// Le date sono stringhe "AAAA-MM-GG" oppure numeri di giorno (giorni dal 1970-01-01, UTC).
+// Pack logic. Pure functions, no DOM: used by the app and by the tests.
+// Dates are "YYYY-MM-DD" strings or day numbers (days since 1970-01-01, UTC).
 import { MIGRATED, CUSTOM, PACKS_PER_RX, validCustom, pillOf, packRegimen, findPill, currentPill } from './pills.js';
 
 export const DAY = 864e5;
@@ -10,14 +10,14 @@ export const localToday = (now = new Date()) =>
   now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
 
 /**
- * Stato salvato: { blisters: [{ start, placebo, pill, active, off, pause, period }], lastNo: "AAAA-MM-GG" | null,
- *   settings: { time: "HH:MM", rx: "AAAA-MM-GG" | null, lang: "auto" | "it" | "en", pill, custom, rxPacks } }
- * Ogni blister ricorda la sua pillola (pill, vedi pills.js) e il suo schema: active compresse attive, poi off giorni
- * di placebo (pause false) o senza compresse (pause true); off 0 = si continua senza pausa. period: in quei giorni è
- * previsto il ciclo, che l'app mette nell'ultimo di quei giorni.
- * placebo: true = placebo (o pausa) fatti, false = saltati (blister nuovo il giorno dopo l'ultima attiva), null = da decidere.
- * settings.pill: la pillola dei prossimi blister; custom: { active, off, pause } della pillola personalizzata;
- * rxPacks: quanti blister copre una ricetta; rx: una data che cade in un blister in cui ricordare la ricetta (vedi rxStarts).
+ * Saved state: { blisters: [{ start, placebo, pill, active, off, pause, period }], lastNo: "YYYY-MM-DD" | null,
+ *   settings: { time: "HH:MM", rx: "YYYY-MM-DD" | null, lang: "auto" | "it" | "en", pill, custom, rxPacks } }
+ * Every pack keeps its pill (pill, see pills.js) and its regimen: active tablets, then off days of placebo
+ * (pause false) or without tablets (pause true); off 0 = no break. period: a period is expected in those days, and
+ * the app puts it on the last of them.
+ * placebo: true = placebo (or break) taken, false = skipped (new pack the day after the last active tablet), null = not answered yet.
+ * settings.pill: the pill of the next packs; custom: { active, off, pause } of the custom pill;
+ * rxPacks: how many packs a prescription covers; rx: a date inside a pack in which to remind about the prescription (see rxStarts).
  */
 const isId = v => typeof v === 'string' && v.length > 0 && v.length < 100;
 
@@ -31,7 +31,7 @@ const pack = (b, settings) => {
   const r = packReg(b, settings);
   return { s: d2n(b.start), p: b.placebo === undefined ? null : b.placebo, pill: r.pill, a: r.active, o: r.off, pause: r.pause, per: r.period };
 };
-const periodDay = b => b.s + b.a + b.o - 1;          // ultimo giorno di placebo o pausa: il ciclo previsto
+const periodDay = b => b.s + b.a + b.o - 1;          // last placebo or tablet-free day: the expected period
 // "Placebo or a new pack?" is asked only where the leaflet explains skipping (custom and unlisted pills: when they have days off).
 const skippable = b => { const p = findPill(b.pill); return b.o > 0 && (p ? p.skip : true); };
 const kindOf = (b, day) => (day <= b.a ? 'active' : b.pause ? 'break' : 'placebo');
@@ -43,10 +43,10 @@ export function compute(st, t) {
   if (!B.length) return null;
   const last = B[B.length - 1];
   const pill = currentPill(settings, { active: last.a, off: last.o, pause: last.pause });
-  const next = packRegimen(pill);                  // schema dei prossimi blister
-  const day = t - last.s + 1;                       // giorno del blister in corso (1 = prima attiva)
+  const next = packRegimen(pill);                  // regimen of the next packs
+  const day = t - last.s + 1;                       // day of the current pack (1 = first active tablet)
   const len = last.p === false ? last.a : last.a + last.o;
-  const nominalNext = last.s + len;                 // quando dovrebbe iniziare il prossimo blister
+  const nominalNext = last.s + len;                 // when the next pack should start
   const snoozed = st.lastNo === n2d(t);
   let nextStart = nominalNext;
   if (nominalNext <= t) nextStart = snoozed ? t + 1 : t;
@@ -76,9 +76,9 @@ export function compute(st, t) {
 }
 
 /**
- * Mappa giorno → informazioni per il calendario: day (giorno del blister), n (numero dentro la fase: attiva n,
- * placebo n, pausa n), kind ('active' | 'placebo' | 'break' | 'gap'), start, period, proj, skipend ('placebo' o
- * 'break' sull'ultima attiva di un blister con quei giorni saltati), skippedPeriod.
+ * Map day → calendar information: day (day of the pack), n (number within the phase: active n, placebo n,
+ * break n), kind ('active' | 'placebo' | 'break' | 'gap'), start, period, proj, skipend ('placebo' or 'break' on the
+ * last active tablet of a pack whose days off were skipped), skippedPeriod.
  */
 export function buildMap(m) {
   const map = new Map();
@@ -109,39 +109,40 @@ export function buildMap(m) {
   return map;
 }
 
-/* ---------- Ricetta dal medico ---------- */
+/* ---------- Doctor's prescription ---------- */
 const packsOf = m => [...m.B, ...m.proj];
 const perRx = st => (st.settings && st.settings.rxPacks) || 2;
-const rxDay = b => b.s + Math.max(0, b.a + b.o - 8);     // una settimana prima della fine del blister
+const rxDay = b => b.s + Math.max(0, b.a + b.o - 8);     // a week before the end of the pack
 
 /**
- * Blister (registrati e previsti) in cui ricordare la ricetta: l'ultimo di ogni gruppo di settings.rxPacks blister.
- * Si conta dal blister che contiene settings.rx; senza rx, dal primo registrato (con 2: il secondo, il quarto…).
+ * Packs (recorded and projected) in which to remind about the prescription: the last of every group of settings.rxPacks
+ * packs. Counting starts from the pack that contains settings.rx; without rx, from the first recorded one (with 2: the
+ * second, the fourth…).
  */
 function rxList(st, m) {
   const P = packsOf(m), rx = st.settings && st.settings.rx, k = perRx(st);
-  const a = rx ? P.filter(b => b.s <= d2n(rx)).length - 1 : k - 1;   // rx prima di tutti i blister dà -1: come senza rx
+  const a = rx ? P.filter(b => b.s <= d2n(rx)).length - 1 : k - 1;   // rx before every pack gives -1: the same as no rx
   return P.filter((b, i) => (i - a) % k === 0);
 }
 export const rxStarts = (st, m) => rxList(st, m).map(b => b.s);
 
-/** Giorno del prossimo promemoria della ricetta (oggi compreso). */
+/** Day of the next prescription reminder (today included). */
 export const nextRx = (st, m) => rxList(st, m).map(rxDay).find(n => n >= m.t);
 
-/** Sposta i promemoria della ricetta al blister accanto: restituisce il nuovo settings.rx. */
+/** Moves the prescription reminders to the neighbouring pack: returns the new settings.rx. */
 export function shiftRx(st, m) {
   const P = packsOf(m), n = nextRx(st, m), b = P[P.findIndex(x => rxDay(x) === n) + 1];
-  return n2d(b.s + Math.floor((b.a + b.o) / 2));   // metà del blister: resta dentro lo stesso blister anche se le date previste slittano
+  return n2d(b.s + Math.floor((b.a + b.o) / 2));   // middle of the pack: it stays in the same pack even if the expected dates shift
 }
 
-/* ---------- Notifiche ---------- */
+/* ---------- Notifications ---------- */
 export const KIND = { PLACEBO_Q: 1, PLACEBO_R: 2, BLISTER_Q: 3, PERIOD: 4, SKIPPED: 5, RX: 6 };
 
 /**
- * Elenco dei promemoria da programmare da oggi (t) in avanti, per i prossimi ~3 blister.
- * Ogni voce: { id, n, kind, actionTypeId?, blisterStart, expected?, confirmed?, next?, day?, pause? }; i testi li scrive i18n.js.
- * actionTypeId: 'PLACEBO' o 'BREAK' (pulsanti Placebo/Pausa e Blister nuovo), 'BLISTER' (Sì e No).
- * Va ricalcolato e riprogrammato a ogni modifica dei dati e a ogni apertura dell'app.
+ * The reminders to schedule from today (t) onwards, for the next ~3 packs.
+ * Each entry: { id, n, kind, actionTypeId?, blisterStart, expected?, confirmed?, next?, day?, pause? }; i18n.js writes the texts.
+ * actionTypeId: 'PLACEBO' or 'BREAK' (Placebo/Break and New pack buttons), 'BLISTER' (Yes and No).
+ * Compute and schedule it again after every change to the data and every time the app opens.
  */
 export function planNotifications(st, t, horizon = 100) {
   const m = compute(st, t);
@@ -179,16 +180,16 @@ export function planNotifications(st, t, horizon = 100) {
   return [...out.values()].sort((a, b) => a.n - b.n || a.kind - b.kind);
 }
 
-/** Un blister nuovo che inizia il giorno start, con la pillola scelta nelle impostazioni. */
+/** A new pack starting on the day start, with the pill chosen in the settings. */
 export function newPack(st, start) {
   const last = (st.blisters || []).reduce((a, b) => (!a || b.start > a.start ? b : a), null);
   return { start, placebo: null, ...packRegimen(currentPill(st.settings || {}, last && packReg(last, st.settings))) };
 }
 
 /**
- * Sceglie la pillola dei prossimi blister (CUSTOM: con lo schema custom { active, off, pause }). Con fromCurrent cambia
- * anche il blister in corso, che tiene inizio e risposta e prende il nuovo schema. Restituisce il nuovo stato, oppure
- * null se lo schema personalizzato non è valido.
+ * Chooses the pill of the next packs (CUSTOM: with the custom regimen { active, off, pause }). With fromCurrent the
+ * current pack changes too: it keeps its start and answer and takes the new regimen. Returns the new state, or null if
+ * the custom regimen is not valid.
  */
 export function choosePill(st, id, custom, fromCurrent) {
   const s = structuredCloneSafe(st);
@@ -200,9 +201,9 @@ export function choosePill(st, id, custom, fromCurrent) {
 }
 
 /**
- * Applica la risposta data da un pulsante di notifica (o dalla pagina) e restituisce il nuovo stato.
- * answer: 'placebo' | 'skip' | 'yes' | 'no'. blisterStart: blister a cui si riferisce la domanda. date: giorno della domanda.
- * 'placebo' vale anche per i giorni di pausa. Restituisce null se la domanda non vale più (ad esempio ha già una risposta).
+ * Applies the answer given from a notification button (or from the page) and returns the new state.
+ * answer: 'placebo' | 'skip' | 'yes' | 'no'. blisterStart: the pack the question is about. date: the day of the question.
+ * 'placebo' also stands for tablet-free days. Returns null if the question no longer applies (for example it was already answered).
  */
 export function applyAnswer(st, answer, blisterStart, date) {
   const s = structuredCloneSafe(st);
@@ -252,7 +253,7 @@ function normalize(d, strict) {
   return { state: { blisters, lastNo: d && isDate(d.lastNo) ? d.lastNo : null, settings }, dropped };
 }
 
-/** Controlla un backup importato e lo normalizza. Se non è valido lancia un Error il cui messaggio è una chiave di T.backupErr. */
+/** Checks an imported backup and normalises it. If it is not valid it throws an Error whose message is a key of T.backupErr. */
 export function parseBackup(text) {
   let d;
   try { d = JSON.parse(text); } catch (e) { throw new Error('json'); }
