@@ -7,7 +7,7 @@ import { DAY, d2n, n2d, localToday, compute, buildMap, planNotifications, applyA
 import { PRODUCTS, GENERIC, CUSTOM, LIMITS, PACKS_PER_RX, findPill, validCustom, currentPill } from './pills.js';
 import { SOURCE_DATE } from './catalog.js';
 import { strings, pickLang } from './i18n.js';
-import { overlappingPack, overlapCount, newestOverlapping, packsByYear } from './checks.js';
+import { overlappingPack, overlapCount, newestOverlapping, packsByYear, isTimeOfDay } from './checks.js';
 import { STORE_KEY, UNREADABLE_KEY, loadStored } from './store.js';
 
 // Material Symbols (rounded style): esbuild bundles them as SVG text
@@ -420,7 +420,9 @@ document.addEventListener('input', e => {
   }
 });
 document.addEventListener('change', async e => {
-  if (e.target.id === 'notif-time' && /^\d{2}:\d{2}$/.test(e.target.value)) {
+  if (e.target.id === 'notif-time') {
+    // A cleared or half-typed time is not saved: the field says so, and the reminders keep the saved time.
+    if (!isTimeOfDay(e.target.value)) return fieldErr('notif-time', T.err.time(state.settings.time));
     state.settings.time = e.target.value; persist(); toast(T.remindAt(e.target.value));
   }
   if (e.target.id === 'rx-packs') { state.settings.rxPacks = Number(e.target.value); persist(); }
@@ -434,6 +436,12 @@ document.addEventListener('change', async e => {
     state.settings.lang = e.target.value; applyLang();
     await registerNotificationTexts(); persist();     // persist schedules the notifications again with the new texts
   }
+});
+// Leaving the reminder time field while it is still empty puts the saved time back, so the field never shows a time
+// that the reminders do not use. The error line stays, telling which time is still in use.
+document.addEventListener('focusout', e => {
+  if (e.target.id !== 'notif-time' || isTimeOfDay(e.target.value)) return;
+  e.target.value = state.settings.time; clearInvalid(e.target);
 });
 // Horizontal swipe on the calendar grid changes month (left = next, right = previous)
 let swipe = null;

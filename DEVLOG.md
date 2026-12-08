@@ -2,6 +2,32 @@
 
 Newest entries first.
 
+## 2026-12-08 — Reminder time field explains an empty value
+
+**What:** clearing the reminder time in Settings (or leaving its hours or minutes half typed) used to do nothing: the
+field stayed empty with no message, while the reminders silently kept the old time. Now the field is marked
+`aria-invalid`, described by the error line and kept focused, with the message "Choose a full time. Reminders stay at
+09:00 for now." (Italian: "Scegli un orario completo. Per ora i promemoria restano alle 09:00."), and it gets a 2px
+error-colour inner edge. Leaving the field while it is still empty puts the saved time back, so the field never shows
+a time the reminders do not use; the message stays until the next action. Choosing a full time clears the error and
+saves as before. The check is a new pure `isTimeOfDay` in `src/checks.js` (00:00-23:59), stricter than the old
+`HH:MM` pattern in the app.
+
+**Why:** roadmap item "Notification time field": the date fields already give this feedback, the time field did not.
+
+**Files:** `src/checks.js`, `src/app.js`, `src/i18n.js` (`err.time` in both languages), `src/styles.css`,
+`scripts/test-logic.mjs`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`: ok
+- `npm test`: ok, with new tests for `isTimeOfDay` (valid times, empty, out of range, seconds, non-strings) and the
+  new message in both languages
+- `npm run build` / `npm run sync`: ok
+- Playwright on `www/index.html`, Pixel 7 emulation, Italian light and English dark: emptied field shows the message,
+  is marked invalid and keeps focus; leaving it restores 09:00 and drops the invalid mark; then 21:30 is saved with
+  the usual snackbar and the error line hides; no horizontal overflow, no page or console errors.
+- `./gradlew assembleDebug`: not run, the Android SDK is not available in this environment (Java is).
+
 ## 2026-12-07 — Blisterly 2.0: any pill, not only Yaz
 
 **What:** the app is now Blisterly (`io.github.francescopazz.blisterly`, releases `v2.0.N`) and works with the pill

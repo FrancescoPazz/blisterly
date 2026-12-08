@@ -231,6 +231,7 @@ const TEXT = {
       addDate: 'Scegli la data di inizio.',
       dup: 'Esiste già un blister iniziato in quella data.',
       test: 'Non riesco a inviare la notifica di prova.',
+      time: t => `Scegli un orario completo. Per ora i promemoria restano alle ${t}.`,
     },
     backupErr: {
       json: 'Il testo incollato non è un backup valido.',
@@ -490,6 +491,7 @@ const TEXT = {
       addDate: 'Choose the start date.',
       dup: 'A pack already starts on that date.',
       test: 'I can\'t send the test notification.',
+      time: t => `Choose a full time. Reminders stay at ${t} for now.`,
     },
     backupErr: {
       json: 'The pasted text isn\'t a valid backup.',

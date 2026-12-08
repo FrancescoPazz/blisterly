@@ -349,6 +349,7 @@ input.time { width: 8.5em; }                /* field-sizing does not apply to th
   background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
 }
 .time:focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
+.time[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--md-sys-color-error); }   /* empty reminder time */
 .seg { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .seg legend { padding: 0; margin-bottom: 6px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--md-sys-color-on-surface-variant); }
 .seg-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); height: 40px; border-radius: 20px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--md-sys-color-outline); }

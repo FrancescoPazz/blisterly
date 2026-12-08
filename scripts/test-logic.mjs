@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { d2n, n2d, compute, buildMap, planNotifications, applyAnswer, parseBackup, normalizeState, KIND, nextRx, shiftRx, rxStarts, choosePill } from '../src/logic.js';
 import { strings, pickLang } from '../src/i18n.js';
-import { overlappingPack, overlapCount, newestOverlapping, packsByYear } from '../src/checks.js';
+import { overlappingPack, overlapCount, newestOverlapping, packsByYear, isTimeOfDay } from '../src/checks.js';
 import { loadStored, STORE_KEY, UNREADABLE_KEY } from '../src/store.js';
 import { PRODUCTS, GENERIC, MIGRATED, CUSTOM, LIMITS, findPill, pillOf, packRegimen, validCustom, currentPill } from '../src/pills.js';
 
@@ -386,6 +386,10 @@ assert.deepEqual(packsByYear(undefined), []);
 assert.equal(overlapCount(undefined), 0);
 assert.equal(overlapCount([{ start: '2026-09-14' }, { start: '2026-09-20' }]), 2);
 
+// Reminder time field: only a full time of day is saved; a cleared or half-typed field gives '' and is refused.
+for (const v of ['00:00', '09:00', '19:45', '23:59']) assert.ok(isTimeOfDay(v), v);
+for (const v of ['', '9:00', '24:00', '12:60', '12:5', '09:00:00', null, undefined, 900]) assert.ok(!isTimeOfDay(v), String(v));
+
 // Languages: Italian and English have the same keys; with no choice the phone decides (Italian only if it is in Italian).
 const it = strings('it'), en = strings('en');
 const keys = o => Object.keys(o).sort().join();
@@ -415,6 +419,8 @@ for (const L of [it, en]) for (const p of [...plan, ...planNotifications(base, d
   const [title, body] = L.msg[p.kind](p);
   assert.ok(title && body && !body.includes('undefined'), `${L.lang} ${p.kind}`);
 }
+assert.equal(it.err.time('09:00'), 'Scegli un orario completo. Per ora i promemoria restano alle 09:00.');
+assert.equal(en.err.time('21:30'), 'Choose a full time. Reminders stay at 21:30 for now.');
 assert.throws(() => parseBackup('hello'));
 
 // Loading saved data: unreadable text is copied aside instead of being lost at the next save.

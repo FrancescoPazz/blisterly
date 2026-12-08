@@ -50,3 +50,9 @@ export function packsByYear(blisters) {
   }
   return groups;
 }
+
+/**
+ * Whether a reminder time field holds a full time of day ("HH:MM", 00:00-23:59). A time field that was cleared, or
+ * whose hours or minutes are only half typed, gives an empty value: that is not a time and must not be saved.
+ */
+export const isTimeOfDay = v => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
