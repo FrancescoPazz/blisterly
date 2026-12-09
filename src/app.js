@@ -4,7 +4,7 @@ import { Preferences } from '@capacitor/preferences';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { App } from '@capacitor/app';
 import { DAY, d2n, n2d, localToday, compute, buildMap, planNotifications, applyAnswer, parseBackup, nextRx, shiftRx, newPack, choosePill } from './logic.js';
-import { PRODUCTS, GENERIC, CUSTOM, LIMITS, PACKS_PER_RX, findPill, validCustom, currentPill } from './pills.js';
+import { PRODUCTS, GENERIC, CUSTOM, LIMITS, PACKS_PER_RX, findPill, validCustom, currentPill, pillOf, packRegimen } from './pills.js';
 import { SOURCE_DATE } from './catalog.js';
 import { strings, pickLang } from './i18n.js';
 import { overlappingPack, overlapCount, newestOverlapping, packsByYear, isTimeOfDay } from './checks.js';
@@ -58,7 +58,7 @@ const TABS = [['today', 'today'], ['calendar', 'calendarMonth'], ['history', 'hi
 
 let state = null;
 let T = strings(pickLang('auto', navigator.language));
-let ui = { tab: 'today', month: null, calDay: null, pickDate: false, dialog: null, opener: null, delStart: null, editStart: null, pending: null };
+let ui = { tab: 'today', month: null, calDay: null, pickDate: false, dialog: null, opener: null, delStart: null, editStart: null, pending: null, pickFor: null, addExtra: [], addDraft: null };
 let shownTab = null;
 let unreadable = null;   // kept raw text of saved data the app could not read, shown in the Backup sheet
 let calSlide = null;   // 'next' | 'prev': direction of the month change to animate on the next render
@@ -240,7 +240,10 @@ function refocus(...sels) {
   for (const s of sels) { const t = s && document.querySelector(s); if (t) return t.focus(); }
 }
 function openDialog(name, from) { ui.dialog = name; ui.opener = from ? btnSel(from.dataset.a, from.dataset.start) : null; render(); }
-function closeDialog() { ui.dialog = null; render(); refocus(ui.opener); }
+function closeDialog() {
+  if (ui.pickFor === 'pack' && ui.dialog === 'pill') return backToAdd();
+  ui.dialog = null; render(); refocus(ui.opener);
+}
 
 const actions = {
   tab(el) { setTab(el.dataset.tab); },
@@ -284,9 +287,9 @@ const actions = {
   monthToday() { ui.month = null; ui.calDay = null; render(); monthChanged('monthToday'); },
   calDay(el) { ui.calDay = Number(el.dataset.n); render(); },
   closeDialog,
-  addOpen(el) { ui.editStart = null; openDialog('add', el); },
+  addOpen(el) { ui.editStart = null; resetAdd(); openDialog('add', el); },
   // The same sheet adds a new pack or, with ui.editStart set, changes the start date and placebo outcome of a recorded one.
-  edit(el) { ui.editStart = el.dataset.start; openDialog('add', el); },
+  edit(el) { ui.editStart = el.dataset.start; resetAdd(); openDialog('add', el); },
   addSave() {
     // Without placebo or tablet-free days there is no choice to make: the pack just ends.
     const reg = sheetReg(), v = $('add-date').value, r = document.querySelector('[name=add-out]:checked'), o = reg.off && r ? r.value : 'placebo';
@@ -320,12 +323,12 @@ const actions = {
   // From the info sheet the picker takes its place, so focus still goes back to what opened the info sheet.
   pillsOpen(el) { if (ui.dialog) { ui.dialog = 'pill'; render(); } else openDialog('pill', el); },
   pillInfo(el) { openDialog('info', el); },
-  pillPick(el) { pickPill(el.dataset.id); },
+  pillPick(el) { if (ui.pickFor === 'pack') packPick(el.dataset.id); else pickPill(el.dataset.id); },
   customUse() {
     const a = Number($('cu-a').value), o = Number($('cu-o').value);
     const c = validCustom({ active: a, off: o, pause: document.querySelector('[name=cu-p]:checked').value === 'break' });
     if (!c) return fieldErr(validCustom({ active: a, off: 0, pause: false }) ? 'cu-o' : 'cu-a', T.err.custom(LIMITS.active, LIMITS.off));
-    pickPill(CUSTOM, c);
+    if (ui.pickFor === 'pack') packPick(CUSTOM, c); else pickPill(CUSTOM, c);
   },
   pillNow() { setPill(true); },
   pillNext() { setPill(false); },
@@ -382,6 +385,27 @@ function setPill(fromCurrent) {
   if (state.blisters.length) toast(T.pillSet(pillName(id, custom)));
 }
 
+// "Another pill…" in the pack sheet opens the full picker for that pack only: the pill in use does not change. The date
+// and the placebo or break answer typed so far are kept while the picker is open and come back with the sheet.
+function resetAdd() { ui.pickFor = null; ui.addExtra = []; ui.addDraft = null; }
+function packPickerOpen(prev) {
+  const r = document.querySelector('[name=add-out]:checked');
+  ui.addDraft = { date: $('add-date').value, out: r ? r.value : null, sel: prev };
+  ui.pickFor = 'pack'; ui.dialog = 'pill'; render();
+}
+function packPick(id, custom = null) {
+  // A pill already offered in the sheet is just selected; a new one (or a custom regimen) is added to its list.
+  if (id === CUSTOM || !sheetIds().includes(id)) {
+    ui.addExtra = [...ui.addExtra.filter(r => r.pill !== id), packRegimen(id === CUSTOM ? pillOf(CUSTOM, { custom }) : findPill(id))];
+  }
+  ui.addDraft.sel = id;
+  backToAdd();
+}
+function backToAdd() {
+  ui.pickFor = null; ui.dialog = 'add'; render(); ui.addDraft = null;
+  const f = $('add-pill'); if (f) f.focus();
+}
+
 // Inline confirmations in the Backup sheet swap the action row for a question row. The focused button is hidden by
 // the swap, so focus follows it: to "Cancel" when the question appears (the question is its description), back to
 // the action that asked when it is dismissed.
@@ -428,6 +452,8 @@ document.addEventListener('change', async e => {
   if (e.target.id === 'rx-packs') { state.settings.rxPacks = Number(e.target.value); persist(); }
   // Another pill for the pack in the sheet: its placebo or break choice follows (none for pills without days off).
   if (e.target.id === 'add-pill') {
+    if (e.target.value === OTHER) return packPickerOpen(e.target.dataset.prev);
+    e.target.dataset.prev = e.target.value;
     const r = document.querySelector('[name=add-out]:checked');
     $('add-out').outerHTML = outField(sheetReg(), r ? r.value : 'placebo');
     $('add-warn').innerHTML = overlapWarn($('add-date').value);
@@ -460,7 +486,12 @@ document.addEventListener('touchcancel', () => { swipe = null; }, { passive: tru
 // The label stays in the DOM, so TalkBack still reads "Add"; the class lives on <body> to survive re-renders.
 const syncFab = () => document.body.classList.toggle('fab-small', window.scrollY > 24);
 window.addEventListener('scroll', syncFab, { passive: true });
-document.addEventListener('close', e => { if (e.target.id === 'dlg' && ui.dialog) { ui.dialog = null; refocus(ui.opener); } }, true);   // closed with Esc
+// Closed with Esc (or the back gesture): the pack picker goes back to its sheet, anything else just closes.
+document.addEventListener('close', e => {
+  if (e.target.id !== 'dlg' || !ui.dialog) return;
+  if (ui.pickFor === 'pack' && ui.dialog === 'pill') return backToAdd();
+  ui.dialog = null; refocus(ui.opener);
+}, true);
 
 /* ---------- interface ---------- */
 function render() {
@@ -744,11 +775,21 @@ function settingsView(m) {
 
 // Regimen of the pack in the add/edit sheet: the pack being edited keeps its own, a new one follows the pill chosen in
 // the settings. With more than one pill in the diary the sheet lets the user pick among them.
+// "Another pill…" adds any pill from the full picker, kept in ui.addExtra until the sheet closes (a custom regimen
+// typed there replaces the custom one of the diary for this pack).
 const regOf = b => ({ pill: b.pill, active: b.active, off: b.off, pause: b.pause, period: b.period });
-function sheetReg() {
-  const own = (ui.editStart && state.blisters.find(b => b.start === ui.editStart)) || newPack(state, null);
-  const id = $('add-pill') ? $('add-pill').value : own.pill;
+const OTHER = '-other';   // value of the "Another pill…" option, never a pill id
+const sheetOwn = () => (ui.editStart && state.blisters.find(b => b.start === ui.editStart)) || newPack(state, null);
+const sheetIds = () => [...new Set([sheetOwn().pill, ...state.blisters.map(b => b.pill), state.settings.pill])];
+function regFor(id) {
+  const own = sheetOwn();
+  const extra = ui.addExtra.find(r => r.pill === id);
+  if (extra) return regOf(extra);
   return regOf(id === own.pill ? own : id === state.settings.pill ? newPack(state, null) : state.blisters.find(b => b.pill === id));
+}
+function sheetReg() {
+  const f = $('add-pill'), id = f && f.value !== OTHER ? f.value : ui.addDraft ? ui.addDraft.sel : sheetOwn().pill;
+  return regFor(id);
 }
 // The placebo or break outcome of the pack in the sheet; pills without days off have nothing to choose.
 const outField = (reg, sel) => (reg.off ? `<fieldset class="seg" id="add-out"><legend>${T.offLegend(reg.pause)}</legend><div class="seg-row">${
@@ -764,28 +805,32 @@ function overlapWarn(v) {
 
 function dialogView(m) {
   if (ui.dialog === 'add') {
-    const cur = ui.editStart && state.blisters.find(b => b.start === ui.editStart), reg = sheetReg();
-    const ids = [...new Set([...state.blisters.map(b => b.pill), state.settings.pill])];
-    const pillSel = ids.length < 2 ? '' : `<label class="field"><span>${T.pill}</span><select class="input" id="add-pill">${ids.map(id =>
-      `<option value="${esc(id)}"${id === reg.pill ? ' selected' : ''}>${esc(pillName(id, id === state.settings.pill ? newPack(state, null) : state.blisters.find(b => b.pill === id)))}</option>`).join('')}</select></label>`;
-    const sel = !cur ? 'placebo' : cur.placebo === true ? 'placebo' : cur.placebo === false ? 'skip' : 'open';
+    const cur = ui.editStart && state.blisters.find(b => b.start === ui.editStart), reg = sheetReg(), d = ui.addDraft;
+    const ids = [...new Set([...sheetIds(), ...ui.addExtra.map(r => r.pill)])];
+    const pillSel = `<label class="field"><span>${T.pill}</span><select class="input" id="add-pill" data-prev="${esc(reg.pill)}">${ids.map(id =>
+      `<option value="${esc(id)}"${id === reg.pill ? ' selected' : ''}>${esc(pillName(id, regFor(id)))}</option>`).join('')}<option value="${OTHER}">${T.otherPill}</option></select></label>`;
+    const date = d ? d.date : cur ? cur.start : '';
+    const sel = d && d.out ? d.out : !cur ? 'placebo' : cur.placebo === true ? 'placebo' : cur.placebo === false ? 'skip' : 'open';
     return `<dialog id="dlg" class="sheet" aria-labelledby="dlg-t"><div><div class="handle"></div><div class="dlg-body">
       <h2 id="dlg-t" class="headline-s">${cur ? T.editTitle : T.addTitle}</h2>
-      <label class="field"><span>${T.firstPill}</span><input type="date" class="input" id="add-date" max="${localToday()}"${cur ? ` value="${esc(cur.start)}"` : ''}></label>
-      <p class="dlg-warn" id="add-warn" aria-live="polite">${overlapWarn(cur ? cur.start : '')}</p>
+      <label class="field"><span>${T.firstPill}</span><input type="date" class="input" id="add-date" max="${localToday()}"${date ? ` value="${esc(date)}"` : ''}></label>
+      <p class="dlg-warn" id="add-warn" aria-live="polite">${overlapWarn(date)}</p>
       ${pillSel}${outField(reg, sel)}
       <p class="dlg-err" id="dlg-err" role="alert" hidden></p>
       <div class="actions-end"><button class="btn text" data-a="closeDialog">${T.cancel}</button><button class="btn filled" data-a="addSave">${cur ? T.save : T.add}</button></div>
     </div></div></dialog>`;
   }
   if (ui.dialog === 'pill') {
-    const cur = state.settings.pill;
+    // Opened from the pack sheet, the picker chooses the pill of that pack only.
+    const forPack = ui.pickFor === 'pack', cur = forPack ? ui.addDraft.sel : state.settings.pill;
     const row = p => `<li data-q="${esc(norm(`${p.name || ''} ${(p.ingredients || []).join(' ')}`))}"><button class="li pick-row" data-a="pillPick" data-id="${esc(p.id)}"${p.id === cur ? ' aria-current="true"' : ''}>
       <span class="av${p.id === cur ? ' primary' : ''}">${icon(p.id === cur ? 'check' : 'pill')}</span>
       <span><span class="li-h">${esc(pillName(p.id, p))}</span><span class="li-s">${p.name ? `${regShort(p)} · ${T.typeShort[p.type]}` : T.regLong(p.active, p.off, p.pause)}</span></span></button></li>`;
-    const c = state.settings.custom || { active: 21, off: 7, pause: true };
+    const extra = forPack && ui.addExtra.find(r => r.pill === CUSTOM);
+    const c = extra || state.settings.custom || { active: 21, off: 7, pause: true };
     return `<dialog id="dlg" class="sheet" aria-labelledby="dlg-t"><div><div class="handle"></div><div class="dlg-body">
-      <h2 id="dlg-t" class="headline-s" tabindex="-1" autofocus>${T.pickTitle}</h2>
+      <h2 id="dlg-t" class="headline-s" tabindex="-1" autofocus>${forPack ? T.pickPackTitle : T.pickTitle}</h2>
+      ${forPack ? `<p class="body-m muted">${esc(T.pickPackWhy(pillName(state.settings.pill, newPack(state, null))))}</p>` : ''}
       <label class="field"><span>${T.pickSearch}</span><input type="search" class="input" id="pill-q" autocomplete="off" spellcheck="false"></label>
       <ul class="list" id="pill-list">${BY_NAME.map(row).join('')}</ul>
       <p class="body-m muted" id="pill-none" hidden>${T.pickNone}</p>

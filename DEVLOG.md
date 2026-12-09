@@ -2,6 +2,33 @@
 
 Newest entries first.
 
+## 2026-12-09 — Any pill in the pack sheet
+
+**What:** the add/edit pack sheet now always shows the pill of the pack, with a last option "Another pill…" (Italian:
+"Un'altra pillola…"). It opens the full pill picker titled "Pill of this pack", with the line "Only this pack changes:
+the pill in use stays Yaz." Picking a listed pill, a generic regimen or a custom one (for example 84 + 7) brings the
+sheet back with that pill selected and added to its list; the date and the placebo or break answer typed before are
+kept. Cancel, a tap on the scrim, Esc or the back gesture in that picker also return to the sheet with the previous
+choice. The pill in Settings never changes from here. Before, the sheet offered only pills already in the diary, and
+only when there were two or more.
+
+**Why:** roadmap item "Any pill in the add sheet": adding an older pack of a pill never recorded needed a pill change
+in Settings first.
+
+**Files:** `src/app.js`, `src/i18n.js` (`pickPackTitle`, `pickPackWhy`, `otherPill` in both languages), `DEVLOG.md`,
+`ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`: ok
+- `npm test`: ok (the language key check covers the new strings)
+- `npm run build` / `npm run sync`: ok
+- Playwright on `www/index.html`, Pixel 7 emulation, Italian light and English dark, diary with one Yaz pack: the sheet
+  lists Yaz and "Another pill…"; the picker opens with the new title and line; Cancel and Esc return with the date
+  and selection kept and focus on the pill field; Klaira picked from search, then a custom 84 + 7, both stay in the
+  list; saving stores a Klaira 26 + 2 pack (and in a second run a custom 84 + 7 pack with "skipped") while the
+  setting stays Yaz; editing the saved pack preselects its pill; no horizontal overflow, no page or console errors.
+- `./gradlew assembleDebug`: not run, the Android SDK is not available in this environment (Java is).
+
 ## 2026-12-08 — Reminder time field explains an empty value
 
 **What:** clearing the reminder time in Settings (or leaving its hours or minutes half typed) used to do nothing: the
