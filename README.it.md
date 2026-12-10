@@ -148,7 +148,7 @@ Servono Node.js 22, JDK 21 e l'SDK Android, che si installa con Android Studio. 
 
 ```bash
 npm install      # una volta sola
-npm test         # calcoli sulle date e traduzioni
+npm test         # calcoli sulle date, traduzioni e contrasto dei colori
 npm run build    # crea www/; aprendo www/index.html vedi l'interfaccia nel browser, senza notifiche
 npm run sync     # build e copia di www/ nel progetto Android
 npm run open     # apre android/ in Android Studio
@@ -199,6 +199,7 @@ notifiche vengono riprogrammate con i nuovi testi.
 | `src/index.html`, `src/styles.css` | Pagina e stile, con i token colore Material 3 in cima al CSS |
 | `scripts/pills.mjs`, `scripts/pills-checked.json` | Crea l'elenco delle pillole dagli open data AIFA, solo con le pillole controllate a mano nel foglietto |
 | `scripts/test-logic.mjs` | Test (`npm test`) |
+| `scripts/test-contrast.mjs` | Controllo del contrasto nel tema chiaro e scuro (`npm test`) |
 | `scripts/build.mjs` | Crea la cartella `www/` che va nell'app |
 | `assets/` | Icona e schermata di avvio (si rigenerano con `npm run icons`) |
 | `docs/` | Logo e screenshot di questo README |

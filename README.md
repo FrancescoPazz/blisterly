@@ -147,7 +147,7 @@ Gradle stops if `JAVA_HOME` points to Java 17.
 
 ```bash
 npm install      # once
-npm test         # date calculations and translations
+npm test         # date calculations, translations and color contrast
 npm run build    # builds www/; open www/index.html to see the UI in a browser, without notifications
 npm run sync     # build, then copy www/ into the Android project
 npm run open     # opens android/ in Android Studio
@@ -198,6 +198,7 @@ reschedules the notifications with the new text.
 | `src/index.html`, `src/styles.css` | Page and style, with the Material 3 color tokens at the top of the CSS |
 | `scripts/pills.mjs`, `scripts/pills-checked.json` | Builds the pill list from AIFA open data, using only the pills checked by hand in their leaflets |
 | `scripts/test-logic.mjs` | Tests (`npm test`) |
+| `scripts/test-contrast.mjs` | Light and dark theme contrast check (`npm test`) |
 | `scripts/build.mjs` | Builds the `www/` folder that goes into the app |
 | `assets/` | Icon and splash screen (regenerate with `npm run icons`) |
 | `docs/` | Logo and screenshots for this README |

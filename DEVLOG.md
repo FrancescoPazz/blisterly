@@ -2,6 +2,35 @@
 
 Newest entries first.
 
+## 2026-12-10 — Color contrast check in `npm test`
+
+**What:** new `scripts/test-contrast.mjs`, run by `npm test` after the calculation tests. It reads the Material 3
+tokens of the light theme and of the dark theme from `src/styles.css` and computes the WCAG contrast ratio of:
+- every rule that sets both `background` and `color` to a single theme colour (25 rules today: buttons, avatars,
+  pills, the ask card, notices, chips, time fields…), which must reach 4.5:1;
+- 16 listed pairs where the background comes from a parent: card row titles and subtitles, the History overlap note
+  icon, the year headers, the History and Settings avatar icons (taken, in progress, skipped, neutral), error and
+  status texts, navigation labels, the tablet-free day outline; 4.5:1 for text, 3:1 for icons and outlines.
+
+A broken token makes the test name the rule, the theme and the ratio (tried by setting a light
+`on-secondary-container` to a pale pink: six rules and one pair failed, as expected). No colour had to change:
+History rows measure 4.5:1 or more for every avatar icon and 8.4:1 or more for subtitles and the overlap icon, in
+both themes. The avatar fills themselves are below 3:1 against the card, which is fine because the icon inside, not
+the fill, carries the meaning.
+
+**Why:** roadmap item "History row contrast"; a script keeps the check from being a one-off and protects future
+theme or style changes.
+
+**Files:** `scripts/test-contrast.mjs` (new), `package.json` (`test` script), `README.md`, `README.it.md`,
+`DEVLOG.md`, `ROADMAP.md`. No app code changed; `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`: ok
+- `npm test`: ok (calculation tests, then "All contrast checks passed (25 rules and 16 pairs, light and dark)")
+- `npm run build`: ok
+- Playwright: not needed, the app's look does not change.
+- `./gradlew assembleDebug`: not run, the Android SDK is not available in this environment (Java is).
+
 ## 2026-12-09 — Any pill in the pack sheet
 
 **What:** the add/edit pack sheet now always shows the pill of the pack, with a last option "Another pill…" (Italian:
