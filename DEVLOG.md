@@ -2,6 +2,24 @@
 
 Newest entries first.
 
+## 2026-12-11 — Redesign, phase 2: three directions and the choice
+
+**What:** three distinct visual directions with static mockups of Today and Calendar in light and dark, in
+`docs/design/directions/` (Lamina: the pack as a foil object; Quaderno: a paper planner; Orbita: the pack as a dial),
+their palettes with measured contrast ratios, a score table, and the decision in `docs/design/02-directions.md`:
+"Carta e lamina", Quaderno's warm paper, ink and hairline lists with Lamina's blister as the one raised object.
+`scripts/shots.mjs --pages` screenshots static pages in both themes.
+
+**Why:** the redesign needed a direction chosen among real alternatives, not the first idea.
+
+**Files:** `docs/design/02-directions.md` (new), `docs/design/directions/` (new: shared sample data and icon paths,
+three folders with mockups and screenshots), `scripts/shots.mjs`, `DEVLOG.md`, `ROADMAP.md`. No app code changed.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- `node scripts/shots.mjs --pages` on each direction: 12 screenshots, no page errors.
+
 ## 2026-12-11 — Redesign, phase 1: research
 
 **What:** `docs/design/02-research.md`: Material 3 Expressive and current Android guidance (edge-to-edge, predictive

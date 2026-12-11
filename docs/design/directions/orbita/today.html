@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>Orbita · Oggi</title>
+<link rel="stylesheet" href="style.css"><script src="../data.js"></script><script src="../icons.js"></script></head>
+<body>
+<header class="bar"><h1>Domenica 15 nov</h1><span class="chip" id="chip"></span></header>
+<main>
+  <section class="dial"><svg viewBox="0 0 300 300" id="ring"></svg>
+    <div class="center"><span>giorno</span><b>15</b><strong>Compressa attiva</strong><span>ne restano 6 di 21</span></div></section>
+  <h2 class="sec">Prossime date</h2>
+  <div class="cards" id="up"></div>
+</main>
+<nav id="nav"></nav>
+<script>
+const M = MOCK;
+chip.innerHTML = ic('pill') + 'Yasmin';
+// 28 arcs around the centre, starting at the top, with a small gap between days
+const R = 126, C = 150, step = 360 / 28, gap = 3.2;
+const pt = a => [C + R * Math.sin(a * Math.PI / 180), C - R * Math.cos(a * Math.PI / 180)];
+ring.innerHTML = M.pack.map((p, i) => {
+  const a0 = i * step + gap / 2, a1 = (i + 1) * step - gap / 2, [x0, y0] = pt(a0), [x1, y1] = pt(a1);
+  const cls = p.today ? 'today' : p.period ? 'period' : p.off ? 'off' : p.taken ? 'taken' : 'active';
+  return `<path class="seg ${cls}" d="M${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}"/>`;
+}).join('') + [1, 8, 15, 22].map(n => { const a = (n - .5) * step, x = C + 96 * Math.sin(a * Math.PI / 180), y = C - 96 * Math.cos(a * Math.PI / 180); return `<text class="lbl" x="${x}" y="${y}">${n}</text>`; }).join('');
+const ico = ['prescriptions', 'pill', 'water_drop', 'event_repeat'];
+up.innerHTML = M.upcoming.map(([rel, d, h, s], i) => `<div class="card${i === 2 ? ' coral' : ''}"><span class="ico">${ic(ico[i])}</span><span class="rel">${rel}</span><strong>${h}</strong><small>${d}, ${s}</small></div>`).join('');
+nav.innerHTML = [['today', 'Oggi', 1], ['calendar_month', 'Calendario'], ['history', 'Storico'], ['settings', 'Impostazioni']].map(([i, l, on]) => `<a class="${on ? 'on' : ''}"><span>${ic(on ? i + '_fill' : i)}</span>${l}</a>`).join('');
+</script>
+</body></html>

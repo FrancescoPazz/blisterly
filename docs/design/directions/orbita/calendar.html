@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>Orbita · Calendario</title>
+<link rel="stylesheet" href="style.css"><script src="../data.js"></script><script src="../icons.js"></script></head>
+<body>
+<header class="bar"><h1>Calendario</h1><span class="chip" id="chip"></span></header>
+<main>
+  <section class="cal">
+    <div class="cal-head"><h2>Novembre 2026</h2><div class="btns" id="btns"></div></div>
+    <div class="dow" id="dow"></div><div class="month" id="month"></div>
+    <div class="legend"><span><i></i>Attive</span><span><i class="b"></i>Pausa</span><span><i class="p"></i>Ciclo previsto</span></div>
+  </section>
+  <h2 class="sec">Prossimi cicli</h2>
+  <div class="cards" id="up"></div>
+</main>
+<nav id="nav"></nav>
+<script>
+const M = MOCK;
+chip.innerHTML = ic('pill') + 'Yasmin';
+btns.innerHTML = `<span>${ic('chevron_left')}</span><span>${ic('chevron_right')}</span>`;
+dow.innerHTML = M.weekdays.map(d => `<span>${d}</span>`).join('');
+let h = '<span></span>'.repeat(M.lead);
+for (let n = 1; n <= M.days; n++) h += `<span class="d ${M.kind(n)}${n === 15 ? ' today' : ''}${n === 28 ? ' period' : ''}"><span>${n}</span></span>`;
+month.innerHTML = h;
+up.innerHTML = [['tra 13 giorni', 'Sabato 28 novembre', 'da confermare il giorno 22'], ['tra 41 giorni', 'Sabato 26 dicembre', ''], ['tra 69 giorni', 'Sabato 23 gennaio', '']]
+  .map(([rel, h, s], i) => `<div class="card${i === 0 ? ' coral' : ''}"><span class="ico">${ic('water_drop')}</span><span class="rel">${rel}</span><strong>${h}</strong><small>${s}</small></div>`).join('');
+nav.innerHTML = [['today', 'Oggi'], ['calendar_month', 'Calendario', 1], ['history', 'Storico'], ['settings', 'Impostazioni']].map(([i, l, on]) => `<a class="${on ? 'on' : ''}"><span>${ic(on ? i + '_fill' : i)}</span>${l}</a>`).join('');
+</script>
+</body></html>

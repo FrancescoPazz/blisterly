@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>Lamina · Calendario</title>
+<link rel="stylesheet" href="style.css"><script src="../data.js"></script><script src="../icons.js"></script></head>
+<body>
+<header class="bar"><span class="mark">blister<b>ly</b></span><span class="chip" id="chip"></span></header>
+<main>
+  <section class="cal">
+    <div class="cal-head"><h2>Novembre 2026</h2><div class="btns" id="btns"></div></div>
+    <div class="dow" id="dow"></div><div class="month" id="month"></div>
+    <p class="detail"><strong>Domenica 15 novembre</strong><br>Compressa attiva 15, oggi</p>
+    <div class="legend"><span><i></i>Attive</span><span><i class="b"></i>Pausa</span><span><i class="p"></i>Ciclo previsto</span></div>
+  </section>
+  <section class="list"><h2>Prossimi cicli</h2><div id="up"></div></section>
+</main>
+<nav id="nav"></nav>
+<script>
+const M = MOCK;
+chip.innerHTML = ic('pill') + 'Yasmin';
+btns.innerHTML = ic('chevron_left').replace('<svg', '<span><svg') + '</span>' + '<span>' + ic('chevron_right') + '</span>';
+dow.innerHTML = M.weekdays.map(d => `<span>${d}</span>`).join('');
+let h = '<span></span>'.repeat(M.lead);
+for (let n = 1; n <= M.days; n++) h += `<span class="d ${M.kind(n)}${n === 15 ? ' today' : ''}${n === 28 ? ' period' : ''}${n === 1 || n === 29 ? ' start' : ''}"><span class="n">${n}</span></span>`;
+month.innerHTML = h;
+up.innerHTML = [['28', 'nov', 'Sabato 28 novembre', 'Blister attuale, da confermare il giorno 22', 'tra 13 giorni'], ['26', 'dic', 'Sabato 26 dicembre', '', 'tra 41 giorni'], ['23', 'gen', 'Sabato 23 gennaio', '', 'tra 69 giorni']]
+  .map(([n, mo, h, s, rel], i) => `<div class="row"><span class="leaf${i === 0 ? ' accent' : ''}"><b>${n}</b><span>${mo}</span></span><div><strong>${h}</strong>${s ? `<small>${s}</small>` : ''}</div><span class="rel">${rel}</span></div>`).join('');
+nav.innerHTML = [['today', 'Oggi'], ['calendar_month', 'Calendario', 1], ['history', 'Storico'], ['settings', 'Impostazioni']].map(([i, l, on]) => `<a class="${on ? 'on' : ''}"><span class="ind">${ic(on ? i + '_fill' : i)}</span>${l}</a>`).join('');
+</script>
+</body></html>

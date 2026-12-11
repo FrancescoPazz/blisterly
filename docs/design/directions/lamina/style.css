@@ -1,0 +1,85 @@
+/* Direction A: Lamina. The blister pack as a physical object: cool foil neutrals, tablets with a little depth,
+   one berry accent kept from the old brand colour. */
+@font-face { font-family: "Roboto Flex"; src: url(../../../../node_modules/@fontsource-variable/roboto-flex/files/roboto-flex-latin-full-normal.woff2) format("woff2"); font-weight: 100 1000; font-stretch: 25% 151%; }
+:root {
+  color-scheme: light;
+  --bg: #e9ecef; --surface: #f6f7f8; --raised: #ffffff; --foil: #dfe3e7; --foil-2: #eef1f3;
+  --ink: #15191e; --ink-2: #4f5761; --line: #c2c8cf; --accent: #9e2a4f; --on-accent: #ffffff; --accent-soft: #f2dde4;
+  --tablet: #ffffff; --tablet-edge: #b7bec6; --hole: #d2d7dc;
+  --shadow: 0 1px 2px rgb(21 25 30 / .14), 0 2px 6px rgb(21 25 30 / .08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0f1215; --surface: #161a1e; --raised: #1f2429; --foil: #262c32; --foil-2: #2e353c;
+    --ink: #e8ecef; --ink-2: #a3acb6; --line: #3c444d; --accent: #f08ba9; --on-accent: #3a0716; --accent-soft: #4a2230;
+    --tablet: #d9dee3; --tablet-edge: #8a939c; --hole: #1b2025;
+    --shadow: 0 1px 2px rgb(0 0 0 / .5), 0 2px 6px rgb(0 0 0 / .3);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; width: 412px; min-height: 915px; background: var(--bg); color: var(--ink); font: 400 16px/24px "Roboto Flex", sans-serif; }
+.i { width: 24px; height: 24px; fill: currentColor; flex: none; }
+.bar { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 20px; }
+.mark { font-size: 20px; font-weight: 700; font-stretch: 82%; letter-spacing: -.01em; }
+.mark b { color: var(--accent); }
+.chip { height: 32px; padding: 0 12px 0 8px; display: inline-flex; gap: 6px; align-items: center; border-radius: 10px; background: var(--raised); box-shadow: var(--shadow); font-size: 14px; font-weight: 600; font-stretch: 90%; }
+.chip .i { width: 18px; height: 18px; color: var(--accent); }
+main { padding: 0 16px 112px; display: flex; flex-direction: column; gap: 16px; }
+.date { padding: 8px 4px 0; font-size: 14px; font-weight: 600; font-stretch: 90%; color: var(--ink-2); letter-spacing: .02em; }
+.status { padding: 0 4px; display: flex; align-items: baseline; gap: 12px; }
+.status .big { font-size: 64px; line-height: 64px; font-weight: 750; font-stretch: 75%; letter-spacing: -.03em; font-variation-settings: "opsz" 144; font-variant-numeric: tabular-nums; }
+.status .big small { font-size: 28px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+.status h1 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 650; }
+.status p { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+/* the pack: a foil card with printed weekdays and tablets in their pockets */
+.pack { position: relative; padding: 16px 14px 14px; border-radius: 28px 28px 20px 20px; background: linear-gradient(160deg, var(--foil-2), var(--foil) 60%); box-shadow: inset 0 0 0 1px var(--line); }
+.pack .print { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 6px; font-size: 11px; font-weight: 700; font-stretch: 80%; color: var(--ink-2); text-align: center; letter-spacing: .06em; }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px 8px; }
+.t { aspect-ratio: 1; border-radius: 42%; display: grid; place-items: center; font-size: 12px; font-weight: 650; font-stretch: 85%; font-variant-numeric: tabular-nums; color: var(--ink-2);
+  background: radial-gradient(circle at 35% 30%, #fff 0, var(--tablet) 45%, var(--tablet) 70%); box-shadow: 0 0 0 1px var(--tablet-edge), 0 2px 3px rgb(0 0 0 / .18); }
+.t.taken { background: var(--hole); box-shadow: inset 0 2px 3px rgb(0 0 0 / .18), inset 0 0 0 1px var(--line); color: color-mix(in srgb, var(--ink-2) 70%, transparent); }
+.t.off { background: none; box-shadow: inset 0 0 0 1.5px var(--line); border-radius: 42%; }
+.t.today { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 3px var(--foil), 0 0 0 5px var(--accent), 0 4px 10px rgb(158 42 79 / .35); font-size: 14px; }
+.t.period { box-shadow: inset 0 0 0 2px var(--accent); color: var(--accent); }
+.pack .foot { display: flex; justify-content: space-between; margin-top: 12px; font-size: 12px; color: var(--ink-2); font-stretch: 90%; }
+/* upcoming: a quiet list with a calendar-leaf date */
+.list { background: var(--surface); border-radius: 20px; padding: 4px 16px; }
+.list h2 { margin: 12px 0 4px; font-size: 14px; font-weight: 650; font-stretch: 90%; color: var(--ink-2); letter-spacing: .02em; }
+.row { display: grid; grid-template-columns: 48px 1fr auto; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.row:first-of-type { border-top: 0; }
+.leaf { width: 48px; height: 52px; border-radius: 12px; background: var(--raised); box-shadow: var(--shadow); display: grid; place-content: center; text-align: center; line-height: 1; }
+.leaf b { font-size: 20px; font-weight: 700; font-stretch: 80%; }
+.leaf span { font-size: 11px; color: var(--ink-2); font-weight: 600; }
+.leaf.accent { background: var(--accent); color: var(--on-accent); }
+.leaf.accent span { color: inherit; }
+.row strong { display: block; font-weight: 600; }
+.row small { display: block; font-size: 14px; color: var(--ink-2); line-height: 20px; }
+.row .rel { font-size: 13px; font-weight: 600; font-stretch: 85%; color: var(--ink-2); }
+nav { position: fixed; left: 0; bottom: 0; width: 412px; height: 80px; background: var(--surface); box-shadow: 0 -1px 0 var(--line); display: grid; grid-template-columns: repeat(4, 1fr); }
+nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 600; font-stretch: 90%; color: var(--ink-2); }
+nav a.on { color: var(--ink); }
+nav a span.ind { width: 56px; height: 32px; border-radius: 12px; display: grid; place-items: center; }
+nav a.on span.ind { background: var(--raised); box-shadow: var(--shadow); color: var(--accent); }
+/* calendar */
+.cal { background: var(--surface); border-radius: 28px 28px 20px 20px; padding: 16px 12px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px; }
+.cal-head h2 { margin: 0; font-size: 24px; font-weight: 700; font-stretch: 80%; }
+.cal-head .btns { display: flex; gap: 4px; }
+.cal-head .btns span { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; color: var(--ink-2); }
+.dow { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11px; font-weight: 700; font-stretch: 80%; letter-spacing: .06em; color: var(--ink-2); padding-bottom: 4px; }
+.month { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 6px; }
+.d { position: relative; height: 52px; display: grid; place-items: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+.d::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 4px; height: 4px; border-radius: 2px; }
+.d.active::after { background: var(--ink-2); opacity: .55; }
+.d.break::after { background: repeating-linear-gradient(90deg, var(--ink-2) 0 4px, transparent 4px 7px); opacity: .7; }
+.d.next::after { box-shadow: inset 0 0 0 1px var(--ink-2); opacity: .5; }
+.d .n { width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center; }
+.d.today .n { background: var(--ink); color: var(--bg); font-weight: 700; }
+.d.period .n { box-shadow: inset 0 0 0 2px var(--accent); color: var(--accent); font-weight: 700; }
+.d.start .n::before { content: ""; position: absolute; top: 4px; right: 10px; width: 6px; height: 6px; border-radius: 2px; background: var(--accent); }
+.detail { margin: 12px 4px 0; padding: 12px 14px; border-radius: 14px; background: var(--raised); box-shadow: var(--shadow); font-size: 14px; line-height: 20px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 12px 4px 0; font-size: 12px; color: var(--ink-2); }
+.legend i { display: inline-block; width: 16px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; background: var(--ink-2); opacity: .6; }
+.legend i.b { background: repeating-linear-gradient(90deg, var(--ink-2) 0 4px, transparent 4px 7px); }
+.legend i.p { width: 12px; height: 12px; border-radius: 4px; background: none; box-shadow: inset 0 0 0 2px var(--accent); opacity: 1; }

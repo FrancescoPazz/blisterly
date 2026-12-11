@@ -4,6 +4,7 @@
 //                                           with checks for horizontal overflow and console errors
 //   node scripts/shots.mjs --measure <file> sizes of www/, first paint, DOM nodes, layout shift and frame times
 //                                           with the CPU slowed down 4x; writes JSON and prints a table
+//   node scripts/shots.mjs --pages <dir> <out> [width]   static pages (mockups, design system), light and dark
 // Run `npm run build` first. The diary is a made-up sample; the clock is fixed so every run draws the same days.
 import { chromium, devices } from 'playwright';
 import { mkdirSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
@@ -194,7 +195,30 @@ async function measure(file) {
   if (res.errors.length) console.log('Errors:', res.errors);
 }
 
-const [a, b] = process.argv.slice(2);
+// Static pages (direction mockups, the design system page): every .html in `dir`, light and dark, full height.
+async function pages(dir, out, width = 412) {
+  const browser = await chromium.launch();
+  mkdirSync(out, { recursive: true });
+  const problems = [];
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.html'))) {
+    for (const scheme of ['light', 'dark']) {
+      const ctx = await browser.newContext({ viewport: { width, height: 915 }, colorScheme: scheme, reducedMotion: 'reduce' });
+      const page = await ctx.newPage();
+      page.on('pageerror', e => problems.push(`${f} ${scheme}: ${e}`));
+      await page.goto(pathToFileURL(join(dir, f)).href);
+      await page.evaluate(() => document.fonts.ready);
+      const h = await page.evaluate(() => document.documentElement.scrollHeight);
+      if (h > 915) await page.setViewportSize({ width, height: h });
+      await page.screenshot({ path: join(out, `${f.replace('.html', '')}-${scheme}.png`) });
+      await ctx.close();
+    }
+  }
+  await browser.close();
+  console.log(problems.length ? problems.join('\n') : `Pages in ${dir} captured to ${out}.`);
+}
+
+const [a, b, c, d] = process.argv.slice(2);
 if (a === '--measure') await measure(b || 'measure.json');
+else if (a === '--pages') await pages(b, c, Number(d) || 412);
 else if (a) await shots(a, b && b.split(','));
 else { console.log('usage: node scripts/shots.mjs <dir> [scene,scene] | --measure <file.json>'); process.exitCode = 2; }
