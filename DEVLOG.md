@@ -2,6 +2,28 @@
 
 Newest entries first.
 
+## 2026-12-11 — Redesign, phase 4c: Calendar
+
+**What:** the filled bands with outlined edges become thin bars under the day numbers: solid for active pills, hollow
+for placebo, dashed for the break, faded when they are a forecast; they still run on across days of the same kind
+and round off where a pack, a kind or a week changes. The expected period is an accent square (dashed while it is a
+forecast), today a filled ink square, the pack start a small accent mark in the corner. Day cells grow with large
+text so the bars never cross the numbers, and the month arrows stay on one line. The legend uses the same marks. The
+upcoming periods are an agenda like Today's (when on the left, the date and what is known about it on the right),
+with the current pack's period in the accent colour and skipped ones in ochre. Spoken labels are unchanged.
+
+**Why:** the audit found the calendar dense: seven kinds of marks and heavy pink bands; bars keep the pack visible but
+let the period and today stand out.
+
+**Files:** `src/app.js` (`periodsView`), `src/styles.css`, `scripts/test-contrast.mjs` (bars and today's cell),
+`docs/design/shots/04c-calendar/`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm test`: ok (33 pairs)
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/04c-calendar calendar`: no overflow, no console error in the four
+  variants
+
 ## 2026-12-11 — Redesign, phase 4b: Today
 
 **What:** the pack is now a warm foil card, the one raised and shaded object of the app: the weekdays are printed

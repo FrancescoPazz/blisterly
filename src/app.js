@@ -727,12 +727,14 @@ function calendarView(m) {
 
 function periodsView(m) {
   const up = m.periods.filter(p => p.n >= m.t).slice(0, 6), { last } = m;
-  if (!up.length) return `<section class="card"><h2 class="title-m">${T.nextPeriods}</h2><p class="body-m muted">${T.noPeriods}</p></section>`;
-  return `<section class="card"><div><h2 class="title-m">${T.nextPeriods}</h2><p class="body-m muted">${T.ifAllOff(m.proj[0].pause)}</p></div><ul class="list">${up.map(p => {
-    const [ic, tone, sub] = p.skipped ? ['eventBusy', 'tertiary', T.skippedNoPeriod(p.pause)]
-      : p.current ? ['waterDrop', 'primary', p.tentative ? T.currentTentative(last.a + 1) : last.p === true ? T.currentConfirmed(last.pause) : T.currentPack]
-        : ['waterDrop', '', ''];
-    return `<li class="li"><span class="av ${tone}">${icon(ic)}</span><div><div class="li-h">${T.fmtLong(p.n)}</div>${sub ? `<div class="li-s">${sub}</div>` : ''}</div><span class="li-t">${T.rel(p.n, m.t)}</span></li>`;
+  const head = `<div><h2 class="title-m">${T.nextPeriods}</h2>${up.length ? `<p class="body-s muted">${T.ifAllOff(m.proj[0].pause)}</p>` : ''}</div>`;
+  if (!up.length) return `<section class="sec">${head}<p class="body-m muted">${T.noPeriods}</p></section>`;
+  // The same agenda as Today: when on the left, the date and what is known about it on the right.
+  return `<section class="sec">${head}<ul class="list agenda">${up.map(p => {
+    const [cls, sub] = p.skipped ? ['skip', T.skippedNoPeriod(p.pause)]
+      : p.current ? ['accent', p.tentative ? T.currentTentative(last.a + 1) : last.p === true ? T.currentConfirmed(last.pause) : T.currentPack]
+        : ['', ''];
+    return `<li class="ag ${cls}"><span class="ag-when"><span class="ag-rel">${T.rel(p.n, m.t)}</span></span><span class="ag-what"><span class="li-h">${T.fmtLong(p.n)}</span>${sub ? `<span class="li-s">${sub}</span>` : ''}</span></li>`;
   }).join('')}</ul></section>`;
 }
 
