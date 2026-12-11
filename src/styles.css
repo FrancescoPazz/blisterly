@@ -21,7 +21,7 @@
   --md-sys-color-inverse-surface: #36302b; --md-sys-color-inverse-on-surface: #f7f0e8; --md-sys-color-inverse-primary: #f0a0b4;
   --md-sys-color-outline: #80766c; --md-sys-color-outline-variant: #d9d0c4;
   /* the blister: a warm foil card, tablets with a little depth, empty pockets */
-  --foil-1: #f1ece4; --foil-2: #e4ddd2; --foil-print: #6e645b;
+  --foil-1: #f1ece4; --foil-2: #e4ddd2; --foil-print: #5f564d;
   --tablet: #fffdf9; --tablet-hi: #ffffff; --tablet-edge: #b9afa3; --tablet-ink: #5e554d; --pocket: #e0d8cc;
   --shade: 34 28 24;   /* rgb of the warm shadow */
 
@@ -75,7 +75,7 @@
     --md-sys-color-inverse-surface: #efe8df; --md-sys-color-inverse-on-surface: #36302b; --md-sys-color-inverse-primary: #962a4b;
     --md-sys-color-outline: #998e83; --md-sys-color-outline-variant: #3d362f;
     --foil-1: #2b2622; --foil-2: #221e1b; --foil-print: #a89c90;
-    --tablet: #d9d0c5; --tablet-hi: #f1ebe3; --tablet-edge: #7d7268; --tablet-ink: #3a332d; --pocket: #1a1613;
+    --tablet: #b3a99d; --tablet-hi: #cdc4b9; --tablet-edge: #6f655b; --tablet-ink: #1f1a16; --pocket: #1a1613;
     --shade: 0 0 0;
     --grad: -50;
   }
@@ -237,30 +237,49 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
 .notice .title-m { color: inherit; font-size: 16px; line-height: 24px; letter-spacing: 0; font-stretch: 100%; }
 .notice.soft { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); align-items: center; flex-wrap: wrap; }
 
-/* ---------- today: pack ---------- */
-.hero { gap: var(--sp-5); }
-.hero-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); }
-.hero-row > div { flex: 1 1 12em; min-width: 0; }
-.count { display: flex; align-items: baseline; gap: var(--sp-1); color: var(--md-sys-color-on-surface); }
-.count .of { font-size: 22px; line-height: 28px; font-weight: 500; font-stretch: var(--narrow); color: var(--md-sys-color-on-surface-variant); }
+/* ---------- today: the status line and the pack ---------- */
+/* The status sits on the paper; the pack is a foil card, the one raised and shaded object of the app. */
+.hero { display: flex; flex-direction: column; gap: var(--sp-4); }
+.hero-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding: 0 var(--sp-1); }
+.hero-row > div:not(.count) { flex: 1 1 11em; min-width: 0; }
+.count { display: flex; align-items: baseline; gap: 2px; color: var(--md-sys-color-on-surface); }
+.count .of { font-size: 24px; line-height: 28px; font-weight: 500; font-stretch: var(--condensed); color: var(--md-sys-color-on-surface-variant); }
 .hero-row .wait { width: 64px; height: 64px; border-radius: var(--shape-l); display: grid; place-items: center; flex: none; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 .hero-row .wait .i { width: 32px; height: 32px; }
-.blister { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--sp-2); max-width: 420px; }
-.pack-count { margin: calc(-1 * var(--sp-2)) 0 0; }
-.pack-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: calc(-1 * var(--sp-2)) 0 0; max-width: 420px; }
+.foil {
+  display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4) 14px 14px;
+  border-radius: var(--shape-xxl) var(--shape-xxl) var(--shape-xl) var(--shape-xl);
+  background: linear-gradient(160deg, var(--foil-1), var(--foil-2) 70%); box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant), var(--elev-1);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.foil-print, .blister { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px var(--sp-2); }
+.foil-print { margin-bottom: calc(-1 * var(--sp-1)); text-align: center; font-size: 11px; line-height: 16px; font-weight: 700; font-stretch: var(--condensed); letter-spacing: .08em; color: var(--foil-print); }
+.pack-count { padding-top: var(--sp-1); }
+.pack-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--sp-2); margin: calc(-1 * var(--sp-1)) 0; }
 .pack-more .btn { flex: none; }
 .pill {
   aspect-ratio: 1; border-radius: var(--shape-tablet); display: grid; place-items: center; position: relative;
   font-size: 12px; font-weight: 650; font-stretch: var(--narrow); font-variant-numeric: tabular-nums;
-  background: var(--tablet); color: var(--tablet-ink); box-shadow: 0 0 0 1px var(--tablet-edge), var(--elev-1);
+  background: radial-gradient(circle at 35% 28%, var(--tablet-hi), var(--tablet) 55%); color: var(--tablet-ink);
+  box-shadow: 0 0 0 1px var(--tablet-edge), 0 1px 2px rgb(var(--shade) / .2), 0 2px 4px rgb(var(--shade) / .08);
 }
-.pill.pl { background: var(--md-sys-color-surface-container-highest); box-shadow: 0 0 0 1px var(--tablet-edge); }
-.pill.br { background: transparent; box-shadow: none; border: 1.5px dotted var(--md-sys-color-outline); }   /* tablet-free day: no tablet */
-.pill.taken { background: var(--pocket); color: var(--md-sys-color-on-surface-variant); box-shadow: inset 0 1px 3px rgb(var(--shade) / .25); }   /* empty pocket */
-.pill.flow { box-shadow: inset 0 0 0 2px var(--md-sys-color-primary); color: var(--md-sys-color-primary); }
+.pill.pl { background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); box-shadow: 0 0 0 1px var(--tablet-edge); }   /* placebo tablet */
+.pill.br { background: transparent; color: var(--md-sys-color-on-surface-variant); box-shadow: none; border: 1.5px dotted var(--md-sys-color-outline); }   /* tablet-free day: no tablet */
+.pill.taken { background: var(--pocket); color: var(--md-sys-color-on-surface-variant); box-shadow: inset 0 2px 3px rgb(var(--shade) / .28), inset 0 0 0 1px rgb(var(--shade) / .08); }   /* empty pocket */
+.pill.flow { box-shadow: inset 0 0 0 2px var(--md-sys-color-primary); color: var(--md-sys-color-primary); border: 0; }
 .pill.skip { opacity: .45; }
 .pill.skip::after { content: ""; position: absolute; left: 18%; right: 18%; top: 50%; height: 1.5px; background: currentColor; transform: rotate(-35deg); }
-.pill.now { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-size: 14px; box-shadow: 0 0 0 3px var(--md-sys-color-surface-container-lowest), 0 0 0 5px var(--md-sys-color-primary); }
+.pill.now { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-size: 14px; font-weight: 750; box-shadow: 0 0 0 3px var(--foil-1), 0 0 0 5px var(--md-sys-color-primary), 0 3px 8px rgb(var(--shade) / .25); }
+
+/* ---------- sections on the paper, and the agenda of upcoming dates ---------- */
+.sec { display: flex; flex-direction: column; gap: var(--sp-2); padding: 0 var(--sp-1); }
+.agenda { border-top: 1px solid var(--md-sys-color-outline-variant); }
+.ag { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); padding: var(--sp-3) 0; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.ag-when { flex: 0 0 7.5em; display: flex; flex-direction: column; }
+.ag-what { flex: 1 1 11em; min-width: 0; display: flex; flex-direction: column; }
+.ag-rel { font-size: 15px; line-height: 24px; font-weight: 700; font-stretch: var(--narrow); font-variant-numeric: tabular-nums; }
+.ag-rel::first-letter { text-transform: uppercase; }
+.ag.accent .ag-rel { color: var(--md-sys-color-primary); }
 
 /* ---------- lists: rows on paper, separated by hairlines ---------- */
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
