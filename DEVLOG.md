@@ -2,6 +2,21 @@
 
 Newest entries first.
 
+## 2026-12-11 — Redesign, phase 1: research
+
+**What:** `docs/design/02-research.md`: Material 3 Expressive and current Android guidance (edge-to-edge, predictive
+back, dynamic colour), how period and health apps handle colour and tone (Clue, Natural Cycles, Stardust, Apple
+Health, the University of Washington study on period apps), variable type with Roboto Flex, and the cost of CSS
+features in a WebView, with links to every source. It ends with six conclusions for the design directions.
+
+**Why:** the redesign choices should rest on sources, not taste alone.
+
+**Files:** `docs/design/02-research.md` (new), `DEVLOG.md`, `ROADMAP.md`. No app code changed.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+
 ## 2026-12-11 — Redesign, phase 0: audit
 
 **What:** a measured audit of the current interface before the redesign, in `docs/design/01-audit.md`, with reference
