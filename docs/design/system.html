@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Blisterly · design system</title>
+<!-- The real stylesheet of the app: this page always shows the components as they are. -->
+<link rel="stylesheet" href="../../src/styles.css">
+<script src="directions/icons.js"></script>
+<style>
+  /* only for this page: the font from node_modules (the app copies it to www/fonts), fixed parts shown in place */
+  @font-face { font-family: "Roboto Flex"; src: url(../../node_modules/@fontsource-variable/roboto-flex/files/roboto-flex-latin-full-normal.woff2) format("woff2"); font-weight: 100 1000; font-stretch: 25% 151%; }
+  body { padding: 16px; max-width: 760px; margin: 0 auto; }
+  section.sys { margin: 0 0 40px; display: flex; flex-direction: column; gap: 12px; }
+  section.sys > h2 { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--md-sys-color-on-surface-variant); border-bottom: 1px solid var(--md-sys-color-outline-variant); padding-bottom: 6px; }
+  .sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .sw div { border-radius: 12px; padding: 10px 12px; min-height: 64px; font-size: 12px; line-height: 16px; box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); }
+  .sw b { display: block; font-size: 13px; }
+  .static { position: static !important; }
+  .frame { position: relative; background: rgb(20 16 14 / .4); border-radius: 20px; padding: 24px 0 0; overflow: hidden; }
+  .frame .sheet, .frame .dlg { margin: 0 auto; max-height: none; }
+  .frame.center { padding: 24px; }
+  .nav-demo { position: relative; }
+  .nav-demo .nav-bar { position: static; }
+  .shapes { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+  .shapes div { width: 64px; height: 64px; background: var(--md-sys-color-secondary-container); display: grid; place-items: center; font-size: 11px; text-align: center; }
+  .motion { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; font-size: 14px; }
+  .motion code { font-size: 12px; }
+</style>
+</head>
+<body>
+<h1 class="headline-l">Blisterly · Carta e lamina</h1>
+<p class="body-m muted" style="margin:4px 0 24px">Design system: every component below uses <code>src/styles.css</code>. Light or dark follows the system. Notes in <a href="03-system.md">03-system.md</a>.</p>
+
+<section class="sys"><h2>Colour</h2><div class="sw" id="sw"></div></section>
+
+<section class="sys"><h2>Type</h2>
+  <p class="display">15<span class="count"><span class="of">/21</span></span></p>
+  <p class="headline-l">Domenica 15 novembre</p>
+  <p class="headline-s">Aggiungi un blister</p>
+  <p class="title-l">Compressa attiva</p>
+  <p class="title-m">Prossime date</p>
+  <p class="body-l">Body large: testo dei paragrafi e delle righe dell'elenco.</p>
+  <p class="body-m">Body medium: sottotitoli e spiegazioni.</p>
+  <p class="body-s muted">Body small: note e conteggi.</p>
+  <p class="label-l">Label large · 21 + 7 pausa</p>
+  <p class="label-m">Label medium · tra 6 giorni</p>
+</section>
+
+<section class="sys"><h2>Shape</h2>
+  <div class="shapes"><div style="border-radius:var(--shape-s)">s 8</div><div style="border-radius:var(--shape-m)">m 12</div><div style="border-radius:var(--shape-l)">l 16</div><div style="border-radius:var(--shape-xl)">xl 20</div><div style="border-radius:var(--shape-xxl)">xxl 28</div><div style="border-radius:var(--shape-tablet)">tablet</div><div style="border-radius:24px;height:48px">capsule</div></div>
+</section>
+
+<section class="sys"><h2>Elevation</h2>
+  <div class="shapes"><div style="background:var(--md-sys-color-surface-container-lowest);box-shadow:var(--elev-1);border-radius:12px">1</div><div style="background:var(--md-sys-color-surface-container-lowest);box-shadow:var(--elev-2);border-radius:12px">2</div><div style="background:var(--md-sys-color-surface-container-lowest);box-shadow:var(--elev-3);border-radius:12px">3</div></div>
+</section>
+
+<section class="sys"><h2>Motion</h2>
+  <div class="motion"><span>Short <code>--dur-s</code> 150 ms: colour, opacity</span><span>Medium <code>--dur-m</code> 250 ms: month slide, small moves</span><span>Long <code>--dur-l</code> 400 ms: sheets, the pill taken</span><span>Spring <code>--spring-fast</code>: press and shape, <code>linear()</code> with a <code>cubic-bezier</code> fallback</span></div>
+</section>
+
+<section class="sys"><h2>Buttons</h2>
+  <div class="row"><button class="btn filled">Salva</button><button class="btn tonal" id="b-tonal"></button><button class="btn outlined">Cambia</button><button class="btn text">Info</button></div>
+  <div class="row"><button class="btn filled m">Inizia il diario</button><button class="icon-btn" id="b-icon" aria-label="Mese precedente"></button><button class="fab static" id="b-fab"></button></div>
+</section>
+
+<section class="sys"><h2>Pill chip and nav bar</h2>
+  <div class="row"><button class="pill-chip" id="chip"></button></div>
+  <div class="nav-demo"><nav class="nav-bar" id="nav"></nav></div>
+</section>
+
+<section class="sys"><h2>The blister</h2>
+  <div class="blister" id="pack"></div>
+</section>
+
+<section class="sys"><h2>Calendar cells</h2>
+  <div class="card cal-card"><div class="cal" id="cal"></div><p class="cal-detail body-m"><strong>Domenica 15 novembre</strong><span>Attiva 15, oggi</span></p></div>
+</section>
+
+<section class="sys"><h2>List rows and avatars</h2>
+  <ul class="list" id="list"></ul>
+</section>
+
+<section class="sys"><h2>Question card and notices</h2>
+  <section class="card ask" id="ask"></section>
+  <section class="card notice" id="notice"></section>
+  <section class="card notice soft" id="soft"></section>
+</section>
+
+<section class="sys"><h2>Fields</h2>
+  <label class="field"><span>Data della prima compressa</span><input type="date" class="input" value="2026-11-01"></label>
+  <label class="field"><span>Data con errore</span><input type="date" class="input" aria-invalid="true"></label>
+  <div class="row"><input type="time" class="time" value="21:30" aria-label="Orario"><select class="time" aria-label="Lingua"><option>Italiano</option></select></div>
+  <fieldset class="seg"><legend>Pausa</legend><div class="seg-row" id="seg"></div></fieldset>
+</section>
+
+<section class="sys"><h2>Sheet</h2>
+  <div class="frame"><div class="sheet" id="sheet"></div></div>
+</section>
+
+<section class="sys"><h2>Dialog</h2>
+  <div class="frame center"><div class="dlg"><div class="dlg-body"><h2 class="headline-s">Eliminare il blister?</h2><p class="body-m muted">Il blister iniziato domenica 1 novembre sparisce dallo storico.</p><div class="actions-end"><button class="btn text">Annulla</button><button class="btn text">Elimina</button></div></div></div></div>
+</section>
+
+<section class="sys"><h2>Snackbar</h2>
+  <div class="snackbar static with-action"><span class="snack-txt">Blister eliminato</span><button class="snack-btn">Annulla</button></div>
+</section>
+
+<script>
+const roles = ['primary', 'on-primary', 'primary-container', 'on-primary-container', 'secondary-container', 'on-secondary-container', 'tertiary', 'tertiary-container', 'error',
+  'surface', 'surface-container-lowest', 'surface-container-low', 'surface-container', 'surface-container-high', 'surface-container-highest', 'on-surface', 'on-surface-variant', 'outline', 'outline-variant', 'inverse-surface'];
+const cs = getComputedStyle(document.documentElement);
+const ink = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); return r * .299 + g * .587 + b * .114 > 140 ? '#221c18' : '#fffdf9'; };
+const swatch = (name, v) => `<div style="background:${v};color:${ink(v)}"><b>${name}</b>${v}</div>`;
+sw.innerHTML = roles.map(r => swatch(r, cs.getPropertyValue('--md-sys-color-' + r).trim())).join('')
+  + ['foil-1', 'foil-2', 'tablet', 'tablet-ink', 'pocket'].map(r => swatch(r, cs.getPropertyValue('--' + r).trim())).join('');
+const b_tonal = document.getElementById('b-tonal'); document.getElementById('b-tonal'); b_tonal.innerHTML = ic('check') + 'Prova';
+document.getElementById('b-icon').innerHTML = ic('chevron_left');
+document.getElementById('b-fab').innerHTML = ic('event_repeat') + '<span class="fab-label">Aggiungi</span>';
+chip.innerHTML = ic('pill') + '<span>Yasmin</span>';
+nav.innerHTML = [['today', 'Oggi', 1], ['calendar_month', 'Calendario'], ['history', 'Storico'], ['settings', 'Impostazioni']].map(([i, l, on]) =>
+  `<button class="nav-item"${on ? ' aria-current="page"' : ''}><span class="nav-ind"><span class="off">${ic(i)}</span><span class="on">${ic(i + '_fill')}</span></span><span class="nav-label label-m">${l}</span></button>`).join('');
+pack.innerHTML = Array.from({ length: 28 }, (_, i) => { const n = i + 1; return `<span class="pill${n > 21 ? ' br' : ''}${n < 15 ? ' taken' : ''}${n === 15 ? ' now' : ''}${n === 28 ? ' flow' : ''}">${n}</span>`; }).join('');
+cal.innerHTML = ['L', 'M', 'M', 'G', 'V', 'S', 'D'].map(d => `<div class="dow">${d}</div>`).join('') + [
+  ['active bs', 9], ['active', 10], ['active today', 11], ['active be', 12], ['break bs', 13], ['break period proj be', 14], ['', 15],
+  ['active bs', 16], ['active sel', 17], ['active be', 18], ['placebo bs', 19], ['placebo period be', 20], ['gap', 21], ['skipped', 22]]
+  .map(([c, n]) => `<button class="d ${c}"><span class="n">${n}</span>${c.includes('bs') && c.includes('active') ? '<i class="mk"></i>' : ''}</button>`).join('');
+list.innerHTML = [['water_drop', 'primary', 'Ciclo previsto', 'sab 28 nov, se fai la pausa', 'tra 13 giorni'], ['event_repeat', '', 'Prossimo blister', 'dom 29 nov, dopo la pausa', 'tra 14 giorni'], ['prescriptions', 'neutral', 'Ricetta dal medico', 'sab 21 nov', 'tra 6 giorni'], ['pill', 'tertiary', 'Blister con la pausa saltata', 'ciclo saltato sab 12 set', '']]
+  .map(([i, t, h, s, r]) => `<li class="li"><span class="av ${t}">${ic(i)}</span><div><div class="li-h">${h}</div><div class="li-s">${s}</div></div><span class="li-t">${r}</span></li>`).join('');
+ask.innerHTML = `<div class="ask-tag label-l">${ic('pill')}Oggi è il giorno 22</div><h2>Oggi cominci la pausa oppure un nuovo blister?</h2><p>Con la pausa il ciclo è previsto sabato 28 novembre.</p><div class="actions"><button class="btn filled m">Pausa</button><button class="btn outlined m">Blister nuovo</button></div>`;
+notice.innerHTML = `${ic('event_repeat')}<div><h2 class="title-m">Questo mese salti il ciclo</h2><p class="body-m">Hai iniziato il blister nuovo al posto della pausa.</p></div>`;
+soft.innerHTML = `<span class="av tertiary">${ic('pill')}</span><p class="body-m grow">2 blister si sovrappongono: controlla le date.</p><button class="btn tonal">Apri lo storico</button>`;
+seg.innerHTML = [['Fatta', 1], ['Saltata'], ['Non ancora']].map(([l, c]) => `<label><input type="radio" name="s"${c ? ' checked' : ''}><span class="seg-in">${ic('check')}${l}</span></label>`).join('');
+sheet.innerHTML = `<div><div class="handle"></div><div class="dlg-body"><h2 class="headline-s">Aggiungi un blister</h2><label class="field"><span>Data della prima compressa</span><input type="date" class="input"></label><p class="dlg-warn">${ic('pill')}<span>Inizia prima che finiscano le attive del blister del 1 novembre.</span></p><div class="actions-end"><button class="btn text">Annulla</button><button class="btn filled">Aggiungi</button></div></div></div>`;
+</script>
+</body>
+</html>
