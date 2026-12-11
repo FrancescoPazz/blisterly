@@ -758,14 +758,14 @@ function historyView() {
     return `<li class="li"><span class="av ${tone}">${icon(ic)}</span>
       <div><div class="li-h">${T.fmtFull(s)}</div><div class="li-s">${sub}</div>${warn}</div>
       <div class="li-acts"><button class="icon-btn" data-a="edit" data-start="${b.start}" aria-label="${T.editAria(T.fmt(s))}">${icon('edit')}</button>
-      <button class="icon-btn" data-a="del" data-start="${b.start}" aria-label="${T.delAria(T.fmt(s))}">${icon('del')}</button></div></li>`;
+      <button class="icon-btn quiet" data-a="del" data-start="${b.start}" aria-label="${T.delAria(T.fmt(s))}">${icon('del')}</button></div></li>`;
   };
   // Long histories get a small header per year (newest first); a history within one year stays a plain list.
   const groups = packsByYear(state.blisters);
   const body = groups.length > 1
-    ? groups.map(g => `<h2 class="list-sub">${T.histYear(g.year, g.packs.length)}</h2><ul class="list">${g.packs.map(row).join('')}</ul>`).join('')
-    : `<ul class="list">${state.blisters.slice().reverse().map(row).join('')}</ul>`;
-  return `<section class="card">${body}</section>
+    ? groups.map(g => `<h2 class="list-sub">${T.histYear(g.year, g.packs.length)}</h2><ul class="list ruled">${g.packs.map(row).join('')}</ul>`).join('')
+    : `<ul class="list ruled">${state.blisters.slice().reverse().map(row).join('')}</ul>`;
+  return `<section class="sec">${body}</section>
     <button class="fab" data-a="addOpen">${icon('add')}<span class="fab-label">${T.add}</span></button>`;
 }
 
