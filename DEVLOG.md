@@ -2,6 +2,43 @@
 
 Newest entries first.
 
+## 2026-12-11 — Redesign, phase 7: polish
+
+**What:**
+- **Icons.** The launcher icon, the splash screens and the status bar icon use the app's new mark: the small foil
+  pack of the first-launch screen, with one empty pocket and today's tablet in berry. They are drawn by the new
+  `scripts/draw-icons.py` (Pillow) into `assets/`, and `npm run icons` turned them into the Android files.
+- **Colours.** The notification colour (`iconColor`, in `capacitor.config.json` and `app.js`) is `#962A4B` and the
+  Android background is paper `#F5F1EA`.
+- **Older WebViews.** The History row flash gets a plain `primary-container` fill before `color-mix()`, with its
+  contrast in `npm test`, and the body gets `100vh` before `100dvh`.
+- **Script.** `scripts/shots.mjs` has two new modes. `--a11y` runs every scene in Italian and English, light and
+  dark, at 360 px and with text at 200 %, and checks control names, 48 px targets, icons hidden from TalkBack,
+  overflow and console errors. `--readme` takes the README screenshots.
+- **README.** New screenshots (reduced to 256 colours with Pillow) and logo. In both languages, the design paragraph
+  and the file table describe the new look, the font subset and the tools.
+- **Report.** `docs/design/REPORT.md` sums up the redesign.
+
+**Why:** phase 7 of the brief: a complete final check, icon and splash in the new palette, up-to-date screenshots
+and README, and the report.
+
+**Files:** `scripts/draw-icons.py` (new), `assets/*.png`, `android/app/src/main/res/` (generated icons and splash
+screens, `drawable/ic_stat_notify.xml`), `capacitor.config.json`, `src/app.js` (notification colour),
+`src/styles.css` (fallbacks), `scripts/test-contrast.mjs`, `scripts/shots.mjs`, `README.md`, `README.it.md`,
+`docs/logo.png`, `docs/screenshots/`, `docs/design/REPORT.md` (new), `docs/design/shots/07-polish/`, `DEVLOG.md`,
+`ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok (35 pairs, the 2 new ones for the flash fallback)
+- `npm run build`: ok
+- `npm run icons` (local `@capacitor/assets` 4.0.0): 74 Android assets generated. The manifest and the adaptive icon
+  XML were rewritten with the same content and were left out of the commit.
+- `node scripts/shots.mjs docs/design/shots/07-polish`: 4 variants × 15 scenes, no overflow, no console error
+- `node scripts/shots.mjs --a11y`: 6 settings × 15 scenes, 1386 controls. Every control has a name and a 48 px
+  target, no overflow, no error.
+- `node scripts/shots.mjs --readme`: 16 screenshots, no error
+- `./gradlew assembleDebug`: not run, because there is no Android SDK in this environment
+
 ## 2026-12-11 — Redesign, phase 6: performance
 
 **What:** `www/` goes from 549 KB to 259 KB (540 KB before the redesign), and first contentful paint goes from 356 ms

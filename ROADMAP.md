@@ -2,9 +2,10 @@
 
 Ideas for the next changes, most useful first. Each one should be a small, reviewable change.
 
-0. **Redesign (in progress on the `redesign` branch)** — new visual identity in eight phases, documented in
-   `docs/design/`. Done: phase 0 (audit), 1 (research), 2 (direction "Carta e lamina"), 3 (design system), 4a (navigation), 4b (Today), 4c (Calendar), 4d (History), 4e (Settings), 4f (sheets and dialogs), 4g (first launch), 5 (motion), 6 (performance).
-   Next: phase 7, polish.
+0. **Redesign (done on the local `redesign` branch, not merged into `main`)**: a new visual identity in eight
+   phases, documented in `docs/design/` (summary in `docs/design/REPORT.md`). Next: build the APK and try it on a
+   phone, including an old Android 7 WebView. Check the new launcher icon, splash and notification icon. Then merge
+   into `main`. The open points are listed in the report.
 1. **First Blisterly build** — check that the GitHub build signs with the new key and publishes `v2.0.N`, install it
    next to Diario Yaz and move a real backup.
 2. **Skipped-period notice for the latest pack** — decide whether a pack recorded with the placebo or break skipped
