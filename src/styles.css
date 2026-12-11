@@ -220,6 +220,8 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
 .hero-row .wait .i { width: 32px; height: 32px; }
 .blister { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; max-width: 420px; }
 .pack-count { margin: -8px 0 0; }
+.pack-more { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -8px 0 0; max-width: 420px; }
+.pack-more .btn { flex: none; }
 .pill {
   aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; position: relative;
   font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;

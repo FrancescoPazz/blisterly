@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { d2n, n2d, compute, buildMap, planNotifications, applyAnswer, parseBackup, normalizeState, KIND, nextRx, shiftRx, rxStarts, choosePill } from '../src/logic.js';
 import { strings, pickLang } from '../src/i18n.js';
 import { overlappingPack, overlapCount, newestOverlapping, packsByYear, isTimeOfDay } from '../src/checks.js';
+import { packWindow, FULL_PACK_MAX } from '../src/packview.js';
 import { loadStored, STORE_KEY, UNREADABLE_KEY } from '../src/store.js';
 import { PRODUCTS, GENERIC, MIGRATED, CUSTOM, LIMITS, findPill, pillOf, packRegimen, validCustom, currentPill } from '../src/pills.js';
 
@@ -521,5 +522,24 @@ assert.equal(it.regShort(24, 4, false), '24 + 4 placebo');
 assert.equal(en.regShort(21, 7, true), '21 + 7 break');
 assert.equal(it.regShort(28, 0, false), '28 senza pausa');
 assert.equal(en.window(12), 'If you are less than 12 hours late with an active pill, take it as soon as you remember: protection is not reduced. If you are later than that, follow the package leaflet.');
+
+// Today pack window: short packs whole, long ones four rows of seven around today, aligned to the full pack.
+assert.equal(FULL_PACK_MAX, 35);
+for (const [total, day] of [[28, 1], [28, 28], [28, 40], [35, 20], [0, 1]]) assert.deepEqual(packWindow(total, day), { from: 1, to: total });
+assert.deepEqual(packWindow(91, 1), { from: 1, to: 28 });          // first week: no past row yet
+assert.deepEqual(packWindow(91, 14), { from: 1, to: 28 });         // second row: the first row stays above
+assert.deepEqual(packWindow(91, 15), { from: 8, to: 35 });         // third row: one past row above it
+assert.deepEqual(packWindow(91, 50), { from: 43, to: 70 });
+assert.deepEqual(packWindow(91, 85), { from: 64, to: 91 });        // break week: the end of the pack, last row shown
+assert.deepEqual(packWindow(91, 120), { from: 64, to: 91 });       // pack over, waiting for the next one
+assert.deepEqual(packWindow(91, -3), { from: 1, to: 28 });
+assert.deepEqual(packWindow(40, 30), { from: 15, to: 40 });        // 6 rows, the last one partial: the window stops at the end
+assert.deepEqual(packWindow(40, 40), { from: 15, to: 40 });        // last day: the partial row closes the window
+for (let total = 36; total <= 120; total++) {
+  for (let day = 1; day <= total; day++) {
+    const { from, to } = packWindow(total, day);
+    assert.ok(from <= day && day <= to && (from - 1) % 7 === 0 && to - from < 28 && from >= 1 && to <= total, `${total} ${day}`);
+  }
+}
 
 console.log('All calculation tests passed.');

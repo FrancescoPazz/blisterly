@@ -2,6 +2,35 @@
 
 Newest entries first.
 
+## 2026-12-11 — Long packs show a few weeks on Today
+
+**What:** a pack longer than 35 days (five rows), such as a custom 84 + 7, no longer draws every day on Today. It
+shows four rows of seven days, aligned to the full pack (1-7, 8-14, ...), with the row of today second so one row of
+taken pills stays in view; near the start or the end of the pack the window stops at its edge (the break week shows
+the last four rows, and so does a finished pack waiting for the next one). Below it, "Days 22–49 of 91" and a text
+button "Show all 91" (Italian: "Giorni 22–49 di 91", "Mostra tutti i 91"); once expanded it reads "All 91 days" and
+"Show fewer", with `aria-expanded` on the button and focus kept on it. The spoken label of the pack still describes
+the whole pack. Packs of 35 days or fewer (Yaz 24 + 4, 21 + 7, 28) look exactly as before. The window is a new pure
+`packWindow` in `src/packview.js`.
+
+**Why:** roadmap item "Long custom packs on Today": 91 circles pushed the upcoming dates far down the screen.
+
+**Files:** `src/packview.js` (new), `src/app.js`, `src/i18n.js` (`packDays`, `packAllDays`, `packShowAll`,
+`packFewer` in both languages), `src/styles.css`, `scripts/test-logic.mjs`, `DEVLOG.md`, `ROADMAP.md`.
+`src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`: ok
+- `npm test`: ok, with new `packWindow` tests (short packs whole, start, middle, break week, finished pack, a 40-day
+  pack with a partial last row, and every day of every length from 36 to 120 days: the window holds today, is
+  row-aligned and has at most 28 days); contrast checks unchanged
+- `npm run build` / `npm run sync`: ok
+- Playwright on `www/index.html`, Pixel 7 emulation, custom 84 + 7 pack on day 30 (Italian light, English dark), day
+  83 (English light) and day 11 (Italian dark): 28 days shown (22–49, 64–91, 1–28), the button expands to 91 and
+  back with focus kept, no horizontal overflow, no page or console errors; a Yaz 24 + 4 pack still shows 28 pills
+  and no button.
+- `./gradlew assembleDebug`: not run, the Android SDK is not available in this environment (Java is).
+
 ## 2026-12-10 — Color contrast check in `npm test`
 
 **What:** new `scripts/test-contrast.mjs`, run by `npm test` after the calculation tests. It reads the Material 3

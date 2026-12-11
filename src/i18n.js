@@ -66,6 +66,11 @@ const TEXT = {
           : `Blister finito: ${a} attive prese${!o ? '' : skip ? `, ${skipped}` : ` e ${off}`}; in attesa del blister nuovo`;
     },
     packCount: (n, since) => n === 1 ? 'Primo blister nel diario' : `Blister n. ${n} nel diario, dal ${since}`,
+    // Long packs (for example 84 + 7) show only a few weeks on Today.
+    packDays: (from, to, n) => `Giorni ${from}–${to} di ${n}`,
+    packAllDays: n => `Tutti i ${n} giorni`,
+    packShowAll: n => `Mostra tutti i ${n}`,
+    packFewer: 'Mostra meno',
 
     upcoming: 'Prossime date',
     expectedPeriod: 'Ciclo previsto',
@@ -330,6 +335,10 @@ const TEXT = {
           : `Pack finished: ${a} active pills taken${!o ? '' : skip ? `, ${skipped}` : ` and ${off}`}; waiting for the new pack`;
     },
     packCount: (n, since) => n === 1 ? 'First pack in your diary' : `Pack ${n} in your diary, since ${since}`,
+    packDays: (from, to, n) => `Days ${from}–${to} of ${n}`,
+    packAllDays: n => `All ${n} days`,
+    packShowAll: n => `Show all ${n}`,
+    packFewer: 'Show fewer',
 
     upcoming: 'Upcoming dates',
     expectedPeriod: 'Expected period',

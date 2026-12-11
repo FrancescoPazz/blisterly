@@ -7,14 +7,15 @@ Ideas for the next changes, most useful first. Each one should be a small, revie
 2. **Skipped-period notice for the latest pack** — decide whether a pack recorded with the placebo or break skipped
    and no newer pack should also get the "period skipped" reminder (today it comes only once the next pack is
    recorded).
-3. **Long custom packs on Today** — an 84 + 7 pack draws 91 circles; consider a compact view above a few weeks.
-4. **Capacitor 9 upgrade** — Capacitor 9 and its plugins are out (core 9.0.0, app and preferences 9.0.2,
+3. **Capacitor 9 upgrade** — Capacitor 9 and its plugins are out (core 9.0.0, app and preferences 9.0.2,
    local-notifications 9.0.0); read the migration guide and update in a dedicated change, checking the Android
    Gradle and SDK requirements carefully since the APK build cannot be run here.
-5. **Wording review** — reread Settings, backup and pill texts in both languages for clarity and consistent terms
+4. **Wording review** — reread Settings, backup and pill texts in both languages for clarity and consistent terms
    ("blister"/"pack", "ciclo"/"period", "pausa"/"break").
-6. **Contrast check for mixed colours** — `scripts/test-contrast.mjs` covers plain theme tokens; extend it to the
+5. **Contrast check for mixed colours** — `scripts/test-contrast.mjs` covers plain theme tokens; extend it to the
    `color-mix()` colours (taken pill numbers, calendar bands, row flash) by computing the mix over its background.
+6. **Long packs on a real phone** — check that four rows around today feel right for 84 + 7 and 63 + 7 packs, and
+   whether the "Show all" choice should be remembered between app launches.
 7. **Refresh the pill list** — run `npm run pills` every few months; new products are listed as unchecked and need
    their leaflet read before they go into `scripts/pills-checked.json`.
 8. **Pack sheet pill field for one-pill diaries** — check on a real phone whether the always-visible pill field in the

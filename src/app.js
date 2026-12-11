@@ -8,6 +8,7 @@ import { PRODUCTS, GENERIC, CUSTOM, LIMITS, PACKS_PER_RX, findPill, validCustom,
 import { SOURCE_DATE } from './catalog.js';
 import { strings, pickLang } from './i18n.js';
 import { overlappingPack, overlapCount, newestOverlapping, packsByYear, isTimeOfDay } from './checks.js';
+import { packWindow, FULL_PACK_MAX } from './packview.js';
 import { STORE_KEY, UNREADABLE_KEY, loadStored } from './store.js';
 
 // Material Symbols (rounded style): esbuild bundles them as SVG text
@@ -58,7 +59,7 @@ const TABS = [['today', 'today'], ['calendar', 'calendarMonth'], ['history', 'hi
 
 let state = null;
 let T = strings(pickLang('auto', navigator.language));
-let ui = { tab: 'today', month: null, calDay: null, pickDate: false, dialog: null, opener: null, delStart: null, editStart: null, pending: null, pickFor: null, addExtra: [], addDraft: null };
+let ui = { tab: 'today', month: null, calDay: null, pickDate: false, fullPack: false, dialog: null, opener: null, delStart: null, editStart: null, pending: null, pickFor: null, addExtra: [], addDraft: null };
 let shownTab = null;
 let unreadable = null;   // kept raw text of saved data the app could not read, shown in the Backup sheet
 let calSlide = null;   // 'next' | 'prev': direction of the month change to animate on the next render
@@ -274,6 +275,7 @@ const actions = {
   yes() { answer('yes'); },
   no() { answer('no'); },
   pick() { ui.pickDate = true; render(); },
+  packAll() { ui.fullPack = !ui.fullPack; render(); refocus(btnSel('packAll')); },
   pickSave() {
     const v = $('pick-date').value;
     if (!v) return fieldErr('pick-date', T.err.pickDate);
@@ -618,15 +620,18 @@ function todayView(m) {
     big = `<span class="wait">${icon('eventRepeat')}</span>`; title = T.between;
     sub = phase.late > 0 ? T.packWas(T.fmt(m.nominalNext)) : T.packToday;
   }
-  const pills = Array.from({ length: a + o }, (_, i) => {
-    const n = i + 1, off = n > a;
+  // A long pack shows a few weeks around today, with a button to see every day.
+  const total = a + o, long = total > FULL_PACK_MAX, win = long && !ui.fullPack ? packWindow(total, day) : { from: 1, to: total };
+  const pills = Array.from({ length: win.to - win.from + 1 }, (_, i) => {
+    const n = win.from + i, off = n > a;
     const cls = ['pill', off ? (last.pause ? 'br' : 'pl') : '', n < day ? 'taken' : '', n === day ? 'now' : '', off && last.p === false ? 'skip' : '',
       last.per && n === a + o && last.p !== false && n !== day ? 'flow' : ''].join(' ');
     return `<span class="${cls}">${n}</span>`;
   }).join('');
   return `<section class="card hero">
     <div class="hero-row">${big}<div><h2 class="title-l">${title}</h2><p class="body-m muted">${sub}</p></div></div>
-    <div class="blister" role="img" aria-label="${T.packAria(Math.max(day, 1), last.p === false, a, o, last.pause)}">${pills}</div>
+    <div class="blister" role="img" aria-label="${T.packAria(Math.max(day, 1), last.p === false, a, o, last.pause)}">${pills}</div>${long ? `
+    <div class="pack-more"><span class="body-s muted">${ui.fullPack ? T.packAllDays(total) : T.packDays(win.from, win.to, total)}</span><button class="btn text" data-a="packAll" aria-expanded="${!!ui.fullPack}">${ui.fullPack ? T.packFewer : T.packShowAll(total)}</button></div>` : ''}
     <p class="body-s muted pack-count">${T.packCount(m.B.length, T.fmtFull(m.B[0].s))}</p>
   </section>`;
 }
