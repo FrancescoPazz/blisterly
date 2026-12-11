@@ -116,7 +116,8 @@ h1, h2, h3, p { margin: 0; }
 .top-title { flex: 1; min-width: 0; font-size: 20px; line-height: 28px; font-weight: 620; opacity: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-title::first-letter { text-transform: uppercase; }
 @supports (animation-timeline: scroll()) {
-  .top-bar { animation: bar-rule linear both; animation-timeline: scroll(root); animation-range: 0 24px; }
+  .top-bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--md-sys-color-outline-variant); opacity: 0;
+    animation: fade-in linear both; animation-timeline: scroll(root); animation-range: 0 24px; }
   .top-title { animation: title-in linear both; animation-timeline: scroll(root); animation-range: 36px 76px; }
 }
 /* the pill being taken: a small chip, 48px touch target */
@@ -128,9 +129,9 @@ h1, h2, h3, p { margin: 0; }
 .pill-chip::after { content: ""; position: absolute; inset: -8px 0; }
 .pill-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill-chip .i { flex: none; width: 18px; height: 18px; color: var(--md-sys-color-primary); }
-.pill-chip:active { background: var(--md-sys-color-surface-container-high); }
+.pill-chip { transition: transform 300ms var(--spring-fast); }
 .pill-chip:focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
-@keyframes bar-rule { to { box-shadow: 0 1px 0 var(--md-sys-color-outline-variant); } }
+@keyframes fade-in { to { opacity: 1; } }
 @keyframes title-in { to { opacity: 1; } }
 
 .nav-bar {
@@ -184,7 +185,9 @@ h1, h2, h3, p { margin: 0; }
 .note-text { padding: 0 var(--sp-1); font-size: 12px; line-height: 16px; letter-spacing: .02em; color: var(--md-sys-color-on-surface-variant); }
 
 /* ---------- buttons: 48px tall, capsules that square off a little when pressed ---------- */
-.btn, .icon-btn, .fab { position: relative; isolation: isolate; overflow: hidden; border: 0; transition: border-radius 350ms var(--spring-fast); }
+.btn, .icon-btn, .fab { position: relative; isolation: isolate; overflow: hidden; border: 0; transition: transform 300ms var(--spring-fast); }
+/* press: a small spring scale (transform only, so it stays on the compositor) */
+.btn:active, .icon-btn:active, .fab:active, .pill-chip:active { transform: scale(.95); }
 .btn::before, .icon-btn::before, .fab::before { content: ""; position: absolute; inset: 0; z-index: -1; background: currentColor; opacity: 0; transition: opacity 120ms; }
 .btn:active::before, .icon-btn:active::before, .fab:active::before { opacity: .1; }
 @media (hover: hover) and (pointer: fine) {
@@ -196,9 +199,7 @@ h1, h2, h3, p { margin: 0; }
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); text-align: center;
   font-size: 15px; line-height: 20px; font-weight: 650; letter-spacing: .01em;
 }
-.btn:active { border-radius: var(--shape-m); }
 .btn.m { --h: 56px; padding: 0 var(--sp-6); font-size: 16px; line-height: 24px; }
-.btn.m:active { border-radius: var(--shape-l); }
 .btn .i { width: 20px; height: 20px; margin-left: -4px; }
 .btn.filled { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
 .btn.tonal { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
@@ -207,18 +208,21 @@ h1, h2, h3, p { margin: 0; }
 .btn.wide { width: 100%; }
 .btn.text.danger { color: var(--md-sys-color-error); }
 .icon-btn { width: 48px; height: 48px; border-radius: 24px; display: grid; place-items: center; background: transparent; color: var(--md-sys-color-on-surface-variant); flex: none; }
-.icon-btn:active { border-radius: var(--shape-m); }
 .fab {
   position: fixed; z-index: 1; right: var(--gutter-r); bottom: calc(var(--nav-space) + var(--sp-4));
-  height: 56px; padding: 0 var(--sp-5) 0 var(--sp-4); border-radius: var(--shape-l); display: inline-flex; align-items: center; gap: var(--sp-3);
+  width: 56px; height: 56px; border-radius: var(--shape-l); display: grid; place-items: center; overflow: visible;
   background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); box-shadow: var(--elev-2);
   font-size: 16px; line-height: 24px; font-weight: 650;
 }
-.fab:active { border-radius: var(--shape-xxl); }
-.fab { transition: border-radius 350ms var(--spring-fast), padding 300ms var(--ease-emph), gap 300ms var(--ease-emph); }
-.fab-label { display: inline-block; max-width: 16em; overflow: hidden; white-space: nowrap; transition: max-width 300ms var(--ease-emph), opacity 150ms linear; }
-body.fab-small .fab { padding: 0 var(--sp-4); gap: 0; }
-body.fab-small .fab-label { max-width: 0; opacity: 0; }
+.fab::before { border-radius: inherit; }
+/* The extended FAB is the icon plus a label tucked under its left side; when the list scrolls, the label slides under
+   the icon and fades (transform and opacity only). It stays in the DOM, so TalkBack still reads "Add". */
+.fab-label {
+  position: absolute; z-index: -1; top: 0; right: 40px; height: 56px; padding: 0 var(--sp-5) 0 var(--sp-5); display: flex; align-items: center;
+  border-radius: var(--shape-l) 0 0 var(--shape-l); background: var(--md-sys-color-primary); box-shadow: var(--elev-2); white-space: nowrap;
+  transition: transform 300ms var(--ease-emph), opacity 200ms linear;
+}
+body.fab-small .fab-label { transform: translateX(24px); opacity: 0; pointer-events: none; }
 
 /* ---------- question of the day and notices ---------- */
 .ask { padding: var(--sp-6); gap: var(--sp-4); box-shadow: var(--elev-2), inset 4px 0 0 var(--md-sys-color-primary); }
@@ -315,11 +319,10 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .disclaimer .i { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--md-sys-color-tertiary); }
 /* Brief highlight of the row History scrolls to from the Today overlap hint; colour only, so it also runs with
    reduced motion. The side shadows widen it into the gutter without moving the row. */
-.li.flash { --flash: color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent); animation: row-flash 2400ms linear 300ms both; }
-@keyframes row-flash {
-  0%, 100% { background-color: transparent; box-shadow: -12px 0 0 transparent, 12px 0 0 transparent; }
-  12%, 65% { background-color: var(--flash); box-shadow: -12px 0 0 var(--flash), 12px 0 0 var(--flash); }
-}
+.li.flash { position: relative; isolation: isolate; }
+.li.flash::before { content: ""; position: absolute; z-index: -1; inset: 0 -12px; border-radius: var(--shape-m);
+  background: color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent); opacity: 0; animation: row-flash 2400ms linear 300ms both; }
+@keyframes row-flash { 12%, 65% { opacity: 1; } }
 .list-sub { padding: var(--sp-2) 0 var(--sp-1); font-size: 14px; line-height: 20px; font-weight: 700; font-stretch: var(--narrow); letter-spacing: .02em; color: var(--md-sys-color-primary); }
 .list + .list-sub { margin-top: var(--sp-4); }
 .li-h { font-size: 16px; line-height: 24px; font-weight: 500; }
@@ -342,9 +345,10 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .dow { text-align: center; font-size: 12px; line-height: 32px; font-weight: 650; font-stretch: var(--narrow); color: var(--md-sys-color-on-surface-variant); }
 .d { position: relative; min-height: 52px; display: grid; place-items: center; padding: 0 0 8px; border: 0; background: none; width: 100%; -webkit-tap-highlight-color: transparent; }
 .d:focus-visible { outline: none; }
-.d::after { content: ""; position: absolute; top: calc(50% - 4px); left: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: var(--shape-m); pointer-events: none; transition: box-shadow .15s; }
-.d.sel::after { box-shadow: 0 0 0 2px var(--md-sys-color-primary); }
-.d:focus-visible::after { box-shadow: 0 0 0 3px var(--md-sys-color-secondary); }
+.d::after { content: ""; position: absolute; top: calc(50% - 4px); left: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: var(--shape-m); pointer-events: none;
+  box-shadow: 0 0 0 2px var(--md-sys-color-primary); opacity: 0; transition: opacity var(--dur-s); }
+.d.sel::after { opacity: 1; }
+.d:focus-visible::after { box-shadow: 0 0 0 3px var(--md-sys-color-secondary); opacity: 1; }
 .cal-detail { display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: var(--sp-2) var(--sp-3); border-radius: var(--shape-m);
   background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); }
 .cal-detail strong { font-weight: 650; }
@@ -414,7 +418,7 @@ input.time { width: 8.5em; }                /* field-sizing does not apply to th
 .seg label + label { border-left: 1px solid var(--md-sys-color-outline); }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .seg-row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.seg-in { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: var(--sp-2) var(--sp-1); text-align: center; font-size: 14px; line-height: 18px; font-weight: 650; cursor: pointer; user-select: none; -webkit-user-select: none; transition: background-color 150ms; }
+.seg-in { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: var(--sp-2) var(--sp-1); text-align: center; font-size: 14px; line-height: 18px; font-weight: 650; cursor: pointer; user-select: none; -webkit-user-select: none; }
 .seg-in .i { width: 18px; height: 18px; display: none; }
 .seg input:checked + .seg-in { background: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); }
 .seg input:checked + .seg-in .i { display: block; }
@@ -468,23 +472,37 @@ dialog::backdrop { background: rgb(20 16 14 / .4); }
 .screen.has-fab ~ .snackbar { bottom: calc(var(--nav-space) + 84px); }
 .loading { padding: 48px var(--sp-1); }
 
-/* ---------- motion ---------- */
+/* ---------- motion: transform and opacity only, nothing with reduced motion ---------- */
+.nav-bar { view-transition-name: nav; }
+.top-bar { view-transition-name: bar; }
 @media (prefers-reduced-motion: no-preference) {
   .screen.enter > :not(dialog) { animation: fade-through 300ms var(--ease-emph-dec); }
+  /* Chrome 111+: the section change is one cross-fade of the page; the bars keep still */
+  ::view-transition-old(root) { animation: fade-out 120ms linear both; }
+  ::view-transition-new(root) { animation: fade-through 300ms var(--ease-emph-dec) 60ms both; }
   .snackbar:not([hidden]) { animation: rise 300ms var(--ease-emph-dec); }
   .sheet[open] { animation: sheet-in 450ms var(--ease-emph-dec); }
-  .dlg[open] { animation: dlg-in 300ms var(--ease-emph-dec); }
+  .dlg[open] { animation: dlg-in 350ms var(--spring-fast); }
   dialog[open]::backdrop { animation: fade 300ms linear; }
   .cal.slide-next { animation: slide-next 250ms var(--ease-emph-dec); }
   .cal.slide-prev { animation: slide-prev 250ms var(--ease-emph-dec); }
+  /* the pill of the day: at the first Today of a launch and after an answer, today's tablet pops into place and
+     yesterday's pocket settles, as if its tablet had just been pushed out */
+  .foil.fresh .pill.now { animation: tablet-pop 550ms var(--spring-fast) 120ms both; }
+  .foil.fresh .pill.last { animation: pocket-in 400ms var(--ease-emph-dec) both; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .btn, .icon-btn, .fab, .fab-label, .nav-ind::after { transition: none; }
+  .btn, .icon-btn, .fab, .pill-chip, .fab-label, .nav-ind::after, .d::after { transition: none; }
+  .btn:active, .icon-btn:active, .fab:active, .pill-chip:active { transform: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
 }
 @keyframes fade-through { from { opacity: 0; transform: translateY(12px); } }
+@keyframes fade-out { to { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 @keyframes sheet-in { from { transform: translateY(100%); } }
-@keyframes dlg-in { from { opacity: 0; transform: scale(.9); } }
+@keyframes dlg-in { from { opacity: 0; transform: scale(.92); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes slide-next { from { opacity: 0; transform: translateX(32px); } }
 @keyframes slide-prev { from { opacity: 0; transform: translateX(-32px); } }
+@keyframes tablet-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes pocket-in { from { opacity: .3; transform: scale(.8); } }

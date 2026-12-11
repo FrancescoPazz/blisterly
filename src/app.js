@@ -60,7 +60,7 @@ const TABS = [['today', 'today'], ['calendar', 'calendarMonth'], ['history', 'hi
 
 let state = null;
 let T = strings(pickLang('auto', navigator.language));
-let ui = { tab: 'today', month: null, calDay: null, pickDate: false, fullPack: false, dialog: null, opener: null, delStart: null, editStart: null, pending: null, pickFor: null, addExtra: [], addDraft: null };
+let ui = { fresh: true, tab: 'today', month: null, calDay: null, pickDate: false, fullPack: false, dialog: null, opener: null, delStart: null, editStart: null, pending: null, pickFor: null, addExtra: [], addDraft: null };
 let shownTab = null;
 let unreadable = null;   // kept raw text of saved data the app could not read, shown in the Backup sheet
 let calSlide = null;   // 'next' | 'prev': direction of the month change to animate on the next render
@@ -222,7 +222,7 @@ function onNotificationAction(ev) {
   const b = state.blisters.find(p => p.start === x.blisterStart), next = applyAnswer(state, id, x.blisterStart, x.date);
   if (!next) { toast(T.alreadyAnswered); render(); return; }
   next.settings = state.settings;
-  state = next; persist(); toast(answeredMsg(id, b));
+  state = next; ui.fresh = true; persist(); toast(answeredMsg(id, b));
 }
 // "Placebo" also answers for tablet-free days: the confirmation names the break for those packs.
 const answeredMsg = (kind, b) => T.answered[kind === 'placebo' && b && b.pause ? 'break' : kind];
@@ -232,9 +232,17 @@ const lastB = () => state.blisters[state.blisters.length - 1];
 function answer(kind, date) {
   const b = lastB(), next = applyAnswer(state, kind, b.start, date || localToday());
   if (!next) return showErr(T.err.answer);
-  next.settings = state.settings; state = next; ui.pickDate = false; persist(); toast(answeredMsg(kind, b));
+  next.settings = state.settings; state = next; ui.pickDate = false; ui.fresh = true; persist(); toast(answeredMsg(kind, b));
 }
-function setTab(tab) { ui.tab = tab; render(); window.scrollTo(0, 0); }
+// The sections cross-fade as one picture where the WebView has View Transitions (Chrome 111+); older ones use the
+// fade on the page's children (.screen.enter). `animate` false renders at once, for callers that need the new DOM now.
+let viewT = false;
+function setTab(tab, animate = true) {
+  const go = () => { ui.tab = tab; render(); window.scrollTo(0, 0); };
+  if (!animate || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
+  viewT = true;
+  document.startViewTransition(go).finished.finally(() => { viewT = false; });
+}
 // The screen is rebuilt on every change, so the button that opened a sheet is a new element once the sheet closes.
 // It is found again by its action (and pack date), so keyboard and TalkBack focus goes back where it was.
 const btnSel = (a, start) => `[data-a="${a}"]` + (start ? `[data-start="${start}"]` : '');
@@ -252,7 +260,7 @@ const actions = {
   // From the Today hint: open History on the newest flagged pack, centred above the FAB and bar, with focus on its
   // Edit button so keyboard and TalkBack users land on the row to fix.
   overlapGo() {
-    setTab('history');
+    setTab('history', false);
     const start = newestOverlapping(state.blisters), btn = start && document.querySelector(btnSel('edit', start));
     if (!btn) return;
     const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -268,7 +276,7 @@ const actions = {
     const v = $('setup-date').value;
     if (!v) return fieldErr('setup-date', T.err.setupDate);
     if (d2n(v) > d2n(localToday())) return fieldErr('setup-date', T.err.future);
-    state.blisters = [newPack(state, v)]; state.lastNo = null; ui.tab = 'today'; persist();
+    state.blisters = [newPack(state, v)]; state.lastNo = null; ui.tab = 'today'; ui.fresh = true; persist();
     if (NATIVE && notif.display !== 'granted') await askPermission();
   },
   placebo() { answer('placebo'); },
@@ -518,8 +526,10 @@ function render() {
   const chip = $('pill-chip'); chip.hidden = !m;
   if (m) { chip.innerHTML = icon('pill') + `<span>${esc(pillShort(m.pill.id, m.pill))}</span>`; chip.setAttribute('aria-label', T.chipAria(pillName(m.pill.id, m.pill))); }
   app.className = 'screen' + (m ? '' : ' bare') + (tab === 'history' ? ' has-fab' : '');
-  if (tab !== shownTab) { void app.offsetWidth; app.classList.add('enter'); shownTab = tab; }
+  // The page's children are new elements on every render, so adding the class is enough to run their fade.
+  if (tab !== shownTab) { if (!viewT) app.classList.add('enter'); shownTab = tab; }
   app.innerHTML = body + dialogView(m);
+  ui.fresh = false;   // the tablet animation runs once: at the first Today of a launch and after an answer
   for (const [id, v] of keep) if (v && $(id)) $(id).value = v;
   const d = $('dlg'); if (d) d.showModal();
 }
@@ -630,7 +640,7 @@ function todayView(m) {
   const total = a + o, long = total > FULL_PACK_MAX, win = long && !ui.fullPack ? packWindow(total, day) : { from: 1, to: total };
   const pills = Array.from({ length: win.to - win.from + 1 }, (_, i) => {
     const n = win.from + i, off = n > a;
-    const cls = ['pill', off ? (last.pause ? 'br' : 'pl') : '', n < day ? 'taken' : '', n === day ? 'now' : '', off && last.p === false ? 'skip' : '',
+    const cls = ['pill', off ? (last.pause ? 'br' : 'pl') : '', n < day ? 'taken' : '', n === day - 1 ? 'last' : '', n === day ? 'now' : '', off && last.p === false ? 'skip' : '',
       last.per && n === a + o && last.p !== false && n !== day ? 'flow' : ''].join(' ');
     return `<span class="${cls}">${n}</span>`;
   }).join('');
@@ -640,7 +650,7 @@ function todayView(m) {
   const print = Array.from({ length: 7 }, (_, k) => `<span>${T.weekdays[(first + k) % 7]}</span>`).join('');
   return `<section class="hero">
     <div class="hero-row">${big}<div><h2 class="title-l">${title}</h2><p class="body-m muted">${sub}</p></div></div>
-    <div class="foil">
+    <div class="foil${ui.fresh ? ' fresh' : ''}">
       <div class="foil-print" aria-hidden="true">${print}</div>
       <div class="blister" role="img" aria-label="${T.packAria(Math.max(day, 1), last.p === false, a, o, last.pause)}">${pills}</div>${long ? `
       <div class="pack-more"><span class="body-s">${ui.fullPack ? T.packAllDays(total) : T.packDays(win.from, win.to, total)}</span><button class="btn text" data-a="packAll" aria-expanded="${!!ui.fullPack}">${ui.fullPack ? T.packFewer : T.packShowAll(total)}</button></div>` : ''}

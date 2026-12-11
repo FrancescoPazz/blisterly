@@ -2,6 +2,36 @@
 
 Newest entries first.
 
+## 2026-12-11 — Redesign, phase 5: motion
+
+**What:** motion rebuilt on `transform` and `opacity` only (details in `docs/design/05-motion.md`). Section changes
+cross-fade with View Transitions where the WebView has them (Chrome 111+), with the top bar and nav bar kept still;
+older WebViews keep the fade of the page's children. Today's tablet pops into place with a spring at the first Today of
+a launch, after answering the question of the day (in the app or from a notification) and when the diary starts;
+yesterday's pocket settles at the same time. Presses scale to 0.95 with the spring instead of morphing the corner
+radius. The extended FAB is the icon with a label tucked under it that slides and fades on scroll, instead of animating
+its width. Dialogs scale in with the spring; the calendar selection ring, the top bar hairline and the History row
+flash now fade instead of animating shadows or background colours. With reduced motion all of it is off. The
+overlap shortcut from Today renders History at once (no transition), because it scrolls to a row right away. The
+render no longer forces a layout (`void app.offsetWidth`) to restart the page fade: the children are new elements on
+every render.
+
+**Why:** the brief asks for motion that is calm, cheap on old phones and off with reduced motion; the old FAB and
+press morphs relaid or repainted on every frame.
+
+**Files:** `src/app.js` (`setTab`, `render`, `todayView`, answers and setup set `ui.fresh`), `src/styles.css`,
+`docs/design/05-motion.md` (new), `docs/design/shots/05-motion/`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is
+untouched.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- Playwright with motion on and off: animations as described, FAB label hidden and shown, still named "Aggiungi",
+  label tap opens the sheet; nothing animates with reduced motion; no errors
+- `node scripts/shots.mjs docs/design/shots/05-motion today,history,calendar,snackbar,dialog-delete`: no overflow, no
+  console error
+- `node scripts/shots.mjs --measure`: frame times as in phase 0 (0 dropped frames while scrolling 30 packs)
+
 ## 2026-12-11 — Redesign, phase 4g: first launch and empty states
 
 **What:** the first-launch screen opens with a small foil pack, slightly turned, as the app's mark (two rows of
