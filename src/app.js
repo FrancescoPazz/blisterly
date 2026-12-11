@@ -22,7 +22,6 @@ import settings from '@material-symbols/svg-400/rounded/settings.svg';
 import settingsFill from '@material-symbols/svg-400/rounded/settings-fill.svg';
 import chevronLeft from '@material-symbols/svg-400/rounded/chevron_left.svg';
 import chevronRight from '@material-symbols/svg-400/rounded/chevron_right.svg';
-import waterDrop from '@material-symbols/svg-400/rounded/water_drop.svg';
 import pill from '@material-symbols/svg-400/rounded/pill.svg';
 import prescriptions from '@material-symbols/svg-400/rounded/prescriptions.svg';
 import eventRepeat from '@material-symbols/svg-400/rounded/event_repeat.svg';
@@ -46,7 +45,7 @@ import info from '@material-symbols/svg-400/rounded/info.svg';
 import stacks from '@material-symbols/svg-400/rounded/stacks.svg';
 
 const ICONS = { today, todayFill, calendarMonth, calendarMonthFill, history, historyFill, settings, settingsFill, chevronLeft, chevronRight,
-  waterDrop, pill, prescriptions, eventRepeat, eventBusy, snooze, schedule, notifications, notificationsOff, alarm, backup, translate,
+  pill, prescriptions, eventRepeat, eventBusy, snooze, schedule, notifications, notificationsOff, alarm, backup, translate,
   checkCircle, skipNext, del, edit, add, check, contentCopy, contentPaste, info, stacks };
 const icon = name => ICONS[name].replace('<svg', '<svg class="i" aria-hidden="true" focusable="false"');
 

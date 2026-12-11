@@ -1,7 +1,7 @@
 /* Blisterly, "Carta e lamina" (docs/design/02-directions.md, 03-system.md).
    Warm paper and ink neutrals, one berry accent from the old #A92D58, an ochre for skips; the blister pack on Today is
    the only raised, shaded object. Colour roles keep the Material 3 names: scripts/test-contrast.mjs reads them. */
-@font-face { font-family: "Roboto Flex"; src: url(fonts/roboto-flex.woff2) format("woff2"); font-weight: 100 1000; font-stretch: 25% 151%; font-display: swap; }
+@font-face { font-family: "Roboto Flex"; src: url(fonts/roboto-flex.woff2) format("woff2"); font-weight: 400 750; font-stretch: 75% 100%; font-display: swap; }
 
 /* ---------- tokens ---------- */
 :root {
@@ -179,7 +179,6 @@ h1, h2, h3, p { margin: 0; }
 
 /* A card is raised paper: used where a group must read as one object (the question, notices, the calendar) */
 .card { background: var(--md-sys-color-surface-container-lowest); border-radius: var(--shape-xl); padding: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; box-shadow: var(--elev-1); }
-.card.high { background: var(--md-sys-color-surface-container-high); box-shadow: none; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: 48px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .note-text { padding: 0 var(--sp-1); font-size: 12px; line-height: 16px; letter-spacing: .02em; color: var(--md-sys-color-on-surface-variant); }
@@ -329,7 +328,6 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .li-s { font-size: 14px; line-height: 20px; color: var(--md-sys-color-on-surface-variant); }
 .li-warn { display: flex; gap: var(--sp-1); align-items: flex-start; margin-top: 2px; }
 .li-warn .i { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--md-sys-color-tertiary); }
-.li-t { font-size: 13px; line-height: 16px; font-weight: 650; font-stretch: var(--narrow); color: var(--md-sys-color-on-surface-variant); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* avatars: rounded squares, quiet by default; colour only for what needs attention */
 .av { width: 40px; height: 40px; border-radius: var(--shape-m); display: grid; place-items: center; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 .av .i { width: 20px; height: 20px; }
@@ -374,7 +372,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .legend { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); padding-top: var(--sp-1); font-size: 12px; line-height: 16px; color: var(--md-sys-color-on-surface-variant); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 18px; height: 5px; border-radius: 3px; flex: none; }
-.legend .dot { width: 12px; height: 12px; border-radius: 4px; }
+.legend .dot { width: 12px; height: 12px; border-radius: var(--shape-xs); }
 .legend .mk { width: 6px; height: 6px; border-radius: 2px; }
 .legend .a { background: var(--md-sys-color-secondary); }
 .legend .p { box-shadow: inset 0 0 0 1.5px var(--md-sys-color-outline); }
@@ -470,7 +468,6 @@ dialog::backdrop { background: rgb(20 16 14 / .4); }
 .snack-btn:focus-visible { outline: 2px solid var(--md-sys-color-inverse-primary); outline-offset: 2px; }
 .no-nav .snackbar { bottom: calc(var(--safe-bottom) + var(--sp-4)); }
 .screen.has-fab ~ .snackbar { bottom: calc(var(--nav-space) + 84px); }
-.loading { padding: 48px var(--sp-1); }
 
 /* ---------- motion: transform and opacity only, nothing with reduced motion ---------- */
 .nav-bar { view-transition-name: nav; }
@@ -484,12 +481,12 @@ dialog::backdrop { background: rgb(20 16 14 / .4); }
   .sheet[open] { animation: sheet-in 450ms var(--ease-emph-dec); }
   .dlg[open] { animation: dlg-in 350ms var(--spring-fast); }
   dialog[open]::backdrop { animation: fade 300ms linear; }
-  .cal.slide-next { animation: slide-next 250ms var(--ease-emph-dec); }
-  .cal.slide-prev { animation: slide-prev 250ms var(--ease-emph-dec); }
+  .cal.slide-next { animation: slide-next var(--dur-m) var(--ease-emph-dec); }
+  .cal.slide-prev { animation: slide-prev var(--dur-m) var(--ease-emph-dec); }
   /* the pill of the day: at the first Today of a launch and after an answer, today's tablet pops into place and
      yesterday's pocket settles, as if its tablet had just been pushed out */
   .foil.fresh .pill.now { animation: tablet-pop 550ms var(--spring-fast) 120ms both; }
-  .foil.fresh .pill.last { animation: pocket-in 400ms var(--ease-emph-dec) both; }
+  .foil.fresh .pill.last { animation: pocket-in var(--dur-l) var(--ease-emph-dec) both; }
 }
 @media (prefers-reduced-motion: reduce) {
   .btn, .icon-btn, .fab, .pill-chip, .fab-label, .nav-ind::after, .d::after { transition: none; }
