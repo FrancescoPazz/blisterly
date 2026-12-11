@@ -486,6 +486,11 @@ document.addEventListener('touchend', e => {
 document.addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
 // Material 3: the extended FAB shrinks to its icon while the list is scrolled down and extends again near the top.
 // The label stays in the DOM, so TalkBack still reads "Add"; the class lives on <body> to survive re-renders.
+// Large text makes the nav bar taller: the FAB, the snackbar and the page padding follow its real height (--nav-space).
+// The observer runs only when the bar changes size, never during a render.
+if (window.ResizeObserver) {
+  new ResizeObserver(() => { const n = $('nav'); if (!n.hidden) document.documentElement.style.setProperty('--nav-space', n.offsetHeight + 'px'); }).observe($('nav'));
+}
 const syncFab = () => document.body.classList.toggle('fab-small', window.scrollY > 24);
 window.addEventListener('scroll', syncFab, { passive: true });
 // Closed with Esc (or the back gesture): the pack picker goes back to its sheet, anything else just closes.
