@@ -2,6 +2,33 @@
 
 Newest entries first.
 
+## 2026-12-11 — Redesign, phase 6: performance
+
+**What:** `www/` goes from 549 KB to 259 KB (540 KB before the redesign), and first contentful paint goes from 356 ms
+to about 290 ms at CPU 4× (details and table in `docs/design/06-performance.md`).
+- The font is a subset of Roboto Flex: Latin only, with the axes the app uses in the ranges it uses (wght 400–750,
+  wdth 75–100 %, GRAD −50–0, opsz whole range) and the other axes pinned. It goes from 319 KB to 96 KB. It is made
+  by `scripts/subset-font.py` with Python fonttools and brotli: a tool run by hand, not a dependency of the project.
+  The result `src/fonts/roboto-flex.woff2` is committed, so the build does not need Python.
+- `npm run build` minifies `app.js` and `styles.css` with esbuild, which is already installed. The CSS has no target,
+  so `linear()`, `color-mix()`, View Transitions and the scroll-driven rules come out unchanged.
+- The unused `water_drop` icon and three unused CSS rules (`.card.high`, `.li-t`, `.loading`) are gone. Hard-coded
+  durations and radii now use their tokens.
+
+**Why:** phase 6 of the brief asks for a font subset, only the icons that are used, no unused CSS and no forced
+layouts while rendering. The font was 59 % of `www/`.
+
+**Files:** `scripts/subset-font.py` (new), `src/fonts/roboto-flex.woff2` (new), `scripts/build.mjs`, `src/styles.css`
+(`@font-face` ranges, rules removed, tokens), `src/app.js` (icon import), `docs/design/06-performance.md` (new),
+`docs/design/shots/06-performance/`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok; the modern CSS features are still in the minified `www/styles.css`
+- `node scripts/shots.mjs docs/design/shots/06-performance`: 4 variants × 15 scenes, no overflow, no console error;
+  pixel comparison with phase 5: same page sizes, text the same
+- `node scripts/shots.mjs --measure`, 3 runs, plus 2 runs of the phase 5 build for comparison: no metric worse
+
 ## 2026-12-11 — Redesign, phase 5: motion
 
 **What:** motion rebuilt on `transform` and `opacity` only (details in `docs/design/05-motion.md`). Section changes
