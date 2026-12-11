@@ -2,6 +2,36 @@
 
 Newest entries first.
 
+## 2026-12-11 — Redesign, phase 3: design system
+
+**What:** new token layer and shared components in `src/styles.css` for the "Carta e lamina" direction: warm paper and
+ink neutrals, one berry accent (`#962a4b` light, `#f0a0b4` dark) and an ochre for skips under the same Material 3
+role names; blister tokens (`--foil-*`, `--tablet-*`, `--pocket`); type scale using Roboto Flex width and grade
+(−50 in the dark theme); shape, space (4/8), elevation and motion tokens, with a spring in `linear()` and a
+`cubic-bezier` fallback for WebViews before Chrome 113. Buttons and icon buttons are 48 px, avatars and day cells are
+rounded squares, list rows are separated by hairlines, the segmented control grows with its text and the nav bar with
+its labels. `scripts/test-contrast.mjs` also checks the blister tokens, 27 pairs instead of 16, and every
+`color-mix()` colour computed over the background it is drawn on (roadmap item 5). `docs/design/system.html` shows
+every component with the real stylesheet; `docs/design/03-system.md` documents tokens and components;
+`docs/design/plan.md` is the plan for the remaining phases.
+
+**Why:** the audit found one colour everywhere, identical cards and default M3 shapes; the system makes the chosen
+direction concrete before the screens change. The contrast test extension caught a pink ring that would have been
+1.3:1 in the dark theme.
+
+**Files:** `src/styles.css`, `scripts/test-contrast.mjs`, `docs/design/03-system.md` (new), `docs/design/plan.md` (new),
+`docs/design/system.html` (new), `docs/design/shots/03-design-system/` (new), `DEVLOG.md`, `ROADMAP.md`. `src/logic.js`
+is untouched.
+
+**Checks:**
+- `npm test`: ok, "All contrast checks passed (22 rules, 27 pairs and 3 mixed colours, light and dark)"; adding an
+  unlisted `color-mix()` makes it fail with "not in MIXES", as expected
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/03-design-system`: no overflow or console error in the Italian light,
+  English dark and 360 px variants; with text at 200 % the Today overflow and the covered nav bar are fixed, only the
+  History FAB stays covered (fixed in phase 4d)
+- `node scripts/shots.mjs --pages docs/design`: `system.html` in both themes, no page errors
+
 ## 2026-12-11 — Redesign, phase 2: three directions and the choice
 
 **What:** three distinct visual directions with static mockups of Today and Calendar in light and dark, in
