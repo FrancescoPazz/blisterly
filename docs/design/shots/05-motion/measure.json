@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-11T22:36:23.004Z",
+  "sizes": {
+    "app.js": {
+      "bytes": 193949,
+      "gzip": 46589
+    },
+    "fonts/roboto-flex.woff2": {
+      "bytes": 326404,
+      "gzip": 326522
+    },
+    "index.html": {
+      "bytes": 824,
+      "gzip": 417
+    },
+    "styles.css": {
+      "bytes": 41187,
+      "gzip": 9276
+    }
+  },
+  "fcp": [
+    372,
+    372,
+    352,
+    356,
+    404,
+    352,
+    340
+  ],
+  "nodes": {
+    "today": 137,
+    "calendar": 200,
+    "history": 149,
+    "settings": 134,
+    "history-30": 490
+  },
+  "cls": {
+    "today": 0,
+    "calendar": 0,
+    "history": 0,
+    "settings": 0
+  },
+  "renderMs": {
+    "calendar": 17,
+    "history": 11,
+    "settings": 10
+  },
+  "frames": {
+    "enter-calendar": {
+      "frames": 24,
+      "avg": 16.666666666666668,
+      "worst": 16.700000000000045,
+      "dropped": 0
+    },
+    "enter-history": {
+      "frames": 24,
+      "avg": 16.666666666666668,
+      "worst": 16.799999999999727,
+      "dropped": 0
+    },
+    "enter-settings": {
+      "frames": 24,
+      "avg": 16.666666666666668,
+      "worst": 16.800000000000182,
+      "dropped": 0
+    },
+    "month-slide": {
+      "frames": 23,
+      "avg": 17.391304347826086,
+      "worst": 33.400000000000546,
+      "dropped": 1
+    },
+    "sheet-open": {
+      "frames": 35,
+      "avg": 17.618114285714285,
+      "worst": 50,
+      "dropped": 1
+    },
+    "scroll-history-30": {
+      "frames": 91,
+      "avg": 16.665934065934064,
+      "worst": 16.800000000000182,
+      "dropped": 0
+    }
+  },
+  "fcpMedian": 356,
+  "errors": []
+}
