@@ -3,7 +3,7 @@
 Ideas for the next changes, most useful first. Each one should be a small, reviewable change.
 
 0. **Redesign (in progress on the `redesign` branch)** — new visual identity in eight phases, documented in
-   `docs/design/`. Done: phase 0 (audit), 1 (research), 2 (direction "Carta e lamina"), 3 (design system). Next: design system, screens, motion, performance,
+   `docs/design/`. Done: phase 0 (audit), 1 (research), 2 (direction "Carta e lamina"), 3 (design system), 4a (navigation). Next: design system, screens, motion, performance,
    polish.
 1. **First Blisterly build** — check that the GitHub build signs with the new key and publishes `v2.0.N`, install it
    next to Diario Yaz and move a real backup.

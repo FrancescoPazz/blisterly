@@ -2,6 +2,25 @@
 
 Newest entries first.
 
+## 2026-12-11 — Redesign, phase 4a: top bar and navigation
+
+**What:** the nav bar sits on the paper with a hairline above it; the current section is a raised paper indicator
+with the accent icon and a bold label. The bar grows with large text, and the FAB, the snackbar and the page padding
+now follow its real height through `--nav-space`, kept up to date by a `ResizeObserver` on the bar (it runs only when
+the bar changes size). Long labels hyphenate ("Calenda-rio", "Impostazi-oni") instead of overflowing. The top bar gets a
+hairline instead of a tinted fill when the page scrolls, and the pill chip is raised paper.
+
+**Why:** with text at 200 % the bar covered the History FAB, which could not be tapped (audit, accessibility).
+
+**Files:** `src/styles.css`, `src/app.js`, `docs/design/shots/04a-nav/`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is
+untouched.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/04a-nav today,history,settings,sheet-add,snackbar`: no overflow, no console
+  error, every tap reachable in all four variants, including the FAB with text at 200 %
+
 ## 2026-12-11 — Redesign, phase 3: design system
 
 **What:** new token layer and shared components in `src/styles.css` for the "Carta e lamina" direction: warm paper and
