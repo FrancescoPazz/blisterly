@@ -2,6 +2,29 @@
 
 Newest entries first.
 
+## 2026-12-11 — Redesign, phase 4b: Today
+
+**What:** the pack is now a warm foil card, the one raised and shaded object of the app: the weekdays are printed
+above the pockets like on a real pack (computed from the pack's first day, so a pack started on Sunday reads
+D L M M G V S), tablets have a little depth, a taken pill leaves an empty pocket, today's tablet is the only one in
+the accent colour. The count and its title sit on the paper above the card and wrap with large text. The upcoming
+dates are an agenda without the repeated avatars: when on the left ("Tra 6 giorni", then the date), what on the right,
+the expected period in the accent colour; with large text the two columns stack. The pack count and the long-pack
+"Show all" button live inside the foil card. The spoken label of the pack is unchanged; the printed weekdays are
+hidden from TalkBack.
+
+**Why:** the audit found three competing focal points, a noisy past (dashed circles) and the same avatar on every
+row; the direction makes the blister the signature element.
+
+**Files:** `src/app.js` (`todayView`, `nextView`), `src/styles.css`, `scripts/test-contrast.mjs` (five pairs on the
+foil and on placebo tablets), `docs/design/shots/04b-today/`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm test`: ok (32 pairs); the printed weekdays first measured 4.28:1 and were darkened to pass 4.5:1
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/04b-today today,question-break,question-pack,long-pack`: no overflow, no
+  console error in the four variants; the 84 + 7 pack shows days 22–49 with "Mostra tutti i 91" inside the card
+
 ## 2026-12-11 — Redesign, phase 4a: top bar and navigation
 
 **What:** the nav bar sits on the paper with a hairline above it; the current section is a raised paper indicator

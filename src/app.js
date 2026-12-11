@@ -633,27 +633,36 @@ function todayView(m) {
       last.per && n === a + o && last.p !== false && n !== day ? 'flow' : ''].join(' ');
     return `<span class="${cls}">${n}</span>`;
   }).join('');
-  return `<section class="card hero">
+  // The weekdays printed above the pockets, like on a real pack: the window starts on a row, so column k is the
+  // weekday of the pack's first day plus k.
+  const first = (new Date(last.s * DAY).getUTCDay() + 6) % 7;
+  const print = Array.from({ length: 7 }, (_, k) => `<span>${T.weekdays[(first + k) % 7]}</span>`).join('');
+  return `<section class="hero">
     <div class="hero-row">${big}<div><h2 class="title-l">${title}</h2><p class="body-m muted">${sub}</p></div></div>
-    <div class="blister" role="img" aria-label="${T.packAria(Math.max(day, 1), last.p === false, a, o, last.pause)}">${pills}</div>${long ? `
-    <div class="pack-more"><span class="body-s muted">${ui.fullPack ? T.packAllDays(total) : T.packDays(win.from, win.to, total)}</span><button class="btn text" data-a="packAll" aria-expanded="${!!ui.fullPack}">${ui.fullPack ? T.packFewer : T.packShowAll(total)}</button></div>` : ''}
-    <p class="body-s muted pack-count">${T.packCount(m.B.length, T.fmtFull(m.B[0].s))}</p>
+    <div class="foil">
+      <div class="foil-print" aria-hidden="true">${print}</div>
+      <div class="blister" role="img" aria-label="${T.packAria(Math.max(day, 1), last.p === false, a, o, last.pause)}">${pills}</div>${long ? `
+      <div class="pack-more"><span class="body-s">${ui.fullPack ? T.packAllDays(total) : T.packDays(win.from, win.to, total)}</span><button class="btn text" data-a="packAll" aria-expanded="${!!ui.fullPack}">${ui.fullPack ? T.packFewer : T.packShowAll(total)}</button></div>` : ''}
+      <p class="body-s pack-count">${T.packCount(m.B.length, T.fmtFull(m.B[0].s))}</p>
+    </div>
   </section>`;
 }
 
+// The next dates as an agenda: when on the left (relative, then the date), what on the right. The expected period is
+// the one row in the accent colour.
 function nextView(m) {
   const { last, day, t } = m, nx = m.proj[0];
   const nextPeriod = m.periods.find(p => p.n >= t && !p.skipped);
   // The next placebo or tablet-free days: in this pack until its active pills are over, then in the next one (if it has any).
   const off = last.p !== false && last.o > 0 && day <= last.a ? last : nx.o > 0 ? nx : null;
   const items = [
-    nextPeriod && [nextPeriod.n, 'waterDrop', 'primary', T.expectedPeriod, nextPeriod.tentative ? T.ifOff(last.pause) : ''],
-    off && [off.s + off.a, 'pill', '', T.firstOff(off.pause), T.dayN(off.a + 1)],
-    [m.nextStart, 'eventRepeat', '', T.nextPack, last.p === null && last.o > 0 && day <= last.a + last.o ? T.afterOff(last.pause) : ''],
-    [nextRx(state, m), 'prescriptions', 'neutral', T.rx, T.rxAsk],
+    nextPeriod && [nextPeriod.n, true, T.expectedPeriod, nextPeriod.tentative ? T.ifOff(last.pause) : ''],
+    off && [off.s + off.a, false, T.firstOff(off.pause), T.dayN(off.a + 1)],
+    [m.nextStart, false, T.nextPack, last.p === null && last.o > 0 && day <= last.a + last.o ? T.afterOff(last.pause) : ''],
+    [nextRx(state, m), false, T.rx, T.rxAsk],
   ].filter(Boolean).sort((a, b) => a[0] - b[0]);
-  return `<section class="card"><h2 class="title-m">${T.upcoming}</h2><ul class="list">${items.map(([n, ic, tone, head, extra]) =>
-    `<li class="li"><span class="av ${tone}">${icon(ic)}</span><div><div class="li-h">${head}</div><div class="li-s">${T.fmt(n)}${extra ? ', ' + extra : ''}</div></div><span class="li-t">${T.rel(n, t)}</span></li>`).join('')}</ul></section>`;
+  return `<section class="sec"><h2 class="title-m">${T.upcoming}</h2><ul class="list agenda">${items.map(([n, accent, head, extra]) =>
+    `<li class="ag${accent ? ' accent' : ''}"><span class="ag-when"><span class="ag-rel">${T.rel(n, t)}</span><span class="li-s">${T.fmt(n)}</span></span><span class="ag-what"><span class="li-h">${head}</span>${extra ? `<span class="li-s">${extra}</span>` : ''}</span></li>`).join('')}</ul></section>`;
 }
 
 function calendarView(m) {
