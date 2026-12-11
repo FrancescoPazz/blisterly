@@ -2,6 +2,26 @@
 
 Newest entries first.
 
+## 2026-12-11 — Redesign, phase 4e: Settings
+
+**What:** Settings is split into three labelled groups on the paper ("Pillola e promemoria", "Ricetta", "App e dati";
+English "Pill and reminders", "Prescription", "App and data"), each a ruled list. One control style per kind:
+outlined buttons open or change something (Change, Try, Allow, Move, Open), a filled button only to turn notifications
+on, tonal fields for values (time, packs, language). "Packs per prescription" gets its own icon (stacks) instead of
+repeating the prescription icon. With large text the controls move under the row text (phase 4d layout).
+
+**Why:** the audit found one long card with a different control shape on every row and two rows with the same icon.
+
+**Files:** `src/app.js` (`settingsView`, `stacks` icon), `src/i18n.js` (`groupPill`, `groupRx`, `groupApp` in both
+languages), `src/styles.css`, `docs/design/shots/04e-settings/`, `docs/design/shots/04d-history/` (retaken after the
+row margin fix), `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm test`: ok (the language key check covers the new strings)
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/04e-settings settings,sheet-backup`: no overflow, no console error in the
+  four variants
+
 ## 2026-12-11 — Redesign, phase 4d: History
 
 **What:** History is a ruled list on the paper instead of a card; year headers are accent labels. List rows (here, in
