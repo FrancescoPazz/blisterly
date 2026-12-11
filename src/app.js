@@ -43,10 +43,11 @@ import check from '@material-symbols/svg-400/rounded/check.svg';
 import contentCopy from '@material-symbols/svg-400/rounded/content_copy.svg';
 import contentPaste from '@material-symbols/svg-400/rounded/content_paste.svg';
 import info from '@material-symbols/svg-400/rounded/info.svg';
+import stacks from '@material-symbols/svg-400/rounded/stacks.svg';
 
 const ICONS = { today, todayFill, calendarMonth, calendarMonthFill, history, historyFill, settings, settingsFill, chevronLeft, chevronRight,
   waterDrop, pill, prescriptions, eventRepeat, eventBusy, snooze, schedule, notifications, notificationsOff, alarm, backup, translate,
-  checkCircle, skipNext, del, edit, add, check, contentCopy, contentPaste, info };
+  checkCircle, skipNext, del, edit, add, check, contentCopy, contentPaste, info, stacks };
 const icon = name => ICONS[name].replace('<svg', '<svg class="i" aria-hidden="true" focusable="false"');
 
 const NATIVE = Capacitor.isNativePlatform();
@@ -770,7 +771,7 @@ function historyView() {
 }
 
 function settingsView(m) {
-  const item = (ic, tone, head, sub, ctl) => `<li class="li"><span class="av ${tone}">${icon(ic)}</span><div><div class="li-h">${head}</div><div class="li-s">${sub}</div></div>${ctl || '<span></span>'}</li>`;
+  const item = (ic, tone, head, sub, ctl) => `<li class="li"><span class="av ${tone}">${icon(ic)}</span><div><div class="li-h">${head}</div><div class="li-s">${sub}</div></div>${ctl || ''}</li>`;
   const granted = notif.display === 'granted';
   const rx = nextRx(state, m);
   const lang = state.settings.lang || 'auto';
@@ -779,19 +780,23 @@ function settingsView(m) {
   const p = m.pill, k = state.settings.rxPacks || 2;
   const rxSel = `<select class="time" id="rx-packs" aria-label="${T.rxPacks}">${Array.from({ length: PACKS_PER_RX[1] - PACKS_PER_RX[0] + 1 }, (_, i) => PACKS_PER_RX[0] + i)
     .map(n => `<option value="${n}"${n === k ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
-  return `<section class="card"><ul class="list">
+  // Three groups on the paper, one control style per kind: outlined buttons open or change something, filled only for
+  // turning notifications on, tonal fields for values.
+  const group = (title, rows) => `<section class="sec"><h2 class="title-m">${title}</h2><ul class="list ruled">${rows}</ul></section>`;
+  return group(T.groupPill, `
     ${item('pill', '', T.pill, esc(p.name ? `${p.name} · ${regShort(p)}` : pillName(p.id, p)),
       `<div class="li-acts"><button class="btn text" data-a="pillInfo">${T.info}</button><button class="btn outlined" data-a="pillsOpen">${T.change}</button></div>`)}
     ${item('schedule', '', T.time, T.timeSub, `<input type="time" class="time" id="notif-time" value="${esc(state.settings.time)}" aria-label="${T.time}">`)}
     ${!NATIVE ? item('notificationsOff', 'neutral', T.notif, T.notifWeb)
-      : granted ? item('notifications', '', T.notif, T.notifOn, `<button class="btn tonal" data-a="testNotif">${T.test}</button>`)
+      : granted ? item('notifications', '', T.notif, T.notifOn, `<button class="btn outlined" data-a="testNotif">${T.test}</button>`)
         : item('notificationsOff', 'neutral', T.notif, T.notifOff, `<button class="btn filled" data-a="notifOn">${T.enable}</button>`)}
-    ${NATIVE && granted && notif.exact !== 'granted' && notif.exact !== 'unknown' ? item('alarm', '', T.exact, T.exactSub, `<button class="btn tonal" data-a="exactOn">${T.allow}</button>`) : ''}
+    ${NATIVE && granted && notif.exact !== 'granted' && notif.exact !== 'unknown' ? item('alarm', '', T.exact, T.exactSub, `<button class="btn outlined" data-a="exactOn">${T.allow}</button>`) : ''}`)
+  + group(T.groupRx, `
     ${item('prescriptions', '', T.rx, T.rxSub(k, T.fmt(rx), T.rel(rx, m.t)), `<button class="btn outlined" data-a="rxShift" aria-label="${T.moveAria}">${T.move}</button>`)}
-    ${item('prescriptions', '', T.rxPacks, T.rxPacksSub, rxSel)}
+    ${item('stacks', '', T.rxPacks, T.rxPacksSub, rxSel)}`)
+  + group(T.groupApp, `
     ${item('translate', '', T.language, T.langSub, langSel)}
-    ${item('backup', '', T.backup, T.backupSub, `<button class="btn outlined" data-a="backupOpen">${T.open}</button>`)}
-  </ul></section>`;
+    ${item('backup', '', T.backup, T.backupSub, `<button class="btn outlined" data-a="backupOpen">${T.open}</button>`)}`);
 }
 
 // Regimen of the pack in the add/edit sheet: the pack being edited keeps its own, a new one follows the pill chosen in

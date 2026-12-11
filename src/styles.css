@@ -290,7 +290,8 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
 .li > :last-child:not(:nth-child(2)) { margin-left: auto; }
 .list > li + li > .li, .list > .li + .li { border-top: 1px solid var(--md-sys-color-outline-variant); }
 .ruled { border-top: 1px solid var(--md-sys-color-outline-variant); border-bottom: 1px solid var(--md-sys-color-outline-variant); }
-.li-acts { display: flex; gap: 0; margin-right: calc(-1 * var(--sp-3)); }
+.li-acts { display: flex; align-items: center; gap: 0; }
+.li-acts .icon-btn:last-child { margin-right: calc(-1 * var(--sp-3)); }
 .li-acts .icon-btn .i { width: 22px; height: 22px; }
 .icon-btn.quiet { color: var(--md-sys-color-outline); }
 button.li { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 0; }

@@ -152,6 +152,10 @@ const TEXT = {
     whenNext: 'Dal prossimo blister',
     pillSet: name => `Pillola cambiata: ${name}.`,
     rxPacks: 'Blister per ricetta',
+    // Settings groups
+    groupPill: 'Pillola e promemoria',
+    groupRx: 'Ricetta',
+    groupApp: 'App e dati',
     rxPacksSub: 'Quanti blister copre una ricetta del medico.',
     ingr: { 'CLORMADINONE ACETATO': 'clormadinone acetato', DESOGESTREL: 'desogestrel', DIENOGEST: 'dienogest', DROSPIRENONE: 'drospirenone',
       ESTETROLO: 'estetrolo', ESTRADIOLO: 'estradiolo', 'ESTRADIOLO VALERATO': 'estradiolo valerato', ETINILESTRADIOLO: 'etinilestradiolo',
@@ -419,6 +423,10 @@ const TEXT = {
     whenNext: 'From the next pack',
     pillSet: name => `Pill changed: ${name}.`,
     rxPacks: 'Packs per prescription',
+    // Settings groups
+    groupPill: 'Pill and reminders',
+    groupRx: 'Prescription',
+    groupApp: 'App and data',
     rxPacksSub: 'How many packs one prescription covers.',
     ingr: { 'CLORMADINONE ACETATO': 'chlormadinone acetate', DESOGESTREL: 'desogestrel', DIENOGEST: 'dienogest', DROSPIRENONE: 'drospirenone',
       ESTETROLO: 'estetrol', ESTRADIOLO: 'estradiol', 'ESTRADIOLO VALERATO': 'estradiol valerate', ETINILESTRADIOLO: 'ethinylestradiol',
