@@ -2,6 +2,30 @@
 
 Newest entries first.
 
+## 2026-12-11 — Redesign, phase 0: audit
+
+**What:** a measured audit of the current interface before the redesign, in `docs/design/01-audit.md`, with reference
+screenshots of every screen, sheet and dialog in `docs/design/shots/00-audit/` (Italian light and English dark on a
+Pixel 7, Italian light at 360×640, and with text at 200%). New `scripts/shots.mjs` takes those screenshots from
+`www/index.html` with a sample diary and a fixed date, checks horizontal overflow and console errors, and with
+`--measure` reports file sizes, first paint, DOM nodes, layout shift and frame times with the CPU slowed down 4×.
+
+**Why:** the redesign needs a baseline to compare against, and the same script repeats every check in later phases.
+Playwright is a new devDependency: it was already used by hand for every UI change (see the checks below); having it
+in `package.json` makes the screenshots repeatable. It is not part of the app.
+
+**Files:** `scripts/shots.mjs` (new), `package.json` and `package-lock.json` (`playwright` devDependency),
+`docs/design/01-audit.md` (new), `docs/design/shots/00-audit/` (new), `DEVLOG.md`, `ROADMAP.md`. No app code changed.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/00-audit`: 60 screenshots; no overflow or console error in the three
+  normal variants. With text at 200% the Today hero, the long-pack screen and the pill sheet overflow by 29 px and
+  the nav bar buttons are covered (recorded in the audit, to fix in the redesign).
+- `node scripts/shots.mjs --measure`: 540 KB in `www/` (font 319 KB), first contentful paint 360 ms, no layout shift,
+  no dropped frames while scrolling 30 packs.
+
 ## 2026-12-11 — Long packs show a few weeks on Today
 
 **What:** a pack longer than 35 days (five rows), such as a custom 84 + 7, no longer draws every day on Today. It

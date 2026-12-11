@@ -1,0 +1,200 @@
+// Screenshots and measurements of the built app (www/index.html) with Playwright, for the redesign work.
+//   node scripts/shots.mjs <dir> [a,b]      screenshots (optionally only the scenes named) of every screen, sheet and dialog in three variants
+//                                           (Italian light and English dark on a Pixel 7, Italian light at 360x640 and with text at 200%),
+//                                           with checks for horizontal overflow and console errors
+//   node scripts/shots.mjs --measure <file> sizes of www/, first paint, DOM nodes, layout shift and frame times
+//                                           with the CPU slowed down 4x; writes JSON and prints a table
+// Run `npm run build` first. The diary is a made-up sample; the clock is fixed so every run draws the same days.
+import { chromium, devices } from 'playwright';
+import { mkdirSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const URL_ = pathToFileURL(join(root, 'www/index.html')).href;
+const KEY = 'CapacitorStorage.diario-yaz';
+
+const yasmin = { pill: 'yasmin/21-7-break', active: 21, off: 7, pause: true, period: true };
+const yaz = { pill: 'yaz/24-4', active: 24, off: 4, pause: false, period: true };
+const DIARY = lang => ({
+  lastNo: null,
+  settings: { time: '21:30', rx: null, lang, pill: 'yasmin/21-7-break', custom: null, rxPacks: 3 },
+  blisters: [
+    { ...yaz, start: '2026-06-21', placebo: true },
+    { ...yasmin, start: '2026-07-19', placebo: true },
+    { ...yasmin, start: '2026-08-16', placebo: false },
+    { ...yasmin, start: '2026-09-06', placebo: true },
+    { ...yasmin, start: '2026-10-04', placebo: true },
+    { ...yasmin, start: '2026-11-01', placebo: null },
+  ],
+});
+// 30 packs back to back, for scrolling History
+const LONG = lang => {
+  const d = DIARY(lang), b = [];
+  let t = Date.UTC(2024, 7, 25);
+  for (let i = 0; i < 30; i++) { b.push({ ...yasmin, start: new Date(t).toISOString().slice(0, 10), placebo: i === 29 ? null : true }); t += 28 * 864e5; }
+  d.blisters = b; return d;
+};
+const CUSTOM84 = lang => ({ ...DIARY(lang), settings: { ...DIARY(lang).settings, pill: 'custom', custom: { active: 84, off: 7, pause: true } },
+  blisters: [{ pill: 'custom', active: 84, off: 7, pause: true, period: true, start: '2026-10-17', placebo: null }] });
+
+const VARIANTS = {
+  'it-light': { device: devices['Pixel 7'], scheme: 'light', lang: 'it' },
+  'en-dark': { device: devices['Pixel 7'], scheme: 'dark', lang: 'en' },
+  'it-360': { device: { ...devices['Pixel 7'], viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 }, scheme: 'light', lang: 'it' },
+  // Android's font size at 200%: every px font size and line height in the stylesheet is doubled while it loads
+  'it-200': { device: devices['Pixel 7'], scheme: 'light', lang: 'it', textZoom: 2 },
+};
+const zoomCss = (css, k) => css.replace(/(font-size:\s*|line-height:\s*|font:[^;]*?\b)(\d+(?:\.\d+)?)px(?:\/(\d+(?:\.\d+)?)px)?/g,
+  (m, pre, a, b) => `${pre}${a * k}px${b ? `/${b * k}px` : ''}`);
+
+// A tap like a finger; if something covers the target, a script click instead, and the problem is reported
+let blocked = [];
+const tap = async (p, sel) => {
+  try { await p.click(sel, { timeout: 1500 }); }
+  catch (e) { blocked.push(`${sel} cannot be tapped (covered or off screen)`); await p.$eval(sel, el => el.click()); }
+};
+const tab = t => async p => { await tap(p, `[data-a="tab"][data-tab="${t}"]`); };
+// [name, diary, date, steps, full page]
+const SCENES = [
+  ['setup', null, '2026-11-15', null, true],
+  ['today', DIARY, '2026-11-15', null, true],
+  ['question-break', DIARY, '2026-11-22', null, true],
+  ['question-pack', DIARY, '2026-11-29', null, true],
+  ['long-pack', CUSTOM84, '2026-11-15', null, true],
+  ['calendar', DIARY, '2026-11-15', tab('calendar'), true],
+  ['history', DIARY, '2026-11-15', tab('history'), true],
+  ['settings', DIARY, '2026-11-15', tab('settings'), true],
+  ['sheet-add', DIARY, '2026-11-15', async p => { await tab('history')(p); await tap(p, '[data-a="addOpen"]'); }],
+  ['sheet-picker', DIARY, '2026-11-15', async p => { await tab('settings')(p); await tap(p, '[data-a="pillsOpen"]'); }],
+  ['sheet-info', DIARY, '2026-11-15', async p => { await tap(p, '#pill-chip'); }],
+  ['sheet-backup', DIARY, '2026-11-15', async p => { await tab('settings')(p); await tap(p, '[data-a="backupOpen"]'); }],
+  ['dialog-when', DIARY, '2026-11-15', async p => { await tab('settings')(p); await tap(p, '[data-a="pillsOpen"]'); await tap(p, '[data-id="yaz/24-4"]'); }],
+  ['dialog-delete', DIARY, '2026-11-15', async p => { await tab('history')(p); await tap(p, '[data-a="del"]'); }],
+  ['snackbar', DIARY, '2026-11-15', async p => { await tab('history')(p); await tap(p, '[data-a="del"]'); await tap(p, '[data-a="delYes"]'); }],
+];
+
+async function open(browser, v, diary, date, opts = {}) {
+  // Screenshots at 1x keep the layout (CSS pixels) and keep the repository small; measurements use the real density.
+  const ctx = await browser.newContext({ ...v.device, ...(opts.dpr ? { deviceScaleFactor: opts.dpr } : {}), colorScheme: v.scheme, reducedMotion: opts.motion ? 'no-preference' : 'reduce', locale: v.lang === 'it' ? 'it-IT' : 'en-GB' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', e => errors.push(String(e)));
+  // Only Date is fixed (Playwright's clock would also fake the performance timeline used by the measurements)
+  await page.addInitScript(t => {
+    const R = Date, fixed = new R(t).getTime();
+    class D extends R { constructor(...a) { if (a.length) super(...a); else super(fixed); } static now() { return fixed; } }
+    window.Date = D;
+  }, `${date}T10:00:00`);
+  await page.addInitScript(([k, v]) => { localStorage.clear(); if (v) localStorage.setItem(k, v); }, [KEY, diary ? JSON.stringify(diary(v.lang)) : null]);
+  if (v.textZoom) await page.route('**/styles.css', r => r.fulfill({ contentType: 'text/css', body: zoomCss(readFileSync(join(root, 'www/styles.css'), 'utf8'), v.textZoom) }));
+  if (opts.before) await opts.before(page);
+  await page.goto(URL_);
+  await page.waitForSelector('#app > *');
+  await page.evaluate(() => document.fonts.ready);
+  return { ctx, page, errors };
+}
+
+async function shots(dir, only) {
+  const browser = await chromium.launch();
+  const problems = [];
+  for (const [vname, v] of Object.entries(VARIANTS)) {
+    mkdirSync(join(dir, vname), { recursive: true });
+    for (const [name, diary, date, steps, full] of SCENES.filter(s => !only || only.includes(s[0]))) {
+      const { ctx, page, errors } = await open(browser, v, diary, date, { dpr: 1 });
+      blocked = [];
+      if (steps) await steps(page);
+      for (const b of blocked) problems.push(`${vname}/${name}: ${b}`);
+      await page.waitForTimeout(250);
+      const over = await page.evaluate(() => {
+        const w = document.documentElement.clientWidth, out = [];
+        if (document.documentElement.scrollWidth > w) out.push(`page ${document.documentElement.scrollWidth}px`);
+        const d = document.querySelector('dialog[open]');
+        if (d && d.scrollWidth > d.clientWidth + 1) out.push(`dialog ${d.scrollWidth}>${d.clientWidth}`);
+        return out;
+      });
+      // A full page is taken with the viewport as tall as the page, so the fixed bars sit at its bottom
+      if (full) {
+        const h = await page.evaluate(() => document.documentElement.scrollHeight), vp = page.viewportSize();
+        if (h > vp.height) { await page.setViewportSize({ width: vp.width, height: h }); await page.waitForTimeout(100); }
+      }
+      await page.screenshot({ path: join(dir, vname, `${name}.png`) });
+      for (const o of over) problems.push(`${vname}/${name}: horizontal overflow (${o})`);
+      for (const e of errors) problems.push(`${vname}/${name}: console error ${e}`);
+      await ctx.close();
+    }
+  }
+  await browser.close();
+  console.log(`Screenshots in ${dir}: ${Object.keys(VARIANTS).length} variants x ${only ? only.length : SCENES.length} scenes.`);
+  if (problems.length) { console.log(problems.join('\n')); process.exitCode = 1; } else console.log('No horizontal overflow, no console errors.');
+}
+
+/* ---------- measurements ---------- */
+function sizes() {
+  const out = {};
+  const walk = d => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else { const b = readFileSync(p); out[p.slice(join(root, 'www').length + 1).replace(/\\/g, '/')] = { bytes: b.length, gzip: gzipSync(b).length }; } } };
+  walk(join(root, 'www'));
+  return out;
+}
+const median = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+
+// Frame times while something moves: rAF timestamps for `ms`; frames over 1.5 x 16.7 ms count as dropped.
+const FRAMES = ms => new Promise(res => { const t = []; const f = n => { t.push(n); if (n - t[0] < ms) requestAnimationFrame(f); else { const d = t.slice(1).map((x, i) => x - t[i]); res({ frames: d.length, avg: d.reduce((a, b) => a + b, 0) / d.length, worst: Math.max(...d), dropped: d.filter(x => x > 25).length }); } }; requestAnimationFrame(f); });
+
+async function measure(file) {
+  const browser = await chromium.launch();
+  const v = VARIANTS['it-light'];
+  const slow = async page => { const c = await page.context().newCDPSession(page); await c.send('Emulation.setCPUThrottlingRate', { rate: 4 }); };
+  const res = { date: new Date().toISOString(), sizes: sizes(), fcp: [], nodes: {}, cls: {}, renderMs: {}, frames: {} };
+  for (let i = 0; i < 7; i++) {
+    const { ctx, page } = await open(browser, v, DIARY, '2026-11-15', { before: slow, motion: true });
+    res.fcp.push(await page.evaluate(() => (performance.getEntriesByName('first-contentful-paint')[0] || {}).startTime || null));
+    await ctx.close();
+  }
+  res.fcpMedian = median(res.fcp);
+  {
+    const { ctx, page, errors } = await open(browser, v, DIARY, '2026-11-15', { before: slow, motion: true });
+    await page.evaluate(() => { window.__cls = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
+    for (const t of ['today', 'calendar', 'history', 'settings']) {
+      if (t !== 'today') {
+        // time from the tap to the next painted frame, and the frames of the section change animation
+        const ms = await page.evaluate(t => new Promise(r => { const s = performance.now(); document.querySelector(`[data-tab="${t}"]`).click(); requestAnimationFrame(() => setTimeout(() => r(performance.now() - s))); }), t);
+        res.renderMs[t] = Math.round(ms);
+        res.frames[`enter-${t}`] = await page.evaluate(FRAMES, 400);
+      }
+      await page.waitForTimeout(500);
+      res.nodes[t] = await page.evaluate(() => document.getElementsByTagName('*').length);
+      res.cls[t] = await page.evaluate(() => Math.round(window.__cls * 1000) / 1000);
+    }
+    await page.click('[data-tab="calendar"]'); await page.waitForTimeout(400);
+    const slide = page.evaluate(FRAMES, 400); await page.click('[data-a="monthNext"]'); res.frames['month-slide'] = await slide;
+    await page.click('[data-tab="history"]'); await page.waitForTimeout(400);
+    const sheet = page.evaluate(FRAMES, 600); await page.click('[data-a="addOpen"]'); res.frames['sheet-open'] = await sheet;
+    res.errors = errors;
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open(browser, v, LONG, '2026-11-15', { before: slow, motion: true });
+    await page.click('[data-tab="history"]'); await page.waitForTimeout(500);
+    res.nodes['history-30'] = await page.evaluate(() => document.getElementsByTagName('*').length);
+    const scroll = page.evaluate(FRAMES, 1500);
+    for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 250); await page.waitForTimeout(100); }
+    res.frames['scroll-history-30'] = await scroll;
+    await ctx.close();
+  }
+  await browser.close();
+  writeFileSync(file, JSON.stringify(res, null, 2));
+  const kb = n => (n / 1024).toFixed(1) + ' KB';
+  console.log('Files in www/:'); for (const [f, s] of Object.entries(res.sizes)) console.log(`  ${f}: ${kb(s.bytes)} (gzip ${kb(s.gzip)})`);
+  console.log(`First contentful paint, CPU 4x, median of 7: ${Math.round(res.fcpMedian)} ms`);
+  console.log('DOM nodes:', res.nodes); console.log('Layout shift (cumulative):', res.cls); console.log('Tap to frame (ms):', res.renderMs);
+  for (const [k, f] of Object.entries(res.frames)) console.log(`  ${k}: ${f.frames} frames, avg ${f.avg.toFixed(1)} ms, worst ${f.worst.toFixed(1)} ms, dropped ${f.dropped}`);
+  if (res.errors.length) console.log('Errors:', res.errors);
+}
+
+const [a, b] = process.argv.slice(2);
+if (a === '--measure') await measure(b || 'measure.json');
+else if (a) await shots(a, b && b.split(','));
+else { console.log('usage: node scripts/shots.mjs <dir> [scene,scene] | --measure <file.json>'); process.exitCode = 2; }
