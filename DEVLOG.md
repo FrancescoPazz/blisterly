@@ -2,6 +2,24 @@
 
 Newest entries first.
 
+## 2026-12-11 — Redesign, phase 4g: first launch and empty states
+
+**What:** the first-launch screen opens with a small foil pack, slightly turned, as the app's mark (two rows of
+tablets, the first in the accent colour), built from the same `.foil` and `.pill` components as Today and hidden from
+TalkBack; it replaces the pink square with a pill icon. The form card, the "I have a backup" link and the empty
+"no upcoming periods" text take the new tokens and the section layout from the earlier phases.
+
+**Why:** the audit found the first screen said nothing about the app; the blister is the signature element.
+
+**Files:** `src/app.js` (`setupView`), `src/styles.css`, `docs/design/shots/04g-empty-onboarding/`, `DEVLOG.md`,
+`ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/04g-empty-onboarding setup`: no overflow, no console error in the four
+  variants
+
 ## 2026-12-11 — Redesign, phase 4f: sheets and dialogs
 
 **What:** sheets and dialogs are raised paper (28 px corners, warm shadow, a darker warm scrim). The "When do you

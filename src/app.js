@@ -547,7 +547,7 @@ function buildNav() {
 function setupView() {
   const p = state.settings.pill && currentPill(state.settings);
   return `<section class="setup">
-    <div class="setup-mark">${icon('pill')}</div>
+    <div class="foil setup-pack" aria-hidden="true"><div class="blister">${Array.from({ length: 14 }, (_, i) => `<span class="pill${i ? '' : ' now'}"></span>`).join('')}</div></div>
     <div class="page-head" style="padding:0"><h1 class="headline-l">${APP_NAME}</h1><p class="body-l muted">${T.setupSub}</p></div>
     <div class="card">
       <h2 class="title-l">${T.setupPillQ}</h2>
