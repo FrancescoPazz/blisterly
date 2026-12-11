@@ -5,6 +5,8 @@
 //   node scripts/shots.mjs --measure <file> sizes of www/, first paint, DOM nodes, layout shift and frame times
 //                                           with the CPU slowed down 4x; writes JSON and prints a table
 //   node scripts/shots.mjs --pages <dir> <out> [width]   static pages (mockups, design system), light and dark
+//   node scripts/shots.mjs --a11y               every scene in Italian and English, light, dark, 360 px and 200 %: controls without a
+//                                           name, touch targets under 48 px, icons not hidden from TalkBack, overflow, errors
 //   node scripts/shots.mjs --readme             the README screenshots in docs/screenshots/{it,en}/ (360x800 at 1.5x)
 // Run `npm run build` first. The diary is a made-up sample; the clock is fixed so every run draws the same days.
 import { chromium, devices } from 'playwright';
@@ -165,6 +167,51 @@ async function readme() {
   console.log(problems.length ? problems.join('\n') : 'README screenshots in docs/screenshots/{it,en}/, no errors.');
 }
 
+async function a11y() {
+  const browser = await chromium.launch();
+  const sets = [['it', 'light'], ['en', 'dark'], ['en', 'light', 360], ['it', 'light', 360], ['en', 'light', 0, 2], ['it', 'light', 0, 2]];
+  const problems = new Set();
+  let checked = 0;
+  for (const [lang, scheme, width, textZoom] of sets) {
+    const device = width ? { ...devices['Pixel 7'], viewport: { width, height: 640 } } : devices['Pixel 7'];
+    const tag = `${lang}-${scheme}${width ? '-' + width : ''}${textZoom ? '-200' : ''}`;
+    for (const [name, diary, date, steps] of SCENES) {
+      const { ctx, page, errors } = await open(browser, { device, scheme, lang, textZoom }, diary, date, { dpr: 1 });
+      blocked = [];
+      if (steps) await steps(page);
+      await page.waitForTimeout(250);
+      const found = await page.evaluate(() => {
+        const out = [], dlg = document.querySelector('dialog[open]');
+        const scope = dlg || document;
+        const ctl = scope.querySelectorAll('button, a[href], input:not([type=radio]), select, textarea, [role=button], .seg label');
+        let n = 0;
+        for (const el of ctl) {
+          const r = el.getBoundingClientRect();
+          if (!r.width || el.closest('[hidden], [inert]')) continue;
+          n++;
+          const id = el.id ? '#' + el.id : (el.dataset.a ? `[data-a=${el.dataset.a}]` : el.tagName.toLowerCase() + '.' + [...el.classList].join('.'));
+          const lab = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.textContent.trim() || (el.labels && [...el.labels].map(l => l.textContent).join('').trim()) || el.title;
+          if (!lab) out.push(`${id} has no name`);
+          // a target may be smaller than 48 px if a ::after on it or its parent widens the touch area; inputs inside a
+          // labelled field count with their field
+          const hit = Math.min(r.width, r.height);
+          const after = getComputedStyle(el, '::after').content !== 'none';
+          if (hit < 47.5 && !after && !el.closest('.field')) out.push(`${id} target ${Math.round(r.width)}x${Math.round(r.height)}`);
+        }
+        for (const s of scope.querySelectorAll('svg')) if (!s.closest('[aria-hidden=true]')) out.push('svg not hidden from TalkBack');
+        if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('horizontal overflow');
+        return { out, n };
+      });
+      checked += found.n;
+      for (const p of [...found.out, ...blocked, ...errors.map(e => 'console ' + e)]) problems.add(`${tag}/${name}: ${p}`);
+      await ctx.close();
+    }
+  }
+  await browser.close();
+  console.log(`${sets.length} settings x ${SCENES.length} scenes, ${checked} controls checked.`);
+  if (problems.size) { console.log([...problems].join('\n')); process.exitCode = 1; } else console.log('Every control has a name and a 48 px target; no overflow, no errors.');
+}
+
 /* ---------- measurements ---------- */
 function sizes() {
   const out = {};
@@ -253,6 +300,7 @@ async function pages(dir, out, width = 412) {
 const [a, b, c, d] = process.argv.slice(2);
 if (a === '--measure') await measure(b || 'measure.json');
 else if (a === '--readme') await readme();
+else if (a === '--a11y') await a11y();
 else if (a === '--pages') await pages(b, c, Number(d) || 412);
 else if (a) await shots(a, b && b.split(','));
 else { console.log('usage: node scripts/shots.mjs <dir> [scene,scene] | --measure <file.json>'); process.exitCode = 2; }
