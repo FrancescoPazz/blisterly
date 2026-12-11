@@ -2,6 +2,9 @@
 
 Ideas for the next changes, most useful first. Each one should be a small, reviewable change.
 
+0. **Redesign (in progress on the `redesign` branch)** — new visual identity in eight phases, documented in
+   `docs/design/`. Done: phase 0 (audit). Next: research, directions, design system, screens, motion, performance,
+   polish.
 1. **First Blisterly build** — check that the GitHub build signs with the new key and publishes `v2.0.N`, install it
    next to Diario Yaz and move a real backup.
 2. **Skipped-period notice for the latest pack** — decide whether a pack recorded with the placebo or break skipped
