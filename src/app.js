@@ -850,8 +850,7 @@ function dialogView(m) {
     // Opened from the pack sheet, the picker chooses the pill of that pack only.
     const forPack = ui.pickFor === 'pack', cur = forPack ? ui.addDraft.sel : state.settings.pill;
     const row = p => `<li data-q="${esc(norm(`${p.name || ''} ${(p.ingredients || []).join(' ')}`))}"><button class="li pick-row" data-a="pillPick" data-id="${esc(p.id)}"${p.id === cur ? ' aria-current="true"' : ''}>
-      <span class="av${p.id === cur ? ' primary' : ''}">${icon(p.id === cur ? 'check' : 'pill')}</span>
-      <span><span class="li-h">${esc(pillName(p.id, p))}</span><span class="li-s">${p.name ? `${regShort(p)} · ${T.typeShort[p.type]}` : T.regLong(p.active, p.off, p.pause)}</span></span></button></li>`;
+      <span><span class="li-h">${esc(pillName(p.id, p))}</span><span class="li-s">${p.name ? `${regShort(p)} · ${T.typeShort[p.type]}` : T.regLong(p.active, p.off, p.pause)}</span></span>${p.id === cur ? `<span class="av primary">${icon('check')}</span>` : ''}</button></li>`;
     const extra = forPack && ui.addExtra.find(r => r.pill === CUSTOM);
     const c = extra || state.settings.custom || { active: 21, off: 7, pause: true };
     return `<dialog id="dlg" class="sheet" aria-labelledby="dlg-t"><div><div class="handle"></div><div class="dlg-body">
@@ -898,14 +897,15 @@ function dialogView(m) {
     return `<dialog id="dlg" class="dlg" aria-labelledby="dlg-t" aria-describedby="dlg-d"><div class="dlg-body">
       <h2 id="dlg-t" class="headline-s">${esc(T.whenTitle(pillName(id, custom)))}</h2>
       <p class="body-m muted" id="dlg-d">${T.whenWhy(T.fmtLong(d2n(lastB().start)))}</p>
-      <div class="actions-end"><button class="btn text" data-a="closeDialog">${T.cancel}</button><button class="btn tonal" data-a="pillNext">${T.whenNext}</button><button class="btn tonal" data-a="pillNow">${T.whenNow}</button></div>
+      <div class="choices"><button class="btn tonal wide" data-a="pillNext">${T.whenNext}</button><button class="btn tonal wide" data-a="pillNow">${T.whenNow}</button></div>
+      <div class="actions-end"><button class="btn text" data-a="closeDialog">${T.cancel}</button></div>
     </div></dialog>`;
   }
   if (ui.dialog === 'del') {
     return `<dialog id="dlg" class="dlg" aria-labelledby="dlg-t"><div class="dlg-body">
       <h2 id="dlg-t" class="headline-s">${T.delTitle}</h2>
       <p class="body-m muted">${T.delWhy(T.fmtLong(d2n(ui.delStart)))}</p>
-      <div class="actions-end"><button class="btn text" data-a="closeDialog">${T.cancel}</button><button class="btn text" data-a="delYes">${T.delete}</button></div>
+      <div class="actions-end"><button class="btn text" data-a="closeDialog">${T.cancel}</button><button class="btn text danger" data-a="delYes">${T.delete}</button></div>
     </div></dialog>`;
   }
   if (ui.dialog === 'backup') {

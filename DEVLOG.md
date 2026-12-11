@@ -2,6 +2,26 @@
 
 Newest entries first.
 
+## 2026-12-11 — Redesign, phase 4f: sheets and dialogs
+
+**What:** sheets and dialogs are raised paper (28 px corners, warm shadow, a darker warm scrim). The "When do you
+start Yaz?" dialog shows its two answers as full-width stacked buttons with Cancel below, instead of two tonal
+buttons of different widths wrapping under Cancel. Delete in the delete dialog is drawn in the error colour. The pill
+picker drops the identical pill avatar from its 70-odd rows; only the pill in use gets a check and a bolder name.
+Fields are 56 px raised paper with 12 px corners; the segmented control grows with its labels. Spoken labels, focus
+and Back handling are unchanged.
+
+**Why:** the audit found the "when" choice looked accidental and the picker repeated the same icon on every row.
+
+**Files:** `src/app.js` (`dialogView`), `src/styles.css`, `docs/design/shots/04f-sheets-dialogs/`, `DEVLOG.md`,
+`ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/04f-sheets-dialogs sheet-add,sheet-picker,sheet-info,sheet-backup,dialog-when,dialog-delete,snackbar`:
+  no overflow, no console error, every tap reachable in the four variants
+
 ## 2026-12-11 — Redesign, phase 4e: Settings
 
 **What:** Settings is split into three labelled groups on the paper ("Pillola e promemoria", "Ricetta", "App e dati";
