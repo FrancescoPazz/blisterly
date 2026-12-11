@@ -207,7 +207,7 @@ async function doReschedule() {
     const [title, body] = T.msg[p.kind](p);
     return {
       id: p.id, title, body, largeBody: body,
-      channelId: CHANNEL, actionTypeId: p.actionTypeId, smallIcon: 'ic_stat_notify', iconColor: '#A92D58', isExactNotification: exact(),
+      channelId: CHANNEL, actionTypeId: p.actionTypeId, smallIcon: 'ic_stat_notify', iconColor: '#962A4B', isExactNotification: exact(),
       extra: { kind: p.kind, date: n2d(p.n), blisterStart: p.blisterStart },
       schedule: { at, allowWhileIdle: true },
     };
@@ -351,7 +351,7 @@ const actions = {
   async testNotif() {
     if (notif.display !== 'granted') return askPermission();
     try {
-      await LocalNotifications.schedule({ notifications: [{ id: 999999, title: APP_NAME, body: T.testBody(state.settings.time), channelId: CHANNEL, smallIcon: 'ic_stat_notify', iconColor: '#A92D58', isExactNotification: exact(), schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true } }] });
+      await LocalNotifications.schedule({ notifications: [{ id: 999999, title: APP_NAME, body: T.testBody(state.settings.time), channelId: CHANNEL, smallIcon: 'ic_stat_notify', iconColor: '#962A4B', isExactNotification: exact(), schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true } }] });
       toast(T.testIn5);
     } catch (e) { showErr(T.err.test); }
   },

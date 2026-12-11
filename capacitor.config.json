@@ -3,12 +3,12 @@
   "appName": "Blisterly",
   "webDir": "www",
   "android": {
-    "backgroundColor": "#FFF8F7"
+    "backgroundColor": "#F5F1EA"
   },
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_notify",
-      "iconColor": "#A92D58"
+      "iconColor": "#962A4B"
     },
     "SystemBars": {
       "initialViewportFitValueHint": "cover"
