@@ -95,6 +95,8 @@ const PAIRS = [
   ['tertiary', 'surface-container-lowest', 4.5, 'day without a pack in the calendar'],
   ['outline', 'surface-container-lowest', 3, 'placebo and break bars in the calendar'],
   ['on-tertiary-container', 'tertiary-container', 4.5, 'pack sheet overlap warning'],
+  ['on-surface', 'primary-container', 4.5, 'History row flash where color-mix() is missing'],
+  ['on-surface-variant', 'primary-container', 4.5, 'History row flash where color-mix() is missing, secondary line'],
   ['tablet-ink', 'tablet', 4.5, 'number on a tablet'],
   ['foil-print', 'foil-2', 4.5, 'weekdays printed on the pack'],
   ['on-surface-variant', 'foil-2', 4.5, 'pack count and long-pack text on the foil'],

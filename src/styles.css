@@ -85,7 +85,7 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body {
-  margin: 0; min-height: 100dvh; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface);
+  margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface);
   font: 400 16px/24px var(--font); letter-spacing: .005em; font-optical-sizing: auto; font-variation-settings: "GRAD" var(--grad);
 }
 [hidden] { display: none !important; }
@@ -320,6 +320,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
    reduced motion. The side shadows widen it into the gutter without moving the row. */
 .li.flash { position: relative; isolation: isolate; }
 .li.flash::before { content: ""; position: absolute; z-index: -1; inset: 0 -12px; border-radius: var(--shape-m);
+  background: var(--md-sys-color-primary-container);   /* before Chrome 111 */
   background: color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent); opacity: 0; animation: row-flash 2400ms linear 300ms both; }
 @keyframes row-flash { 12%, 65% { opacity: 1; } }
 .list-sub { padding: var(--sp-2) 0 var(--sp-1); font-size: 14px; line-height: 20px; font-weight: 700; font-stretch: var(--narrow); letter-spacing: .02em; color: var(--md-sys-color-primary); }
