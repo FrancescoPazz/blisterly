@@ -2,6 +2,26 @@
 
 Newest entries first.
 
+## 2026-12-11 — Redesign, phase 4d: History
+
+**What:** History is a ruled list on the paper instead of a card; year headers are accent labels. List rows (here, in
+Settings and in the pill picker) lay out as avatar · text · control and, when the text needs the room (large text,
+narrow screens), the control moves under the text, aligned to the right, instead of squeezing the text into a narrow
+column. The edit and delete buttons keep their 48 px targets with lighter 22 px icons; delete is drawn in the quieter
+outline colour, so the destructive action no longer weighs as much as edit. Labels and focus handling are unchanged.
+
+**Why:** the audit found twenty identical icon buttons in ten rows and, with text at 200 %, subtitles of one or two
+words per line.
+
+**Files:** `src/app.js` (`historyView`), `src/styles.css`, `docs/design/shots/04d-history/`, `DEVLOG.md`,
+`ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/04d-history history,dialog-delete,snackbar,sheet-picker`: no overflow, no
+  console error, every tap reachable in the four variants
+
 ## 2026-12-11 — Redesign, phase 4c: Calendar
 
 **What:** the filled bands with outlined edges become thin bars under the day numbers: solid for active pills, hollow
