@@ -5,6 +5,7 @@
 //   node scripts/shots.mjs --measure <file> sizes of www/, first paint, DOM nodes, layout shift and frame times
 //                                           with the CPU slowed down 4x; writes JSON and prints a table
 //   node scripts/shots.mjs --pages <dir> <out> [width]   static pages (mockups, design system), light and dark
+//   node scripts/shots.mjs --readme             the README screenshots in docs/screenshots/{it,en}/ (360x800 at 1.5x)
 // Run `npm run build` first. The diary is a made-up sample; the clock is fixed so every run draws the same days.
 import { chromium, devices } from 'playwright';
 import { mkdirSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
@@ -132,6 +133,38 @@ async function shots(dir, only) {
   if (problems.length) { console.log(problems.join('\n')); process.exitCode = 1; } else console.log('No horizontal overflow, no console errors.');
 }
 
+// The previous pack went straight into this one, without the break: Today shows the skipped-period notice
+const SKIPPED = lang => {
+  const d = DIARY(lang); d.blisters = d.blisters.slice(0, 5);
+  d.blisters[4] = { ...d.blisters[4], placebo: false }; d.blisters.push({ ...yasmin, start: '2026-10-25', placebo: null });
+  return d;
+};
+const README = [['today', 'today'], ['question', 'question-break'], ['calendar', 'calendar'], ['picker', 'sheet-picker'],
+  ['info', 'sheet-info'], ['add', 'sheet-add'], ['settings', 'settings']];
+
+async function readme() {
+  const browser = await chromium.launch();
+  const device = { ...devices['Pixel 7'], viewport: { width: 360, height: 800 }, deviceScaleFactor: 1.5 };
+  const problems = [];
+  for (const lang of ['it', 'en']) {
+    const dir = join(root, 'docs/screenshots', lang);
+    mkdirSync(dir, { recursive: true });
+    const list = [...README.map(([file, scene]) => [file, ...SCENES.find(s => s[0] === scene).slice(1, 4), 'light']),
+      ['dark', SKIPPED, '2026-11-12', null, 'dark']];
+    for (const [file, diary, date, steps, scheme] of list) {
+      const { ctx, page, errors } = await open(browser, { device, scheme, lang }, diary, date);
+      blocked = [];
+      if (steps) await steps(page);
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: join(dir, `${file}.png`) });
+      for (const p of [...blocked, ...errors]) problems.push(`${lang}/${file}: ${p}`);
+      await ctx.close();
+    }
+  }
+  await browser.close();
+  console.log(problems.length ? problems.join('\n') : 'README screenshots in docs/screenshots/{it,en}/, no errors.');
+}
+
 /* ---------- measurements ---------- */
 function sizes() {
   const out = {};
@@ -219,6 +252,7 @@ async function pages(dir, out, width = 412) {
 
 const [a, b, c, d] = process.argv.slice(2);
 if (a === '--measure') await measure(b || 'measure.json');
+else if (a === '--readme') await readme();
 else if (a === '--pages') await pages(b, c, Number(d) || 412);
 else if (a) await shots(a, b && b.split(','));
 else { console.log('usage: node scripts/shots.mjs <dir> [scene,scene] | --measure <file.json>'); process.exitCode = 2; }
