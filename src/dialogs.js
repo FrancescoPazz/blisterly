@@ -19,7 +19,7 @@ const regOf = b => ({ pill: b.pill, active: b.active, off: b.off, pause: b.pause
 export const OTHER = '-other';   // value of the "Another pill…" option, never a pill id
 const sheetOwn = () => (ui.editStart && state.blisters.find(b => b.start === ui.editStart)) || newPack(state, null);
 export const sheetIds = () => [...new Set([sheetOwn().pill, ...state.blisters.map(b => b.pill), state.settings.pill])];
-export function regFor(id) {
+function regFor(id) {
   const own = sheetOwn();
   const extra = ui.addExtra.find(r => r.pill === id);
   if (extra) return regOf(extra);
