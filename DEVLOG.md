@@ -2,6 +2,24 @@
 
 Newest entries first.
 
+## 2026-12-12 — Optimization, phase 5: HTML built from user data checked
+
+**What:** (details in `docs/optimization/06-escaping.md`)
+- Every interpolation in the HTML of the app classified: texts of the app, numbers, dates checked by `isDate`, and
+  text from the user, which is always escaped. The only free text a backup can carry is the pill id. No hole found,
+  so the app code is unchanged.
+- Two new user flows: a pasted backup and saved data with `</textarea></select>"><img onerror…><script>` in every
+  string field. A watcher records any foreign element or `on…` attribute while every section and sheet is opened.
+
+**Why:** the pages are built as text into `innerHTML`, and a backup can be pasted from anywhere.
+
+**Files:** `scripts/test-e2e.mjs`, `docs/optimization/06-escaping.md`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run test:e2e`: 34 of 34 snapshots identical, 19 of 19 flows passed; removing an `esc()` makes them fail
+- `node scripts/shots.mjs --a11y`: ok; screenshots: no overflow, no console errors
+
 ## 2026-12-12 — Optimization, phase 4: `app.js` split into views, dialogs and icons
 
 **What:** (details in `docs/optimization/05-modules.md`)
