@@ -177,6 +177,14 @@ const FLOWS = {
     await tap(page, `[data-n="${day}"]`);
     assert.equal(await page.getAttribute(`[data-n="${day}"]`, 'aria-pressed'), 'true');
     assert.ok((await text(page, '.cal-detail strong')).startsWith(IT.fmtLong(day)));
+    assert.equal(await focus(page), 'calDay');   // focus stays on the tapped day
+    // a tap updates the grid in place: after a few taps (today, an earlier pack, the expected period) the card must be
+    // what a full render draws, which opening a sheet forces
+    for (const d of [15, 28, 3, 10]) await tap(page, `[data-n="${Date.UTC(2026, 10, d) / 864e5}"]`);
+    const card = () => page.$eval('.cal-card', e => e.outerHTML);
+    const patched = await card();
+    await tap(page, '#pill-chip');
+    assert.equal(await card(), patched);
     return page;
   },
   async 'language: English'(b) {
@@ -226,6 +234,23 @@ const FLOWS = {
     assert.equal(await text(page, '#top-title'), IT.tabs.history);
     assert.equal(await focus(page), 'edit:2026-11-01');
     assert.equal(await page.$$eval('.li-warn', l => l.length), 3);
+    return page;
+  },
+  async 'a sheet opens over the page without building it again, and opens empty again'(b) {
+    const { page } = await open(b, dev, LONG, '2026-11-15');
+    await tab('history')(page);
+    await page.$eval('.list.ruled li', li => { li.mark = 1; });
+    await tap(page, '[data-a="addOpen"]');
+    assert.equal(await page.$eval('.list.ruled li', li => li.mark), 1);   // the 30 rows stayed
+    await page.fill('#add-date', '2024-01-07');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+    await tap(page, '[data-a="addOpen"]');
+    assert.equal(await page.inputValue('#add-date'), '');
+    await tap(page, '[data-a="closeDialog"]');
+    assert.equal(await page.$('#dlg'), null);
+    assert.equal(await focus(page), 'addOpen');
+    assert.equal((await saved(page)).blisters.length, 30);
     return page;
   },
   async 'dialogs close and give focus back'(b) {
