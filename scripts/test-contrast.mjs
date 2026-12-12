@@ -20,6 +20,13 @@ const light = tokens(lightBlock), dark = { ...light, ...tokens(darkBlock) };
 assert.ok(Object.keys(light).length >= 25, 'light theme tokens found');
 assert.ok(Object.keys(tokens(darkBlock)).length >= 25, 'dark theme tokens found');
 
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+// A colour at `alpha` (0-1) drawn over an opaque background, as color-mix(in srgb, c N%, transparent) or opacity do.
+export const over = (hex, alpha, bg) =>
+  '#' + rgb(hex).map((v, i) => Math.round(v * alpha + rgb(bg)[i] * (1 - alpha)).toString(16).padStart(2, '0')).join('');
+assert.equal(over('#000000', 0.5, '#ffffff'), '#808080');
+assert.equal(over('#123456', 1, '#ffffff'), '#123456');
+
 const lum = hex => {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
     .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -75,5 +82,60 @@ const PAIRS = [
 ];
 for (const theme of ['light', 'dark']) for (const [fg, bg, min, where] of PAIRS) check(theme, where, fg, bg, min, where);
 
+// 3. Translucent colours. The amounts are read from styles.css, so changing them re-runs the check.
+const plain = css.replace(/\/\*[\s\S]*?\*\//g, '');
+function body(sel) {
+  const m = rules.find(([, s]) => s.trim() === sel);
+  assert.ok(m, `rule ${sel} found`);
+  return m[2];
+}
+// The share of a token in `color-mix(in srgb, var(--md-sys-color-X) N%, transparent)` set on `prop` of a rule.
+function mixed(sel, prop) {
+  const m = body(sel).match(new RegExp(`(?:^|;)\\s*${prop}:\\s*color-mix\\(in srgb, var\\(--md-sys-color-([a-z-]+)\\) (\\d+)%, transparent\\)`));
+  assert.ok(m, `${sel} sets ${prop} with color-mix`);
+  return [m[1], Number(m[2]) / 100];
+}
+function opacity(sel) {
+  const m = body(sel).match(/(?:^|;)\s*opacity:\s*([\d.]+)\s*(?:;|$)/);
+  assert.ok(m, `${sel} sets opacity`);
+  return Number(m[1]);
+}
+let mixes = 0;
+function checkHex(theme, where, fgHex, bgHex, min) {
+  mixes++;
+  const r = ratio(fgHex, bgHex);
+  if (r < min) failures.push(`${theme} ${where}: ${fgHex} on ${bgHex} is ${r.toFixed(2)}:1, needs ${min}:1`);
+}
+const [takenTok, takenA] = mixed('.pill.taken', 'color');
+const [skipTok, skipA] = mixed('.pill.skip', 'color');
+const [flashTok, flashA] = mixed('.li.flash', '--flash');
+const projA = opacity('.d.proj::before');
+assert.match(body('.pill.skip'), /background: transparent/, '.pill.skip draws no fill, so its number sits on the card');
+for (const theme of ['light', 'dark']) {
+  const t = theme === 'light' ? light : dark, card = t['surface-container-low'];
+  // Today: numbers of taken pills and of skipped placebo or break days, on the card (their cells have no fill).
+  checkHex(theme, 'taken pill number', over(t[takenTok], takenA, card), card, 4.5);
+  checkHex(theme, 'skipped pill number and strike', over(t[skipTok], skipA, card), card, 4.5);
+  // Calendar: forecast bands are drawn at `projA` over the card; the day numbers sit on top at full strength.
+  const active = over(t['secondary-container'], projA, card), placebo = over(t['surface-container-highest'], projA, card);
+  checkHex(theme, 'forecast pill-day number', t['on-secondary-container'], active, 4.5);
+  checkHex(theme, 'forecast placebo-day number', t['on-surface'], placebo, 4.5);
+  checkHex(theme, 'forecast period number (on pill band)', t.primary, active, 4.5);
+  checkHex(theme, 'forecast period number (on placebo band)', t.primary, placebo, 4.5);
+  // History: the row flashed after the Today overlap hint, at the most tinted moment of the animation.
+  const flash = over(t[flashTok], flashA, card);
+  checkHex(theme, 'flashed row title', t['on-surface'], flash, 4.5);
+  checkHex(theme, 'flashed row subtitle and date', t['on-surface-variant'], flash, 4.5);
+  checkHex(theme, 'flashed row overlap icon', t.tertiary, flash, 3);
+}
+// Every color-mix() must be checked above or be a known state layer or shadow, which carries no text of its own.
+const KNOWN_MIXES = ['--shadow-3', '.pill-chip:active', 'button.li:active', '.snack-btn:hover', '.pill.taken', '.pill.skip', '.li.flash'];
+for (const [, sel, b] of plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+  if (!b.includes('color-mix(')) continue;
+  const name = b.includes('--shadow-3:') && !b.includes('--shadow-3: var') ? '--shadow-3' : sel.trim();
+  if (name.startsWith(':root') || name.startsWith('@media')) continue;
+  assert.ok(KNOWN_MIXES.includes(name), `color-mix() in ${name} is not covered by the contrast check: add it to section 3`);
+}
+
 assert.deepEqual(failures, [], `contrast too low:\n${failures.join('\n')}`);
-console.log(`All contrast checks passed (${found} rules and ${PAIRS.length} pairs, light and dark).`);
+console.log(`All contrast checks passed (${found} rules, ${PAIRS.length} pairs and ${mixes / 2} blended colours, light and dark).`);

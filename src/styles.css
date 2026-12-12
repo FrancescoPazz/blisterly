@@ -229,11 +229,13 @@ body.fab-small .fab-label { max-width: 0; opacity: 0; }
 }
 .pill.pl { background: var(--md-sys-color-surface-container-lowest); color: var(--md-sys-color-on-surface-variant); box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); }
 .pill.br { background: transparent; color: var(--md-sys-color-on-surface-variant); border: 1.5px dotted var(--md-sys-color-outline); }   /* tablet-free day: no tablet */
-.pill.taken { background: transparent; color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 65%, transparent); border: 1.5px dashed var(--md-sys-color-outline-variant); }   /* empty blister cell */
+.pill.taken { background: transparent; color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 80%, transparent); border: 1.5px dashed var(--md-sys-color-outline-variant); }   /* empty blister cell */
 .pill.flow { box-shadow: inset 0 0 0 2px var(--md-sys-color-primary); }
-.pill.skip { opacity: .45; }
+/* Skipped placebo or break days: an empty cell crossed out. Explicit colours rather than opacity keep the number
+   at 4.5:1 or more (scripts/test-contrast.mjs) */
+.pill.skip { background: transparent; color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 80%, transparent); box-shadow: none; border: 1.5px dashed var(--md-sys-color-outline-variant); }
 .pill.skip::after { content: ""; position: absolute; left: 18%; right: 18%; top: 50%; height: 1.5px; background: currentColor; transform: rotate(-35deg); }
-.pill.now { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); box-shadow: 0 0 0 3px var(--md-sys-color-surface-container-low), 0 0 0 5px var(--md-sys-color-primary); }
+.pill.now { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border: 0; box-shadow: 0 0 0 3px var(--md-sys-color-surface-container-low), 0 0 0 5px var(--md-sys-color-primary); }
 
 /* ---------- lists ---------- */
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
