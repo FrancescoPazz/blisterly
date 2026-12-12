@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { d2n, n2d, compute, buildMap, planNotifications, applyAnswer, parseBackup, normalizeState, KIND, nextRx, shiftRx, rxStarts, choosePill } from '../src/logic.js';
 import { strings, pickLang } from '../src/i18n.js';
-import { overlappingPack, overlapCount, newestOverlapping, packsByYear, isTimeOfDay } from '../src/checks.js';
+import { overlappingPack, overlapsOf, overlapCount, newestOverlapping, packsByYear, isTimeOfDay } from '../src/checks.js';
 import { packWindow, FULL_PACK_MAX } from '../src/packview.js';
 import { loadStored, STORE_KEY, UNREADABLE_KEY } from '../src/store.js';
 import { PRODUCTS, GENERIC, MIGRATED, CUSTOM, LIMITS, findPill, pillOf, packRegimen, validCustom, currentPill } from '../src/pills.js';
@@ -375,6 +375,32 @@ assert.equal(newestOverlapping([{ start: '2026-09-10', placebo: true }, ...packs
 assert.equal(newestOverlapping(packs), null);
 assert.equal(newestOverlapping([]), null);
 assert.equal(newestOverlapping(undefined), null);
+
+// overlapsOf finds in one pass what overlappingPack finds for each pack: 1000 random diaries, with packs of every
+// length, the same start twice, ties at equal distance and broken entries.
+{
+  let seed = 7;
+  const rnd = k => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % k; };
+  const day0 = d2n('2025-01-01');
+  for (let r = 0; r < 1000; r++) {
+    const list = Array.from({ length: rnd(25) }, () => {
+      const x = rnd(40);
+      if (x === 0) return null;
+      if (x === 1) return { start: 'bad', placebo: true };
+      const b = { start: n2d(day0 + rnd(400)), placebo: true };
+      if (x > 3) b.active = [7, 21, 24, 26, 28, 84][rnd(6)];
+      return b;
+    });
+    const map = overlapsOf(list);
+    for (const b of list) {
+      if (!b || b.start === 'bad') { assert.ok(!map.has(b)); continue; }
+      assert.equal(map.get(b), overlappingPack(list, b.start, null, b.active || 24), `diary ${r}, pack ${b.start}`);
+    }
+    const flagged = list.filter(b => b && overlappingPack(list, b.start, null, b.active || 24));
+    assert.equal(overlapCount(list), flagged.length);
+    assert.equal(newestOverlapping(list), flagged.length ? flagged.map(b => b.start).sort().pop() : null);
+  }
+}
 
 // History year groups: newest year first, newest pack first inside each year, bad entries left out.
 const byYear = packsByYear([{ start: '2025-11-03', placebo: true }, { start: '2026-01-26', placebo: false }, null,

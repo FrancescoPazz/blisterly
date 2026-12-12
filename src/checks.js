@@ -22,17 +22,46 @@ export function overlappingPack(blisters, start, ignore = null, active = 24) {
   return best;
 }
 
+/**
+ * For every recorded pack, the start of the pack it overlaps (as overlappingPack(blisters, b.start, null, active of b)
+ * gives it), or null: a Map from the pack object to that start. One pass over the packs sorted by date, so ten years of
+ * diary cost about as much as one: an earlier pack can only reach a later one within its active tablets, so the search
+ * back stops after the longest run of active tablets in the diary, and only the next pack can be reached forwards.
+ * On a tie the pack listed first in `blisters` wins, as in overlappingPack.
+ */
+export function overlapsOf(blisters) {
+  const list = (blisters || []).map((b, i) => (b && isDay(b.start) ? { b, i, n: d2n(b.start), a: activeOf(b) } : null)).filter(Boolean);
+  const sorted = list.slice().sort((x, y) => x.n - y.n || x.i - y.i);
+  const reach = Math.max(0, ...list.map(x => x.a)), out = new Map();
+  sorted.forEach((x, k) => {
+    let best = null;
+    const better = (y, g) => !best || g < best.g || (g === best.g && y.i < best.y.i);
+    for (let j = k - 1; j >= 0 && x.n - sorted[j].n < reach; j--) {   // earlier packs whose active tablets reach x
+      const y = sorted[j], g = x.n - y.n;
+      if (g > 0 && g < y.a && better(y, g)) best = { y, g };
+    }
+    for (let j = k + 1; j < sorted.length; j++) {   // the next start after x, if x's active tablets reach it
+      const y = sorted[j], g = y.n - x.n;
+      if (g === 0) continue;
+      if (g < x.a) { for (let h = j; h < sorted.length && sorted[h].n === y.n; h++) if (better(sorted[h], g)) best = { y: sorted[h], g }; }
+      break;
+    }
+    out.set(x.b, best ? best.y.b.start : null);
+  });
+  return out;
+}
+
 /** How many recorded packs overlap another one (the packs History flags), so the Today screen can point to them. */
 export function overlapCount(blisters) {
-  return (blisters || []).filter(b => b && overlappingPack(blisters, b.start, null, activeOf(b))).length;
+  let n = 0;
+  for (const s of overlapsOf(blisters).values()) if (s) n++;
+  return n;
 }
 
 /** Start of the newest flagged pack, the first one in History (newest first), or null when no packs overlap. */
 export function newestOverlapping(blisters) {
   let best = null;
-  for (const b of blisters || []) {
-    if (b && overlappingPack(blisters, b.start, null, activeOf(b)) && (best === null || b.start > best)) best = b.start;
-  }
+  for (const [b, s] of overlapsOf(blisters)) if (s && (best === null || b.start > best)) best = b.start;
   return best;
 }
 
