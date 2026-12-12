@@ -2,6 +2,29 @@
 
 Newest entries first.
 
+## 2026-12-12 — Plan for the code optimization
+
+**What:** `docs/optimization/roadmap.md` (in Italian, like the redesign brief) plans the optimization of the code in
+nine phases. The rules are those of the redesign, plus one: every phase must keep the DOM of every scene byte-identical
+and pass end-to-end user flows. Its starting numbers are measured:
+- the bundle by module: interface 36.5 KB, strings 27.9, pill catalog 22.8, icons 19.5, Capacitor 15;
+- the pack-overlap checks cost 8 ms per render with 130 packs on desktop, because they are quadratic;
+- reminders are all cancelled and up to 60 rescheduled on every save, resume and day change;
+- `app.js` has 963 lines and 13 mutable globals.
+
+The same commit fixes `docs/design/REPORT.md`, which said `@fontsource-variable/roboto-flex` is a runtime dependency:
+it is a devDependency.
+
+**Why:** the user asked for a code optimization roadmap with the same rules as the redesign.
+
+**Files:** `docs/optimization/roadmap.md` (new), `docs/design/REPORT.md`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- The measurements in the plan come from an esbuild metafile and a Node benchmark of `compute`, `buildMap`,
+  `planNotifications` and the overlap checks with 6, 30 and 130 packs.
+
 ## 2026-12-11 — Redesign, phase 7: polish
 
 **What:**

@@ -80,9 +80,6 @@ No change had to be reverted, so there is no `KNOWN-ISSUES.md`. Things that rema
    behaviour of `<input type="time">` and did not change.
 6. **The README screenshots were reduced to 256 colours with Pillow** after `shots.mjs --readme`, to keep the
    repository light. This step is not in the script.
-7. `@fontsource-variable/roboto-flex` stays in `dependencies`, although only `scripts/subset-font.py` reads it now.
-   It is not shipped, so it was left where it was.
-
 ## Branches and commits
 
 All branches are local and merged into `redesign` with `--no-ff` after `npm test` and `npm run build` passed:
