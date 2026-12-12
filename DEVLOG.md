@@ -2,6 +2,29 @@
 
 Newest entries first.
 
+## 2026-12-12 — Optimization, phase 6: icons prepared at build time and a compact catalog
+
+**What:** (details in `docs/optimization/07-bundle.md`)
+- An esbuild plugin in `scripts/build.mjs` removes `xmlns`, `width` and `height` from the icons and adds their class
+  and `aria-hidden` at build time; `icon()` is a lookup.
+- `src/catalog.js` is written in a compact form by the new `scripts/catalog-format.mjs` (one array per pill, leaflet
+  links as two numbers, ingredients written once). The current file was converted without network, and the decoded
+  list is equal to the old one.
+- The texts stay in one file: one language alone is not measurably faster to load.
+
+`www/app.js` goes from 135,332 to 117,106 bytes (gzip 39,635 to 39,179).
+
+**Why:** less code to download into the APK and to parse at every start.
+
+**Files:** `scripts/build.mjs`, `scripts/bench.mjs`, `scripts/catalog-format.mjs` (new), `scripts/pills.mjs`,
+`scripts/test-logic.mjs`, `src/icons.js`, `src/catalog.js`, `scripts/golden/*`, `docs/optimization/07-bundle.md`,
+`docs/optimization/shots/06-*.json`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok, with a round-trip test of the catalog format
+- `npm run test:e2e`: 34 of 34 snapshots identical after the declared update (icon attributes), 19 of 19 flows
+- `node scripts/shots.mjs --a11y`: ok; 68 screenshots pixel-identical to phase 5
+
 ## 2026-12-12 — Optimization, phase 5: HTML built from user data checked
 
 **What:** (details in `docs/optimization/06-escaping.md`)
