@@ -99,6 +99,9 @@ di qualunque modifica.
 - Test: oltre a quelli che esistono, un confronto tra la vecchia e la nuova versione su 1000 diari casuali (stesso
   output).
 - Obiettivo: meno di 0,5 ms con 130 blister.
+- Aggiunto dopo la Fase 0, che ha profilato i render: `date()` in `i18n.js` crea un formattatore `Intl` a ogni chiamata
+  ed è il 48 % del render dello Storico (381–426 ms con 130 blister, CPU 4×). Crea un `Intl.DateTimeFormat` per
+  formato e lingua, una volta sola in `strings()`.
 - `compute` e `buildMap` non si memorizzano: costano meno di 0,12 ms, quindi la cache sarebbe solo codice in più.
 
 ### Fase 2: render mirato (`optimize-02-render`)

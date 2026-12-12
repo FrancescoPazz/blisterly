@@ -296,6 +296,12 @@ body.fab-small .fab-label { transform: translateX(24px); opacity: 0; pointer-eve
 .li > :last-child:not(:nth-child(2)) { margin-left: auto; }
 .list > li + li > .li, .list > .li + .li { border-top: 1px solid var(--md-sys-color-outline-variant); }
 .ruled { border-top: 1px solid var(--md-sys-color-outline-variant); border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+/* Long histories (History only, the page with the FAB): rows off screen are not laid out until they come near it. That also clips what spills out of a
+   row (focus rings, the History flash) unless overflow-clip-margin leaves room, so the WebViews without
+   overflow-clip-margin (before Chrome 90) lay out every row as before. */
+@supports (overflow-clip-margin: 1px) {
+  .has-fab .ruled > .li { content-visibility: auto; contain-intrinsic-size: 80px; contain-intrinsic-size: auto 80px; overflow-clip-margin: 24px; }
+}
 .li-acts { display: flex; align-items: center; gap: 0; }
 .li-acts .icon-btn:last-child { margin-right: calc(-1 * var(--sp-3)); }
 .li-acts .icon-btn .i { width: 22px; height: 22px; }
@@ -341,7 +347,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 /* ---------- calendar ---------- */
 .cal-card { overflow-x: clip; }
 .cal-head h2::first-letter { text-transform: uppercase; }
-.cal-head .row { flex-wrap: nowrap; }
+.cal-head .row { flex-wrap: nowrap; gap: 0; }
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px; touch-action: pan-y; }
 .dow { text-align: center; font-size: 12px; line-height: 32px; font-weight: 650; font-stretch: var(--narrow); color: var(--md-sys-color-on-surface-variant); }
 .d { position: relative; min-height: 52px; display: grid; place-items: center; padding: 0 0 8px; border: 0; background: none; width: 100%; -webkit-tap-highlight-color: transparent; }
@@ -432,6 +438,7 @@ input.time { width: 8.5em; }                /* field-sizing does not apply to th
 /* ---------- first launch ---------- */
 .setup { padding-top: var(--sp-2); display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-6); }
 .setup .card { align-self: stretch; }
+.setup .page-head { padding: 0; }
 .setup-pack { width: min(100%, 280px); padding: var(--sp-4) var(--sp-3); transform: rotate(-4deg); margin: var(--sp-2) 0 0 var(--sp-2); }   /* a small pack, the app's mark */
 .setup-pack .blister { gap: var(--sp-2) 6px; }
 

@@ -149,6 +149,7 @@ Servono Node.js 22, JDK 21 e l'SDK Android, che si installa con Android Studio. 
 ```bash
 npm install      # una volta sola
 npm test         # calcoli sulle date, traduzioni e contrasto dei colori
+npm run check    # tutto prima di un commit: test, codice inutilizzato, percorsi dell'utente in Chromium, accessibilità
 npm run build    # crea www/; aprendo www/index.html vedi l'interfaccia nel browser, senza notifiche
 npm run sync     # build e copia di www/ nel progetto Android
 npm run open     # apre android/ in Android Studio
@@ -192,19 +193,26 @@ notifiche vengono riprogrammate con i nuovi testi.
 |---|---|
 | `src/logic.js` | Calcoli: giorno del blister, placebo e pause, cicli previsti e saltati, ricetta, programma delle notifiche, risposte, cambio di pillola |
 | `src/pills.js` | Le pillole che l'app conosce: l'elenco, gli schemi generici e la pillola personalizzata |
-| `src/catalog.js` | L'elenco delle pillole, generato da `npm run pills` (non si modifica a mano) |
+| `src/catalog.js` | L'elenco delle pillole in forma compatta, generato da `npm run pills` (non si modifica a mano) |
 | `src/i18n.js` | Testi in italiano e inglese, formati delle date |
-| `src/app.js` | Interfaccia, salvataggio sul telefono, notifiche e pulsanti |
+| `src/app.js` | Stato, pulsanti e gesti, salvataggio sul telefono, disegno dello schermo |
+| `src/views.js`, `src/dialogs.js` | Le quattro sezioni e la prima schermata; i fogli e i dialog (HTML, senza DOM) |
+| `src/icons.js` | Le icone Material Symbols usate dall'app |
+| `src/reminders.js` | Le notifiche da programmare, e quelle di Android tenute allineate |
 | `src/checks.js`, `src/store.js` | Controlli sulle date inserite, lettura del diario salvato |
 | `src/index.html`, `src/styles.css` | Pagina e stile, con i token di colori, forme, spazi e movimento in cima al CSS |
 | `scripts/pills.mjs`, `scripts/pills-checked.json` | Crea l'elenco delle pillole dagli open data AIFA, solo con le pillole controllate a mano nel foglietto |
+| `scripts/catalog-format.mjs` | La forma compatta di `src/catalog.js` |
 | `scripts/test-logic.mjs` | Test (`npm test`) |
 | `scripts/test-contrast.mjs` | Controllo del contrasto nel tema chiaro e scuro (`npm test`) |
+| `scripts/test-e2e.mjs`, `scripts/golden/` | Percorsi dell'utente in Chromium e l'HTML salvato di ogni schermata (`npm run test:e2e`) |
+| `scripts/unused.mjs` | Cerca export e testi che nessuno usa (`npm run check`) |
+| `scripts/bench.mjs` | Peso di ogni modulo nel bundle e velocità dei calcoli |
 | `scripts/build.mjs` | Crea la cartella `www/` che va nell'app (minificata) |
 | `scripts/subset-font.py`, `src/fonts/` | Riduce Roboto Flex all'alfabeto latino e agli assi usati dall'app (Python, si lancia a mano) |
 | `scripts/shots.mjs` | Screenshot e misure con Playwright, anche quelli di questo README (`--readme`) |
 | `assets/` | Icona e schermata di avvio, disegnate da `scripts/draw-icons.py`; `npm run icons` ne ricava i file Android |
-| `docs/` | Logo e screenshot di questo README; in `docs/design/` ci sono le note della riprogettazione |
+| `docs/` | Logo e screenshot di questo README; in `docs/design/` ci sono le note della riprogettazione, in `docs/optimization/` quelle dell'ottimizzazione del codice |
 | `android/` | Progetto Android generato da Capacitor |
 | `.github/workflows/build-apk.yml` | Build dell'APK su GitHub |
 

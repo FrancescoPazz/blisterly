@@ -7,6 +7,9 @@
 //   node scripts/shots.mjs --pages <dir> <out> [width]   static pages (mockups, design system), light and dark
 //   node scripts/shots.mjs --a11y               every scene in Italian and English, light, dark, 360 px and 200 %: controls without a
 //                                           name, touch targets under 48 px, icons not hidden from TalkBack, overflow, errors
+//   node scripts/shots.mjs --dom [--check]     the HTML of every scene, Italian and English, in scripts/golden/; with --check
+//                                           it is compared with the saved one instead (the safety net of the optimization)
+//   node scripts/shots.mjs --render [file]     time of one action (tap to layout), CPU 4x, median of 30 taps
 //   node scripts/shots.mjs --readme             the README screenshots in docs/screenshots/{it,en}/ (360x800 at 1.5x)
 // Run `npm run build` first. The diary is a made-up sample; the clock is fixed so every run draws the same days.
 import { chromium, devices } from 'playwright';
@@ -33,13 +36,16 @@ const DIARY = lang => ({
     { ...yasmin, start: '2026-11-01', placebo: null },
   ],
 });
-// 30 packs back to back, for scrolling History
-const LONG = lang => {
+// n packs back to back, the last one started on 15 November 2026: 30 for scrolling History, 130 (ten years) for timing
+const LONG = (lang, n = 30) => {
   const d = DIARY(lang), b = [];
-  let t = Date.UTC(2024, 7, 25);
-  for (let i = 0; i < 30; i++) { b.push({ ...yasmin, start: new Date(t).toISOString().slice(0, 10), placebo: i === 29 ? null : true }); t += 28 * 864e5; }
+  let t = Date.UTC(2026, 10, 15) - (n - 1) * 28 * 864e5;
+  for (let i = 0; i < n; i++) { b.push({ ...yasmin, start: new Date(t).toISOString().slice(0, 10), placebo: i === n - 1 ? null : true }); t += 28 * 864e5; }
   d.blisters = b; return d;
 };
+const DECADE = lang => LONG(lang, 130);
+// A pack typed with the wrong date: it overlaps the packs before and after it (Today's hint, History's warnings)
+const OVERLAP = lang => { const d = DIARY(lang); d.blisters.splice(5, 0, { ...yasmin, start: '2026-10-20', placebo: true }); return d; };
 const CUSTOM84 = lang => ({ ...DIARY(lang), settings: { ...DIARY(lang).settings, pill: 'custom', custom: { active: 84, off: 7, pause: true } },
   blisters: [{ pill: 'custom', active: 84, off: 7, pause: true, period: true, start: '2026-10-17', placebo: null }] });
 
@@ -70,6 +76,8 @@ const SCENES = [
   ['calendar', DIARY, '2026-11-15', tab('calendar'), true],
   ['history', DIARY, '2026-11-15', tab('history'), true],
   ['settings', DIARY, '2026-11-15', tab('settings'), true],
+  ['overlap-today', OVERLAP, '2026-11-15', null, true],
+  ['overlap-history', OVERLAP, '2026-11-15', tab('history'), true],
   ['sheet-add', DIARY, '2026-11-15', async p => { await tab('history')(p); await tap(p, '[data-a="addOpen"]'); }],
   ['sheet-picker', DIARY, '2026-11-15', async p => { await tab('settings')(p); await tap(p, '[data-a="pillsOpen"]'); }],
   ['sheet-info', DIARY, '2026-11-15', async p => { await tap(p, '#pill-chip'); }],
@@ -92,12 +100,15 @@ async function open(browser, v, diary, date, opts = {}) {
     class D extends R { constructor(...a) { if (a.length) super(...a); else super(fixed); } static now() { return fixed; } }
     window.Date = D;
   }, `${date}T10:00:00`);
-  await page.addInitScript(([k, v]) => { localStorage.clear(); if (v) localStorage.setItem(k, v); }, [KEY, diary ? JSON.stringify(diary(v.lang)) : null]);
+  // a diary function may also return raw text, to test saved data the app cannot read
+  const saved = diary ? diary(v.lang) : null;
+  await page.addInitScript(([k, s]) => { localStorage.clear(); if (s) localStorage.setItem(k, s); }, [KEY, saved === null ? null : typeof saved === 'string' ? saved : JSON.stringify(saved)]);
   if (v.textZoom) await page.route('**/styles.css', r => r.fulfill({ contentType: 'text/css', body: zoomCss(readFileSync(join(root, 'www/styles.css'), 'utf8'), v.textZoom) }));
   if (opts.before) await opts.before(page);
   await page.goto(URL_);
   await page.waitForSelector('#app > *');
   await page.evaluate(() => document.fonts.ready);
+  page.errorsSeen = errors;   // for the end-to-end tests
   return { ctx, page, errors };
 }
 
@@ -212,7 +223,80 @@ async function a11y() {
   if (problems.size) { console.log([...problems].join('\n')); process.exitCode = 1; } else console.log('Every control has a name and a 48 px target; no overflow, no errors.');
 }
 
+// The rendered HTML of every scene: top bar, page (with the open dialog), nav bar and snackbar, one tag per line so a
+// difference is easy to read. The date is fixed and motion reduced, so two runs of the same code give the same text.
+const GOLDEN = join(root, 'scripts/golden');
+async function domOf(browser, lang, scene) {
+  const [, diary, date, steps] = SCENES.find(s => s[0] === scene);
+  const { ctx, page, errors } = await open(browser, { device: devices['Pixel 7'], scheme: 'light', lang }, diary, date, { dpr: 1 });
+  blocked = [];
+  if (steps) await steps(page);
+  await page.waitForTimeout(150);
+  const html = await page.evaluate(() => ['.top-bar', '#app', '#nav', '#snackbar', '#err'].map(s => document.querySelector(s).outerHTML).join('\n'));
+  await ctx.close();
+  return { html: html.replace(/>\s*</g, '>\n<') + '\n', problems: [...blocked, ...errors] };
+}
+async function dom(check) {
+  const browser = await chromium.launch();
+  mkdirSync(GOLDEN, { recursive: true });
+  const problems = [];
+  let same = 0;
+  for (const lang of ['it', 'en']) for (const [scene] of SCENES) {
+    const file = join(GOLDEN, `${lang}-${scene}.html`), { html, problems: p } = await domOf(browser, lang, scene);
+    for (const x of p) problems.push(`${lang}-${scene}: ${x}`);
+    if (!check) { writeFileSync(file, html); continue; }
+    const old = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    if (old === html) { same++; continue; }
+    const a = old.split('\n'), b = html.split('\n'); let i = 0;
+    while (a[i] === b[i]) i++;
+    problems.push(`${lang}-${scene}: differs at line ${i + 1}\n  saved: ${(a[i] || '').slice(0, 200)}\n  now:   ${(b[i] || '').slice(0, 200)}`);
+  }
+  await browser.close();
+  const n = SCENES.length * 2;
+  if (check) console.log(`DOM of ${same} of ${n} scenes identical to scripts/golden/.`);
+  else console.log(`DOM of ${n} scenes saved in scripts/golden/.`);
+  if (problems.length) { console.log(problems.join('\n')); process.exitCode = 1; }
+}
+
 /* ---------- measurements ---------- */
+// How long one action takes, from the tap to the new layout (the click handler with its render, then style and
+// layout), with the CPU slowed down 4x: the median of 30 taps. Steadier than counting frames.
+const RENDER = [
+  ['today, 6 packs', DIARY, null, '[data-a="tab"][data-tab="today"]'],
+  ['today, 130 packs', DECADE, null, '[data-a="tab"][data-tab="today"]'],
+  ['history, 130 packs', DECADE, tab('history'), '[data-a="tab"][data-tab="history"]'],
+  ['calendar, tap a day', DIARY, tab('calendar'), '.cal .d:not(.sel)'],
+  ['calendar, next month', DIARY, tab('calendar'), '[data-a="monthNext"]'],
+  ['settings', DIARY, tab('settings'), '[data-a="tab"][data-tab="settings"]'],
+  // pairs of taps, taken in turn
+  ['history 130, open and close the add sheet', DECADE, tab('history'), ['[data-a="addOpen"]', '#dlg [data-a="closeDialog"]']],
+  ['today and history in turn, 130 packs', DECADE, null, ['[data-a="tab"][data-tab="history"]', '[data-a="tab"][data-tab="today"]']],
+];
+async function renderTimes(file) {
+  const browser = await chromium.launch(), out = {};
+  for (const [name, diary, steps, sel] of RENDER) {
+    const { ctx, page } = await open(browser, VARIANTS['it-light'], diary, '2026-11-15');
+    if (steps) await steps(page);
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const runs = await page.evaluate(async s => {
+      const r = [];
+      for (let i = 0; i < 31; i++) {
+        const el = document.querySelector(Array.isArray(s) ? s[i % 2] : s), t = performance.now();
+        el.click(); void document.body.offsetHeight;
+        r.push(performance.now() - t);
+        await new Promise(f => requestAnimationFrame(() => setTimeout(f, 0)));
+      }
+      return r.slice(1).sort((a, b) => a - b);   // the first tap warms up
+    }, sel);
+    out[name] = +runs[15].toFixed(1);
+    console.log(`  ${name}: ${out[name]} ms (fastest ${runs[0].toFixed(1)}, slowest ${runs[29].toFixed(1)})`);
+    await ctx.close();
+  }
+  await browser.close();
+  if (file) writeFileSync(file, JSON.stringify(out, null, 1));
+}
+
 function sizes() {
   const out = {};
   const walk = d => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else { const b = readFileSync(p); out[p.slice(join(root, 'www').length + 1).replace(/\\/g, '/')] = { bytes: b.length, gzip: gzipSync(b).length }; } } };
@@ -297,8 +381,14 @@ async function pages(dir, out, width = 412) {
   console.log(problems.length ? problems.join('\n') : `Pages in ${dir} captured to ${out}.`);
 }
 
-const [a, b, c, d] = process.argv.slice(2);
-if (a === '--measure') await measure(b || 'measure.json');
+export { open, tap, tab, DIARY, LONG, SKIPPED, CUSTOM84, OVERLAP, SCENES, KEY, root };
+
+// Run as a script, not when imported by the end-to-end tests
+const [a, b, c, d] = import.meta.url === pathToFileURL(process.argv[1]).href ? process.argv.slice(2) : ['--imported'];
+if (a === '--imported') { /* used as a module */ }
+else if (a === '--dom') await dom(b === '--check');
+else if (a === '--render') await renderTimes(b);
+else if (a === '--measure') await measure(b || 'measure.json');
 else if (a === '--readme') await readme();
 else if (a === '--a11y') await a11y();
 else if (a === '--pages') await pages(b, c, Number(d) || 412);

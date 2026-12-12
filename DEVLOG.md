@@ -2,6 +2,15 @@
 
 Newest entries first.
 
+## 2026-12-12 — Redesign and optimization tried on a phone and merged
+
+**What:** a debug build of `optimize` (with the v2.0.37 fix) was installed on a Galaxy S22 with Android 16, next to
+the release app, and tried before the merge. `optimize` goes into `redesign` with PR #6 and `redesign` into `main`
+with PR #5, so `main` gets one push and the workflow publishes one release. The two reports and the roadmap no longer
+describe the work as local and untried; an old Android 7 WebView is still to be tried.
+
+**Files:** `docs/design/REPORT.md`, `docs/optimization/REPORT.md`, `ROADMAP.md`, `DEVLOG.md`.
+
 ## 2026-12-12 — v2.0.37 contrast fix merged into the redesign
 
 **What:** `origin/main` (v2.0.37, legible taken and skipped pills) merged into `redesign`. The redesign already checks
@@ -12,6 +21,220 @@ with its number in `on-surface-variant` on `--pocket` (checked at 4.5:1). The te
 back to opacity.
 
 **Checks:** `npm test`, `npm run build`; Today with a skipped placebo or break week in Chromium, light and dark: crossed-out pockets, numbers legible.
+
+## 2026-12-12 — Optimization, phase 8: final report
+
+**What:** `docs/optimization/REPORT.md`:
+- what each phase did, and the decisions and why;
+- `redesign` and `optimize` measured back to back;
+- open problems, what to try on a phone, the branches.
+
+Full page builds with 130 packs go from about 320 to 35 ms at CPU 4×, a calendar tap from 36 to 3 ms. The bundle is
+16 KB smaller, but 65 bytes larger compressed.
+
+**Why:** the roadmap ends with a report that can be read without the phase documents.
+
+**Files:** `docs/optimization/REPORT.md` (new), `docs/optimization/shots/08-final-*.json`,
+`docs/optimization/05-modules.md` (`app.js` has 513 lines, not 511), `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:** `npm run check` on `optimize` after the merge: ok.
+
+## 2026-12-12 — Optimization, phase 7: npm run check and a search for unused code
+
+**What:** (details in `docs/optimization/08-tooling.md`)
+- `npm run check` runs the tests, the unused-code search, the user flows with the snapshots and the accessibility
+  check, in that order.
+- New `scripts/unused.mjs`: exports of `src/` (except `logic.js`) that no other file uses, texts no code reads, texts
+  in one language only. It found `regFor`, now private to `dialogs.js`.
+- The file table of both READMEs lists the new modules and scripts; `npm run check` is next to `npm test`.
+
+**Why:** one command for everything that has to pass before a commit, and dead code found by a script, not by eye.
+
+**CI:** the GitHub workflow is unchanged (`npm test` and the APK build). The browser checks need a browser
+that Playwright downloads on every run, in a workflow meant to build and sign the APK; they run locally with
+`npm run check`.
+
+**Files:** `scripts/unused.mjs` (new), `package.json`, `src/dialogs.js`, `README.md`, `README.it.md`,
+`docs/optimization/08-tooling.md`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm run check`: ok (tests, unused code, 34 of 34 snapshots, 19 of 19 flows, accessibility)
+- screenshots: no overflow, no console errors; bundle byte-identical
+
+## 2026-12-12 — Optimization, phase 6: icons prepared at build time and a compact catalog
+
+**What:** (details in `docs/optimization/07-bundle.md`)
+- An esbuild plugin in `scripts/build.mjs` removes `xmlns`, `width` and `height` from the icons and adds their class
+  and `aria-hidden` at build time; `icon()` is a lookup.
+- `src/catalog.js` is written in a compact form by the new `scripts/catalog-format.mjs` (one array per pill, leaflet
+  links as two numbers, ingredients written once). The current file was converted without network, and the decoded
+  list is equal to the old one.
+- The texts stay in one file: one language alone is not measurably faster to load.
+
+`www/app.js` goes from 135,332 to 117,106 bytes (gzip 39,635 to 39,179).
+
+**Why:** less code to download into the APK and to parse at every start.
+
+**Files:** `scripts/build.mjs`, `scripts/bench.mjs`, `scripts/catalog-format.mjs` (new), `scripts/pills.mjs`,
+`scripts/test-logic.mjs`, `src/icons.js`, `src/catalog.js`, `scripts/golden/*`, `docs/optimization/07-bundle.md`,
+`docs/optimization/shots/06-*.json`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok, with a round-trip test of the catalog format
+- `npm run test:e2e`: 34 of 34 snapshots identical after the declared update (icon attributes), 19 of 19 flows
+- `node scripts/shots.mjs --a11y`: ok; 68 screenshots pixel-identical to phase 5
+
+## 2026-12-12 — Optimization, phase 5: HTML built from user data checked
+
+**What:** (details in `docs/optimization/06-escaping.md`)
+- Every interpolation in the HTML of the app classified: texts of the app, numbers, dates checked by `isDate`, and
+  text from the user, which is always escaped. The only free text a backup can carry is the pill id. No hole found,
+  so the app code is unchanged.
+- Two new user flows: a pasted backup and saved data with `</textarea></select>"><img onerror…><script>` in every
+  string field. A watcher records any foreign element or `on…` attribute while every section and sheet is opened.
+
+**Why:** the pages are built as text into `innerHTML`, and a backup can be pasted from anywhere.
+
+**Files:** `scripts/test-e2e.mjs`, `docs/optimization/06-escaping.md`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run test:e2e`: 34 of 34 snapshots identical, 19 of 19 flows passed; removing an `esc()` makes them fail
+- `node scripts/shots.mjs --a11y`: ok; screenshots: no overflow, no console errors
+
+## 2026-12-12 — Optimization, phase 4: `app.js` split into views, dialogs and icons
+
+**What:** (details in `docs/optimization/05-modules.md`)
+- New `src/views.js` (the pages), `src/dialogs.js` (sheets and dialogs) and `src/icons.js` (the icons), moved from
+  `app.js` without rewriting. The views read a context that `render()` sets with `useContext()`; they have no DOM
+  access.
+- `reminders.js` also registers the notification texts and reads the permissions, with the plugin passed in.
+- The two inline styles became CSS rules; the reduced-motion check and the snackbar, FAB and swipe numbers are named.
+- The imports of `app.js` are in the order that compresses best.
+
+`app.js` goes from 974 to 513 lines (the target was 400: the handlers stay with the state they change).
+
+**Why:** a 974-line file mixed HTML, events and platform calls; the views can now be read and tested on their own.
+
+**Files:** `src/app.js`, `src/views.js`, `src/dialogs.js`, `src/icons.js` (new), `src/reminders.js`, `src/styles.css`,
+`scripts/test-logic.mjs`, `scripts/golden/{it,en}-{setup,calendar}.html`, `docs/optimization/05-modules.md`,
+`docs/optimization/shots/04-*.json`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok, with tests for `registerTexts` and `readPermissions`
+- `npm run test:e2e`: 34 of 34 snapshots identical after the declared update of 4 (inline styles), 17 of 17 flows
+- `node scripts/shots.mjs --a11y`: ok; 68 screenshots pixel-identical to phase 3
+- `www/app.js` gzip 39,635 B (phase 3: 39,698); render times unchanged within noise
+
+## 2026-12-12 — Optimization, phase 3: reminders scheduled again only when they change
+
+**What:** (details in `docs/optimization/04-reminders.md`)
+- New `src/reminders.js`, used by `app.js` for both scheduling and the test notification:
+  - `reminderList()` builds the notifications (pure, tested in Node);
+  - `CHANNEL` and `LOOK` hold the channel, the icon and the colour once;
+  - `syncReminders()` leaves the pending notifications alone when the list is the one it scheduled last time and the
+    same ids are pending.
+- Before, every save, every return to the foreground and every change of day cancelled and rescheduled up to 60
+  notifications.
+
+**Why:** the bridge calls to Android were made even when nothing had changed.
+
+**Files:** `src/reminders.js` (new), `src/app.js`, `scripts/test-logic.mjs`, `docs/optimization/04-reminders.md`,
+`docs/optimization/shots/03-measure.json`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+  - `reminderList` gives the same objects as the old code at four moments, in two languages;
+  - a fake plugin counts the calls: a return to the app with nothing changed only reads the pending notifications.
+- `npm run test:e2e`: 34 of 34 snapshots identical, 17 of 17 flows passed
+- `node scripts/shots.mjs --a11y`: ok; screenshots: no overflow, no console errors
+- not tried on a phone: to check before merging into `main` (see the phase document)
+
+## 2026-12-12 — Optimization, phase 2: targeted rendering
+
+**What:** (details in `docs/optimization/03-render.md`)
+- `render()` keeps the HTML it last put on screen. An unchanged page is not built again, and an unchanged open
+  dialog stays. When only the dialog changes, only the dialog is replaced.
+- A tapped calendar day updates its two cells and the details in place through the new `dayCell()`, which
+  `calendarView` also uses. Focus now stays on the tapped day; before, it fell back to the page.
+- History rows get `content-visibility: auto`, with `overflow-clip-margin` so focus rings and the row flash are not
+  clipped, inside `@supports`. Not applied to Settings, where it caused a layout shift.
+
+With CPU 4×, a calendar tap goes from 19.5 to 3.5 ms. Opening or closing a sheet over 130 packs goes from 133 to
+30 ms, and switching between Today and History with 130 packs from 107 to 38 ms.
+
+**Why:** after phase 1 most of the time was in rebuilding and laying out the whole page on every action.
+
+**Files:** `src/app.js`, `src/styles.css`, `scripts/test-e2e.mjs` (calendar check, new sheet flow),
+`scripts/shots.mjs` (render timings for alternating taps), `docs/optimization/03-render.md`,
+`docs/optimization/shots/`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run test:e2e`: 34 of 34 snapshots identical, 17 of 17 flows passed
+- `node scripts/shots.mjs --a11y`: ok
+- 68 screenshots identical, pixel by pixel, to phase 1's; no overflow, no console errors
+- layout shift 0 in every section and while scrolling History with 130 packs
+
+## 2026-12-12 — Optimization, phase 1: overlap checks in one pass, date formatters made once
+
+**What:** (details in `docs/optimization/02-checks.md`)
+- `overlapsOf()` in `src/checks.js` finds the overlapping packs of the whole diary in one pass over the packs sorted
+  by date, instead of comparing every pack with every other one at each render. `overlapCount`, `newestOverlapping`
+  and History use it.
+- `strings()` in `src/i18n.js` creates one `Intl.DateTimeFormat` per date format, once, instead of one per call
+  through `toLocaleDateString`.
+
+With CPU 4×, Today with 130 packs goes from 46.6 to 10.7 ms per render, History with 130 packs from 359 to 122 ms,
+and a tap on a calendar day from 35.6 to 17.6 ms.
+
+**Why:** the profile of phase 0 put half of the time of History in `toLocaleDateString` and most of the time of
+Today with a long diary in the quadratic overlap checks.
+
+**Files:** `src/checks.js`, `src/i18n.js`, `src/app.js` (History reads the map), `scripts/test-logic.mjs`
+(1000 random diaries checked against `overlappingPack`), `scripts/shots.mjs` (`OVERLAP` diary and two scenes),
+`scripts/test-e2e.mjs` (overlap hint flow), `scripts/golden/` (4 new snapshots, recorded with the old code),
+`scripts/bench.mjs`, `docs/optimization/02-checks.md`, `docs/optimization/shots/`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run test:e2e`: 34 of 34 snapshots identical, 16 of 16 flows passed
+- `node scripts/shots.mjs --a11y`: ok; screenshots: no overflow, no console errors
+- `node scripts/shots.mjs --render`, old and new build back to back: every action as fast or faster
+
+## 2026-12-12 — Optimization, phase 0: baseline and safety nets
+
+**What:** the safety nets and the measurements the next phases are judged against (details in
+`docs/optimization/01-baseline.md`). No app code changed.
+- **DOM snapshots.** `node scripts/shots.mjs --dom` saves the HTML of the 15 scenes, in Italian and English, in
+  `scripts/golden/` (30 files). `--dom --check` compares them byte for byte.
+- **User flows.** `scripts/test-e2e.mjs` runs 15 flows with Playwright on the built app: first launch, the two
+  questions, add, edit, delete and undo, pill switch, custom regimen, reminder time, calendar, language, backup,
+  unreadable data and closing dialogs. Each checks what is saved, the messages and focus, and fails on console
+  errors. `npm run test:e2e` builds, then runs both nets. Two mistakes put in on purpose (focus after a delete, a
+  class on the title) were caught by them.
+- **Measurements.**
+  - `scripts/bench.mjs` gives the bundle by module and timings of the pure functions with 6, 30 and 130 packs.
+  - `node scripts/shots.mjs --render` gives the tap-to-layout time per action, median of 30, CPU 4×.
+  - History with 130 packs takes 381–426 ms per render, and Today goes from 14–17 to 59–62 ms when the diary has 130
+    packs. A CPU profile puts the time in `date()` of `i18n.js` (a new `Intl` formatter per call) and in `d2n()`,
+    called by the overlap checks. The date fix is added to phase 1.
+- `scripts/shots.mjs` exports its helpers to the tests, runs its command line only as a script and accepts raw text
+  as saved data.
+
+**Why:** the roadmap requires behaviour to stay identical, proven by tests, and every phase to be measured against
+the same baseline.
+
+**Files:** `scripts/test-e2e.mjs`, `scripts/bench.mjs`, `scripts/golden/` (new), `scripts/shots.mjs`,
+`package.json` (`test:e2e`), `docs/optimization/01-baseline.md`, `docs/optimization/shots/00-baseline/`,
+`docs/optimization/roadmap.md`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- `npm run test:e2e`: 30 of 30 snapshots identical, 15 of 15 flows passed
+- `node scripts/shots.mjs --a11y`: ok
+- screenshots of 4 variants × 15 scenes (outside the repository): no overflow, no console errors
 
 ## 2026-12-12 — Plan for the code optimization
 
