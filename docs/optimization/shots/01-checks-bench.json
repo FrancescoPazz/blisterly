@@ -1,0 +1,43 @@
+{
+ "modules": {
+  "Capacitor": 15355,
+  "src/app.js": 37331,
+  "src/catalog.js": 23300,
+  "src/pills.js": 1106,
+  "src/logic.js": 6118,
+  "src/i18n.js": 28562,
+  "src/checks.js": 1310,
+  "src/packview.js": 193,
+  "src/store.js": 478,
+  "icons (SVG)": 19965
+ },
+ "functions": {
+  "6": {
+   "compute": 0.0087,
+   "buildMap": 0.0252,
+   "planNotifications": 0.0468,
+   "History rows (overlappingPack x n)": 0.0201,
+   "History rows in one pass (overlapsOf)": 0.0044,
+   "Today (overlapCount)": 0.0041,
+   "newestOverlapping": 0.0044
+  },
+  "30": {
+   "compute": 0.0278,
+   "buildMap": 0.0618,
+   "planNotifications": 0.0755,
+   "History rows (overlappingPack x n)": 0.4962,
+   "History rows in one pass (overlapsOf)": 0.0191,
+   "Today (overlapCount)": 0.0271,
+   "newestOverlapping": 0.0227
+  },
+  "130": {
+   "compute": 0.1033,
+   "buildMap": 0.2087,
+   "planNotifications": 0.1584,
+   "History rows (overlappingPack x n)": 13.2685,
+   "History rows in one pass (overlapsOf)": 0.0981,
+   "Today (overlapCount)": 0.1001,
+   "newestOverlapping": 0.1154
+  }
+ }
+}

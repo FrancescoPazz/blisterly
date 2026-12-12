@@ -2,6 +2,32 @@
 
 Newest entries first.
 
+## 2026-12-12 — Optimization, phase 1: overlap checks in one pass, date formatters made once
+
+**What:** (details in `docs/optimization/02-checks.md`)
+- `overlapsOf()` in `src/checks.js` finds the overlapping packs of the whole diary in one pass over the packs sorted
+  by date, instead of comparing every pack with every other one at each render. `overlapCount`, `newestOverlapping`
+  and History use it.
+- `strings()` in `src/i18n.js` creates one `Intl.DateTimeFormat` per date format, once, instead of one per call
+  through `toLocaleDateString`.
+
+With CPU 4×, Today with 130 packs goes from 46.6 to 10.7 ms per render, History with 130 packs from 359 to 122 ms,
+and a tap on a calendar day from 35.6 to 17.6 ms.
+
+**Why:** the profile of phase 0 put half of the time of History in `toLocaleDateString` and most of the time of
+Today with a long diary in the quadratic overlap checks.
+
+**Files:** `src/checks.js`, `src/i18n.js`, `src/app.js` (History reads the map), `scripts/test-logic.mjs`
+(1000 random diaries checked against `overlappingPack`), `scripts/shots.mjs` (`OVERLAP` diary and two scenes),
+`scripts/test-e2e.mjs` (overlap hint flow), `scripts/golden/` (4 new snapshots, recorded with the old code),
+`scripts/bench.mjs`, `docs/optimization/02-checks.md`, `docs/optimization/shots/`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run test:e2e`: 34 of 34 snapshots identical, 16 of 16 flows passed
+- `node scripts/shots.mjs --a11y`: ok; screenshots: no overflow, no console errors
+- `node scripts/shots.mjs --render`, old and new build back to back: every action as fast or faster
+
 ## 2026-12-12 — Optimization, phase 0: baseline and safety nets
 
 **What:** the safety nets and the measurements the next phases are judged against (details in
