@@ -3,13 +3,14 @@ import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { App } from '@capacitor/app';
-import { DAY, d2n, n2d, localToday, compute, buildMap, planNotifications, applyAnswer, parseBackup, nextRx, shiftRx, newPack, choosePill } from './logic.js';
+import { DAY, d2n, n2d, localToday, compute, buildMap, applyAnswer, parseBackup, nextRx, shiftRx, newPack, choosePill } from './logic.js';
 import { PRODUCTS, GENERIC, CUSTOM, LIMITS, PACKS_PER_RX, findPill, validCustom, currentPill, pillOf, packRegimen } from './pills.js';
 import { SOURCE_DATE } from './catalog.js';
 import { strings, pickLang } from './i18n.js';
 import { overlappingPack, overlapsOf, overlapCount, newestOverlapping, packsByYear, isTimeOfDay } from './checks.js';
 import { packWindow, FULL_PACK_MAX } from './packview.js';
 import { STORE_KEY, UNREADABLE_KEY, loadStored } from './store.js';
+import { CHANNEL, LOOK, reminderList, syncReminders } from './reminders.js';
 
 // Material Symbols (rounded style): esbuild bundles them as SVG text
 import today from '@material-symbols/svg-400/rounded/today.svg';
@@ -51,8 +52,6 @@ const icon = name => ICONS[name].replace('<svg', '<svg class="i" aria-hidden="tr
 
 const NATIVE = Capacitor.isNativePlatform();
 const APP_NAME = 'Blisterly';
-// Android keeps the user's sound and vibration choices under the channel id: a new id would leave a second channel.
-const CHANNEL = 'promemoria';
 // pill: null until the user picks one on the first screen (saved data from before the choice is Yaz, see normalize).
 const EMPTY = () => ({ blisters: [], lastNo: null, settings: { time: '09:00', rx: null, lang: 'auto', pill: null, custom: null, rxPacks: 2 } });
 const TABS = [['today', 'today'], ['calendar', 'calendarMonth'], ['history', 'history'], ['settings', 'settings']];
@@ -188,31 +187,14 @@ async function askPermission() {
 const exact = () => notif.exact === 'granted';
 
 let schedQueue = Promise.resolve();
+let scheduled = null;   // what syncReminders last scheduled: unchanged reminders are not scheduled again
 function reschedule() {
   schedQueue = schedQueue.then(doReschedule).catch(() => {});
   return schedQueue;
 }
 async function doReschedule() {
   if (!NATIVE || !state || notif.display !== 'granted') return;
-  const pending = await LocalNotifications.getPending();
-  if (pending.notifications.length) await LocalNotifications.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
-  const t = d2n(localToday());
-  const [hh, mm] = state.settings.time.split(':').map(Number);
-  const now = Date.now();
-  const list = planNotifications(state, t).map(p => {
-    const [y, mo, d] = n2d(p.n).split('-').map(Number);
-    return { p, at: new Date(y, mo - 1, d, hh, mm, 0) };
-  }).filter(x => x.at.getTime() > now + 15000).slice(0, 60);
-  if (!list.length) return;
-  await LocalNotifications.schedule({ notifications: list.map(({ p, at }) => {
-    const [title, body] = T.msg[p.kind](p);
-    return {
-      id: p.id, title, body, largeBody: body,
-      channelId: CHANNEL, actionTypeId: p.actionTypeId, smallIcon: 'ic_stat_notify', iconColor: '#962A4B', isExactNotification: exact(),
-      extra: { kind: p.kind, date: n2d(p.n), blisterStart: p.blisterStart },
-      schedule: { at, allowWhileIdle: true },
-    };
-  }) });
+  scheduled = await syncReminders(LocalNotifications, reminderList(state, T, new Date(), exact()), scheduled);
 }
 
 function onNotificationAction(ev) {
@@ -352,7 +334,7 @@ const actions = {
   async testNotif() {
     if (notif.display !== 'granted') return askPermission();
     try {
-      await LocalNotifications.schedule({ notifications: [{ id: 999999, title: APP_NAME, body: T.testBody(state.settings.time), channelId: CHANNEL, smallIcon: 'ic_stat_notify', iconColor: '#962A4B', isExactNotification: exact(), schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true } }] });
+      await LocalNotifications.schedule({ notifications: [{ id: 999999, title: APP_NAME, body: T.testBody(state.settings.time), channelId: CHANNEL, ...LOOK, isExactNotification: exact(), schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true } }] });
       toast(T.testIn5);
     } catch (e) { showErr(T.err.test); }
   },

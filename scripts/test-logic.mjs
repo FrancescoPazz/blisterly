@@ -4,6 +4,7 @@ import { d2n, n2d, compute, buildMap, planNotifications, applyAnswer, parseBacku
 import { strings, pickLang } from '../src/i18n.js';
 import { overlappingPack, overlapsOf, overlapCount, newestOverlapping, packsByYear, isTimeOfDay } from '../src/checks.js';
 import { packWindow, FULL_PACK_MAX } from '../src/packview.js';
+import { reminderList, syncReminders, CHANNEL, LOOK } from '../src/reminders.js';
 import { loadStored, STORE_KEY, UNREADABLE_KEY } from '../src/store.js';
 import { PRODUCTS, GENERIC, MIGRATED, CUSTOM, LIMITS, findPill, pillOf, packRegimen, validCustom, currentPill } from '../src/pills.js';
 
@@ -566,6 +567,73 @@ for (let total = 36; total <= 120; total++) {
     const { from, to } = packWindow(total, day);
     assert.ok(from <= day && day <= to && (from - 1) % 7 === 0 && to - from < 28 && from >= 1 && to <= total, `${total} ${day}`);
   }
+}
+
+// Reminders as notifications: the same objects the app built before they moved to reminders.js.
+{
+  const old = (state, T, nowMs, exact) => {
+    const tt = d2n(localTodayOf(new Date(nowMs)));
+    const [hh, mm] = state.settings.time.split(':').map(Number);
+    return planNotifications(state, tt).map(p => {
+      const [y, mo, d] = n2d(p.n).split('-').map(Number);
+      return { p, at: new Date(y, mo - 1, d, hh, mm, 0) };
+    }).filter(x => x.at.getTime() > nowMs + 15000).slice(0, 60).map(({ p, at }) => {
+      const [title, body] = T.msg[p.kind](p);
+      return { id: p.id, title, body, largeBody: body, channelId: 'promemoria', actionTypeId: p.actionTypeId, smallIcon: 'ic_stat_notify',
+        iconColor: '#962A4B', isExactNotification: exact, extra: { kind: p.kind, date: n2d(p.n), blisterStart: p.blisterStart }, schedule: { at, allowWhileIdle: true } };
+    });
+  };
+  const localTodayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const yas = { pill: 'yasmin/21-7-break', active: 21, off: 7, pause: true, period: true };
+  const st = { lastNo: null, settings: { time: '21:30', rx: null, lang: 'it', pill: yas.pill, custom: null, rxPacks: 3 },
+    blisters: [{ ...yas, start: '2026-10-04', placebo: false }, { ...yas, start: '2026-10-25', placebo: null }] };
+  const IT = strings('it'), EN = strings('en');
+  for (const when of ['2026-11-12T10:00:00', '2026-11-14T21:29:50', '2026-11-14T21:31:00', '2026-12-20T08:00:00']) {
+    const now = new Date(when);
+    for (const [T, exact] of [[IT, true], [EN, false]]) assert.deepEqual(reminderList(st, T, now, exact), old(st, T, now.getTime(), exact), when);
+  }
+  const list = reminderList(st, IT, new Date('2026-11-12T10:00:00'), true);
+  assert.ok(list.length > 5 && list.length <= 60 && new Set(list.map(n => n.id)).size === list.length);
+  assert.ok(list.every(n => n.channelId === CHANNEL && n.smallIcon === LOOK.smallIcon && n.iconColor === LOOK.iconColor));
+
+  // Scheduling: a fake plugin that keeps the pending notifications and counts what is asked of it.
+  const fake = () => {
+    let pending = [];
+    const calls = [];
+    return { calls,
+      async getPending() { calls.push('getPending'); return { notifications: pending.map(n => ({ id: n.id })) }; },
+      async cancel({ notifications }) { calls.push('cancel'); const ids = new Set(notifications.map(n => n.id)); pending = pending.filter(n => !ids.has(n.id)); },
+      async schedule({ notifications }) { calls.push(`schedule ${notifications.length}`); pending.push(...notifications); },
+      fire(id) { pending = pending.filter(n => n.id !== id); },
+      get pending() { return pending; } };
+  };
+  const now = new Date('2026-11-12T10:00:00'), ln = fake();
+  let last = await syncReminders(ln, reminderList(st, IT, now, true), null);
+  assert.deepEqual(ln.calls, ['getPending', `schedule ${list.length}`]);
+  ln.calls.length = 0;
+  last = await syncReminders(ln, reminderList(st, IT, now, true), last);            // back to the app, nothing changed
+  assert.deepEqual(ln.calls, ['getPending']);
+  ln.calls.length = 0;
+  last = await syncReminders(ln, reminderList(st, EN, now, true), last);            // another language: new texts
+  assert.deepEqual(ln.calls, ['getPending', 'cancel', `schedule ${list.length}`]);
+  ln.calls.length = 0;
+  const later = { ...st, settings: { ...st.settings, time: '08:00' } };
+  last = await syncReminders(ln, reminderList(later, EN, now, true), last);         // another time
+  assert.deepEqual(ln.calls, ['getPending', 'cancel', `schedule ${list.length}`]);
+  assert.equal(ln.pending[0].schedule.at.getHours(), 8);
+  ln.calls.length = 0;
+  ln.fire(ln.pending[0].id);                                                         // gone from Android (fired, or cleared)
+  last = await syncReminders(ln, reminderList(later, EN, now, true), last);
+  assert.deepEqual(ln.calls, ['getPending', 'cancel', `schedule ${list.length}`]);
+  ln.calls.length = 0;
+  last = await syncReminders(ln, [], last);                                          // nothing left to remind
+  assert.deepEqual(ln.calls, ['getPending', 'cancel']);
+  // a failed schedule is not remembered: the next call tries again
+  const broken = fake(); broken.schedule = async () => { throw new Error('denied'); };
+  await assert.rejects(syncReminders(broken, list, null));
+  const ok = fake();
+  await syncReminders(ok, list, JSON.stringify(list));
+  assert.deepEqual(ok.calls, ['getPending', `schedule ${list.length}`]);              // nothing pending: scheduled again
 }
 
 console.log('All calculation tests passed.');
