@@ -103,12 +103,15 @@ const PAIRS = [
   ['primary', 'foil-2', 4.5, '"Show all" text button on the foil'],
   ['on-surface-variant', 'surface-container-highest', 4.5, 'number on a placebo tablet'],
   ['outline', 'foil-2', 3, 'outline of a tablet-free day on the foil'],
-  ['on-surface-variant', 'pocket', 4.5, 'number in the empty pocket of a taken pill'],
+  ['on-surface-variant', 'pocket', 4.5, 'number in the empty pocket of a taken pill or a skipped day'],
   ['primary', 'surface-container-highest', 3, 'expected period ring on a placebo tablet'],
   ['primary', 'foil-1', 3, 'expected period ring on a tablet-free day (on the foil)'],
   ['on-primary', 'primary', 4.5, 'today\'s tablet'],
 ];
 for (const name of ['light', 'dark']) for (const [fg, bg, min, where] of PAIRS) checkTokens(name, fg, bg, min, where);
+// Opacity would fade the number below the pair above: skipped days use explicit colours instead.
+const skipRule = rules.find(([, sel]) => sel.trim() === '.pill.skip');
+assert.ok(skipRule && !/opacity/.test(skipRule[2]), '.pill.skip draws its number with explicit colours, not opacity');
 
 // 3. Mixed colours. Each entry: the token mixed, its percentage, how it is used ('bg': the mix is a background under
 // `text`; 'fg': the mix is drawn over `over`), the background under it, the minimum and where it is used.

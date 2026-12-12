@@ -2,6 +2,17 @@
 
 Newest entries first.
 
+## 2026-12-12 — v2.0.37 contrast fix merged into the redesign
+
+**What:** `origin/main` (v2.0.37, legible taken and skipped pills) merged into `redesign`. The redesign already checks
+every `color-mix()` colour over its background (section 3 of `scripts/test-contrast.mjs`), so its version of the test
+is kept and the fix's section, written for the old stylesheet's rules, is left out. What the fix was for is carried
+over: a skipped placebo or break day is no longer faded with `opacity: .45` but drawn as an empty pocket crossed out,
+with its number in `on-surface-variant` on `--pocket` (checked at 4.5:1). The test now fails if `.pill.skip` goes
+back to opacity.
+
+**Checks:** `npm test`, `npm run build`; Today with a skipped placebo or break week in Chromium, light and dark: crossed-out pockets, numbers legible.
+
 ## 2026-12-12 — Plan for the code optimization
 
 **What:** `docs/optimization/roadmap.md` (in Italian, like the redesign brief) plans the optimization of the code in
@@ -347,6 +358,38 @@ in `package.json` makes the screenshots repeatable. It is not part of the app.
   the nav bar buttons are covered (recorded in the audit, to fix in the redesign).
 - `node scripts/shots.mjs --measure`: 540 KB in `www/` (font 319 KB), first contentful paint 360 ms, no layout shift,
   no dropped frames while scrolling 30 packs.
+
+## 2026-12-12 — Contrast check for blended colours, legible taken and skipped pills
+
+**What:** `scripts/test-contrast.mjs` now also checks colours that are translucent, by blending them over the
+background they are drawn on. The amounts are read from `src/styles.css`, so a later change re-runs the check:
+- Today: the numbers of taken pills and of skipped placebo or break days, on the card (4.5:1);
+- Calendar: day numbers on the forecast bands drawn at 50% (pill days, placebo days and forecast periods, 4.5:1);
+- History: the row flashed after the Today overlap hint, at its most tinted moment (title and subtitle 4.5:1, overlap
+  icon 3:1).
+Every `color-mix()` in the stylesheet must now be either checked or listed as a state layer or shadow, so a new one
+cannot slip in unchecked.
+
+The check found two real problems on Today, both now fixed in `src/styles.css`:
+- taken pill numbers were 3.44:1 in the light theme (on-surface-variant at 65%); now 80%, 4.95:1 light and 6.92:1 dark;
+- skipped placebo or break days were faded with `opacity: .45`, giving 2.2-2.3:1 light and 3.1-3.3:1 dark. They are
+  now drawn as an empty cell crossed out (no fill, dashed edge, number and strike at 80%): 4.95:1 light, 6.92:1 dark.
+  When today falls on a skipped day its circle is drawn at full strength like any other today, instead of faded.
+
+**Why:** roadmap item "Contrast check for mixed colours"; the first run showed text below 4.5:1 that the plain-token
+check could not see.
+
+**Files:** `scripts/test-contrast.mjs`, `src/styles.css`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`: ok
+- `npm test`: ok ("25 rules, 16 pairs and 9 blended colours, light and dark"); with the old 65% the test fails naming
+  "light taken pill number ... 3.44:1", and an unknown `color-mix()` added to the stylesheet fails the guard
+- `npm run build`: ok
+- Playwright on `www/index.html`, Pixel 7 emulation, Yaz 24 + 4 pack on day 27 with the placebo skipped (Italian
+  light, English dark) and taken (English light): taken and skipped cells as expected, today's circle at full
+  strength, no horizontal overflow, no page or console errors.
+- `./gradlew assembleDebug`: not run, the Android SDK is not available in this environment.
 
 ## 2026-12-11 — Long packs show a few weeks on Today
 
