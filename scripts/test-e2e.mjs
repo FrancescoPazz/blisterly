@@ -23,6 +23,35 @@ const text = (p, sel) => p.$eval(sel, e => e.textContent.trim());
 const visible = (p, sel) => p.$eval(sel, e => !e.hidden && !e.closest('[hidden]') && e.getClientRects().length > 0).catch(() => false);
 const toast = p => text(p, '#snackbar .snack-txt');
 
+// Markup in the user's data: every string field a backup can carry gets it. A watcher records any element the app
+// never makes (img, iframe, object, embed, a second script) and any on… attribute, even if a later render removes it.
+const HTML = '</textarea></select>"><img src=x onerror=__pwned=1><script>__pwned=1</script>';   // under 100 characters, the longest pill id kept
+const watch = page => page.addInitScript(() => {
+  window.__foreign = [];
+  const bad = e => e.matches('img, iframe, object, embed, script:not([src="app.js"])') || [...e.attributes].some(a => a.name.startsWith('on'));
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1)
+    for (const e of [n, ...n.querySelectorAll('*')]) if (bad(e)) window.__foreign.push(e.outerHTML.slice(0, 80)); })
+    .observe(document, { childList: true, subtree: true });
+});
+const clean = async (page, where) => assert.deepEqual(await page.evaluate(() => [window.__foreign, !!window.__pwned]), [[], false], where);
+// Visits every section and opens every sheet, checking the page after each.
+async function everywhere(page) {
+  for (const t of ['today', 'calendar', 'history', 'settings']) { await tab(t)(page); await clean(page, t); }
+  for (const [from, sheet] of [['settings', '#pill-chip'], ['settings', '[data-a="pillsOpen"]'], ['settings', '[data-a="backupOpen"]'],
+    ['history', '[data-a="addOpen"]'], ['history', '[data-a="edit"]']]) {
+    await tab(from)(page); await tap(page, sheet); await page.waitForSelector('dialog[open]'); await clean(page, sheet);
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  }
+}
+const HOSTILE = () => ({
+  blisters: [
+    { start: '2026-10-18', pill: HTML, active: 21, off: 7, pause: true, placebo: true, period: HTML, note: HTML },
+    { start: '2026-11-08', pill: HTML + '2', active: 24, off: 4, pause: false, placebo: HTML },
+  ],
+  lastNo: HTML, extra: HTML,
+  settings: { pill: HTML, time: HTML, lang: HTML, rx: HTML, rxPacks: HTML, custom: { active: 21, off: 7, pause: true, name: HTML } },
+});
+
 const FLOWS = {
   async 'first launch: pill, date, start'(b) {
     const { page } = await open(b, dev, null, '2026-11-15');
@@ -251,6 +280,37 @@ const FLOWS = {
     assert.equal(await page.$('#dlg'), null);
     assert.equal(await focus(page), 'addOpen');
     assert.equal((await saved(page)).blisters.length, 30);
+    return page;
+  },
+  async 'markup in a pasted backup stays text'(b) {
+    const { page } = await open(b, dev, DIARY, '2026-11-15', { before: watch });
+    await tab('settings')(page);
+    await tap(page, '[data-a="backupOpen"]');
+    // A pack date with markup: the whole backup is refused.
+    await page.fill('#backup-in', JSON.stringify({ blisters: [{ start: HTML }] }));
+    await tap(page, '[data-a="importAsk"]');
+    assert.equal(await page.getAttribute('#backup-in', 'aria-invalid'), 'true');
+    await clean(page, 'refused backup');
+    // Markup everywhere else: imported, and the pill ids come back exactly as they were typed.
+    await page.fill('#backup-in', JSON.stringify(HOSTILE()));
+    await tap(page, '[data-a="importAsk"]');
+    await tap(page, '[data-a="importYes"]');
+    await until(page, 's.blisters.length === 2');
+    const s = await saved(page);
+    assert.deepEqual([s.blisters[0].pill, s.settings.pill, s.settings.time, s.settings.lang, s.lastNo], [HTML, HTML, '09:00', 'auto', null]);
+    await everywhere(page);
+    await tab('history')(page); await tap(page, '[data-a="edit"]');
+    assert.ok((await page.$$eval('#add-pill option', o => o.map(e => e.value))).includes(HTML + '2'));
+    return page;
+  },
+  async 'markup in saved data and in unreadable text stays text'(b) {
+    let { page } = await open(b, dev, () => HOSTILE(), '2026-11-15', { before: watch });
+    await everywhere(page);
+    await page.context().close();
+    ({ page } = await open(b, dev, () => `{"x":"${HTML}`, '2026-11-15', { before: watch }));
+    await tap(page, '[data-a="backupOpen"]');
+    assert.equal(await page.inputValue('#unreadable-out'), `{"x":"${HTML}`);
+    await clean(page, 'unreadable text');
     return page;
   },
   async 'dialogs close and give focus back'(b) {
