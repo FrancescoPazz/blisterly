@@ -294,6 +294,12 @@ body.fab-small .fab-label { transform: translateX(24px); opacity: 0; pointer-eve
 .li > :last-child:not(:nth-child(2)) { margin-left: auto; }
 .list > li + li > .li, .list > .li + .li { border-top: 1px solid var(--md-sys-color-outline-variant); }
 .ruled { border-top: 1px solid var(--md-sys-color-outline-variant); border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+/* Long histories (History only, the page with the FAB): rows off screen are not laid out until they come near it. That also clips what spills out of a
+   row (focus rings, the History flash) unless overflow-clip-margin leaves room, so the WebViews without
+   overflow-clip-margin (before Chrome 90) lay out every row as before. */
+@supports (overflow-clip-margin: 1px) {
+  .has-fab .ruled > .li { content-visibility: auto; contain-intrinsic-size: 80px; contain-intrinsic-size: auto 80px; overflow-clip-margin: 24px; }
+}
 .li-acts { display: flex; align-items: center; gap: 0; }
 .li-acts .icon-btn:last-child { margin-right: calc(-1 * var(--sp-3)); }
 .li-acts .icon-btn .i { width: 22px; height: 22px; }

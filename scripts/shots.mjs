@@ -268,6 +268,9 @@ const RENDER = [
   ['calendar, tap a day', DIARY, tab('calendar'), '.cal .d:not(.sel)'],
   ['calendar, next month', DIARY, tab('calendar'), '[data-a="monthNext"]'],
   ['settings', DIARY, tab('settings'), '[data-a="tab"][data-tab="settings"]'],
+  // pairs of taps, taken in turn
+  ['history 130, open and close the add sheet', DECADE, tab('history'), ['[data-a="addOpen"]', '#dlg [data-a="closeDialog"]']],
+  ['today and history in turn, 130 packs', DECADE, null, ['[data-a="tab"][data-tab="history"]', '[data-a="tab"][data-tab="today"]']],
 ];
 async function renderTimes(file) {
   const browser = await chromium.launch(), out = {};
@@ -279,7 +282,7 @@ async function renderTimes(file) {
     const runs = await page.evaluate(async s => {
       const r = [];
       for (let i = 0; i < 31; i++) {
-        const el = document.querySelector(s), t = performance.now();
+        const el = document.querySelector(Array.isArray(s) ? s[i % 2] : s), t = performance.now();
         el.click(); void document.body.offsetHeight;
         r.push(performance.now() - t);
         await new Promise(f => requestAnimationFrame(() => setTimeout(f, 0)));

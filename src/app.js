@@ -61,6 +61,7 @@ let state = null;
 let T = strings(pickLang('auto', navigator.language));
 let ui = { fresh: true, tab: 'today', month: null, calDay: null, pickDate: false, fullPack: false, dialog: null, opener: null, delStart: null, editStart: null, pending: null, pickFor: null, addExtra: [], addDraft: null };
 let shownTab = null;
+let shown = { page: null, dialog: null };   // the HTML last put on screen by render()
 let unreadable = null;   // kept raw text of saved data the app could not read, shown in the Backup sheet
 let calSlide = null;   // 'next' | 'prev': direction of the month change to animate on the next render
 let notif = { display: 'unknown', exact: 'unknown' };
@@ -295,7 +296,7 @@ const actions = {
   monthPrev() { goMonth(-1, 'monthPrev'); },
   monthNext() { goMonth(1, 'monthNext'); },
   monthToday() { ui.month = null; ui.calDay = null; render(); monthChanged('monthToday'); },
-  calDay(el) { ui.calDay = Number(el.dataset.n); render(); },
+  calDay(el) { selectDay(el); },
   closeDialog,
   addOpen(el) { ui.editStart = null; resetAdd(); openDialog('add', el); },
   // The same sheet adds a new pack or, with ui.editStart set, changes the start date and placebo outcome of a recorded one.
@@ -527,10 +528,15 @@ function render() {
   app.className = 'screen' + (m ? '' : ' bare') + (tab === 'history' ? ' has-fab' : '');
   // The page's children are new elements on every render, so adding the class is enough to run their fade.
   if (tab !== shownTab) { if (!viewT) app.classList.add('enter'); shownTab = tab; }
-  app.innerHTML = body + dialogView(m);
+  // Only what changed is put on screen again: a page whose HTML is the same stays (long History lists are slow to
+  // build), and an open dialog whose HTML is the same stays open. A closed dialog is always built again.
+  const dialog = dialogView(m), old = $('dlg');
+  if (body !== shown.page) app.innerHTML = body + dialog;
+  else if (dialog !== shown.dialog || (old && !old.open)) { if (old) old.remove(); app.insertAdjacentHTML('beforeend', dialog); }
+  shown = { page: body, dialog };
   ui.fresh = false;   // the tablet animation runs once: at the first Today of a launch and after an answer
   for (const [id, v] of keep) if (v && $(id)) $(id).value = v;
-  const d = $('dlg'); if (d) d.showModal();
+  const d = $('dlg'); if (d && !d.open) d.showModal();
 }
 
 const VIEWS = {
@@ -691,35 +697,11 @@ function calendarView(m) {
   let cells = T.weekdays.map(d => `<div class="dow" aria-hidden="true">${d}</div>`).join('');
   for (let i = 0; i < lead; i++) cells += '<div></div>';
   for (let k = 0; k < daysIn; k++) {
-    const n = first + k, info = map.get(n), col = (lead + k) % 7;
-    const cls = ['d'], tip = [T.fmtLong(n)];
-    let mark = false;
-    if (info) {
-      if (info.kind === 'gap') { cls.push('gap'); tip.push(C.noPack); }
-      else {
-        // one continuous band for the days of the same kind, rounded where the kind, pack, week or month changes
-        const prev = map.get(n - 1), next = map.get(n + 1);
-        cls.push(info.kind);
-        if (col === 0 || k === 0 || info.start || !prev || prev.kind !== info.kind) cls.push('bs');
-        if (col === 6 || k === daysIn - 1 || !next || next.kind !== info.kind || next.start) cls.push('be');
-        if (info.period) cls.push('period');
-        tip.push(info.period ? C.period : C[info.kind](info.n));
-        if (info.start) { mark = true; tip.push(C.start); }
-        if (info.skipend) { mark = true; cls.push('skipend'); tip.push(C.skipEnd(info.skipend)); }
-      }
-      if (info.skippedPeriod) { cls.push('skipped'); tip.push(C.skipped); }
-      if (info.proj) cls.push('proj');
-    }
-    if (n === m.t) { cls.push('today'); tip.push(C.today); }
+    const n = first + k, { cls, tip, mark } = dayCell(m, map, n, k, (lead + k) % 7, daysIn);
     if (n === sel) { cls.push('sel'); detail = tip; }
     cells += `<button class="${cls.join(' ')}" data-a="calDay" data-n="${n}" aria-pressed="${n === sel}" aria-label="${esc(tip.join(', '))}"><span class="n">${k + 1}</span>${mark ? '<i class="mk"></i>' : ''}</button>`;
   }
-  // Details of the tapped day (today by default): the same information the screen reader reads on its cell
-  const [dHead, ...dInfo] = detail || [];
-  const dText = dInfo.join(', ') || C.noInfo;
-  const dayDetail = `<p class="cal-detail body-m" aria-live="polite">${detail
-    ? `<strong>${esc(dHead)}</strong><span>${esc(dText.charAt(0).toUpperCase() + dText.slice(1))}</span>`
-    : `<span class="muted">${C.hint}</span>`}</p>`;
+  const dayDetail = `<p class="cal-detail body-m" aria-live="polite">${dayDetailHtml(detail)}</p>`;
   // The legend lists what this diary can show: placebo and break bands, periods and skips only for pills that have them.
   const all = [...map.values()], has = k => all.some(i => i.kind === k), per = all.some(i => i.period);
   const skips = m.pill.skip || all.some(i => i.skipend || i.skippedPeriod), lg = T.legend;
@@ -733,6 +715,52 @@ function calendarView(m) {
     ${dayDetail}
     <div class="legend">${legend.filter(Boolean).map(([c, l]) => `<span><i class="${c}"></i>${l}</span>`).join('')}</div>
   </section>`;
+}
+
+// The classes and the spoken description of the calendar cell of day n (the k-th of its month, in column col)
+function dayCell(m, map, n, k, col, daysIn) {
+  const C = T.cal, info = map.get(n), cls = ['d'], tip = [T.fmtLong(n)];
+  let mark = false;
+  if (info) {
+    if (info.kind === 'gap') { cls.push('gap'); tip.push(C.noPack); }
+    else {
+      // one continuous band for the days of the same kind, rounded where the kind, pack, week or month changes
+      const prev = map.get(n - 1), next = map.get(n + 1);
+      cls.push(info.kind);
+      if (col === 0 || k === 0 || info.start || !prev || prev.kind !== info.kind) cls.push('bs');
+      if (col === 6 || k === daysIn - 1 || !next || next.kind !== info.kind || next.start) cls.push('be');
+      if (info.period) cls.push('period');
+      tip.push(info.period ? C.period : C[info.kind](info.n));
+      if (info.start) { mark = true; tip.push(C.start); }
+      if (info.skipend) { mark = true; cls.push('skipend'); tip.push(C.skipEnd(info.skipend)); }
+    }
+    if (info.skippedPeriod) { cls.push('skipped'); tip.push(C.skipped); }
+    if (info.proj) cls.push('proj');
+  }
+  if (n === m.t) { cls.push('today'); tip.push(C.today); }
+  return { cls, tip, mark };
+}
+// Details of the tapped day (today by default): the same information the screen reader reads on its cell
+function dayDetailHtml(detail) {
+  if (!detail) return `<span class="muted">${T.cal.hint}</span>`;
+  const [dHead, ...dInfo] = detail, dText = dInfo.join(', ') || T.cal.noInfo;
+  return `<strong>${esc(dHead)}</strong><span>${esc(dText.charAt(0).toUpperCase() + dText.slice(1))}</span>`;
+}
+// A tapped day changes only two cells and the details under the grid: they are updated in place, so the month is not
+// built again and focus stays on the tapped day. The result is what calendarView would draw.
+function selectDay(el) {
+  const cal = el.closest('.cal'), cells = [...cal.querySelectorAll('.d')], first = Number(cells[0].dataset.n);
+  const m = compute(state, d2n(localToday())), map = buildMap(m), lead = (new Date(first * DAY).getUTCDay() + 6) % 7;
+  ui.calDay = Number(el.dataset.n);
+  cal.className = 'cal';   // the month slide has run: a new render would draw the grid without it
+  for (const c of cells) {
+    const n = Number(c.dataset.n), on = n === ui.calDay;
+    if (!on && !c.classList.contains('sel')) continue;
+    const k = n - first, { cls, tip } = dayCell(m, map, n, k, (lead + k) % 7, cells.length);
+    if (on) { cls.push('sel'); cal.parentNode.querySelector('.cal-detail').innerHTML = dayDetailHtml(tip); }
+    c.className = cls.join(' '); c.setAttribute('aria-pressed', String(on));
+  }
+  shown.page = null;   // the page on screen is no longer the one last built: the next render builds it again
 }
 
 function periodsView(m) {
