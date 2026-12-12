@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.png" alt="Icona di Blisterly: sette pillole in cerchio attorno a un anello vuoto" width="128">
+  <img src="docs/logo.png" alt="Icona di Blisterly: un piccolo blister, appena inclinato, con un alveolo vuoto e la prossima compressa color frutti di bosco" width="128">
 </p>
 
 <h1 align="center">Blisterly</h1>
@@ -17,7 +17,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Android-7.0%2B-a92d58?style=flat&labelColor=24181b" alt="Android 7.0 o successivo">
   <img src="https://img.shields.io/badge/Capacitor-8-a92d58?style=flat&labelColor=24181b" alt="Capacitor 8">
-  <img src="https://img.shields.io/badge/Material-3-a92d58?style=flat&labelColor=24181b" alt="Material 3">
+  <img src="https://img.shields.io/badge/Material-3-962a4b?style=flat&labelColor=24181b" alt="Material 3">
   <img src="https://img.shields.io/badge/lingue-IT%20%C2%B7%20EN-a92d58?style=flat&labelColor=24181b" alt="Lingue: italiano e inglese">
   <img src="https://img.shields.io/badge/dati-solo%20sul%20telefono-a92d58?style=flat&labelColor=24181b" alt="I dati restano sul telefono">
   <img src="https://img.shields.io/badge/license-MIT-a92d58?style=flat&labelColor=24181b" alt="Licenza MIT">
@@ -149,6 +149,7 @@ Servono Node.js 22, JDK 21 e l'SDK Android, che si installa con Android Studio. 
 ```bash
 npm install      # una volta sola
 npm test         # calcoli sulle date, traduzioni e contrasto dei colori
+npm run check    # tutto prima di un commit: test, codice inutilizzato, percorsi dell'utente in Chromium, accessibilità
 npm run build    # crea www/; aprendo www/index.html vedi l'interfaccia nel browser, senza notifiche
 npm run sync     # build e copia di www/ nel progetto Android
 npm run open     # apre android/ in Android Studio
@@ -192,17 +193,26 @@ notifiche vengono riprogrammate con i nuovi testi.
 |---|---|
 | `src/logic.js` | Calcoli: giorno del blister, placebo e pause, cicli previsti e saltati, ricetta, programma delle notifiche, risposte, cambio di pillola |
 | `src/pills.js` | Le pillole che l'app conosce: l'elenco, gli schemi generici e la pillola personalizzata |
-| `src/catalog.js` | L'elenco delle pillole, generato da `npm run pills` (non si modifica a mano) |
+| `src/catalog.js` | L'elenco delle pillole in forma compatta, generato da `npm run pills` (non si modifica a mano) |
 | `src/i18n.js` | Testi in italiano e inglese, formati delle date |
-| `src/app.js` | Interfaccia, salvataggio sul telefono, notifiche e pulsanti |
+| `src/app.js` | Stato, pulsanti e gesti, salvataggio sul telefono, disegno dello schermo |
+| `src/views.js`, `src/dialogs.js` | Le quattro sezioni e la prima schermata; i fogli e i dialog (HTML, senza DOM) |
+| `src/icons.js` | Le icone Material Symbols usate dall'app |
+| `src/reminders.js` | Le notifiche da programmare, e quelle di Android tenute allineate |
 | `src/checks.js`, `src/store.js` | Controlli sulle date inserite, lettura del diario salvato |
-| `src/index.html`, `src/styles.css` | Pagina e stile, con i token colore Material 3 in cima al CSS |
+| `src/index.html`, `src/styles.css` | Pagina e stile, con i token di colori, forme, spazi e movimento in cima al CSS |
 | `scripts/pills.mjs`, `scripts/pills-checked.json` | Crea l'elenco delle pillole dagli open data AIFA, solo con le pillole controllate a mano nel foglietto |
+| `scripts/catalog-format.mjs` | La forma compatta di `src/catalog.js` |
 | `scripts/test-logic.mjs` | Test (`npm test`) |
 | `scripts/test-contrast.mjs` | Controllo del contrasto nel tema chiaro e scuro (`npm test`) |
-| `scripts/build.mjs` | Crea la cartella `www/` che va nell'app |
-| `assets/` | Icona e schermata di avvio (si rigenerano con `npm run icons`) |
-| `docs/` | Logo e screenshot di questo README |
+| `scripts/test-e2e.mjs`, `scripts/golden/` | Percorsi dell'utente in Chromium e l'HTML salvato di ogni schermata (`npm run test:e2e`) |
+| `scripts/unused.mjs` | Cerca export e testi che nessuno usa (`npm run check`) |
+| `scripts/bench.mjs` | Peso di ogni modulo nel bundle e velocità dei calcoli |
+| `scripts/build.mjs` | Crea la cartella `www/` che va nell'app (minificata) |
+| `scripts/subset-font.py`, `src/fonts/` | Riduce Roboto Flex all'alfabeto latino e agli assi usati dall'app (Python, si lancia a mano) |
+| `scripts/shots.mjs` | Screenshot e misure con Playwright, anche quelli di questo README (`--readme`) |
+| `assets/` | Icona e schermata di avvio, disegnate da `scripts/draw-icons.py`; `npm run icons` ne ricava i file Android |
+| `docs/` | Logo e screenshot di questo README; in `docs/design/` ci sono le note della riprogettazione, in `docs/optimization/` quelle dell'ottimizzazione del codice |
 | `android/` | Progetto Android generato da Capacitor |
 | `.github/workflows/build-apk.yml` | Build dell'APK su GitHub |
 
@@ -242,9 +252,11 @@ per una compressa dimenticata, se spiega come ritardare il ciclo saltando placeb
 
 L'app usa [Capacitor 8](https://capacitorjs.com) con i plugin ufficiali `@capacitor/preferences` per il salvataggio,
 `@capacitor/local-notifications` per i promemoria con i pulsanti e `@capacitor/app` per aggiornare la pagina quando
-l'app torna in primo piano. L'interfaccia segue Material 3: i colori sono uno schema generato da `#A92D58` con
-`@material/material-color-utilities`, le icone sono Material Symbols e il font è Roboto Flex, incluso così l'app
-funziona anche offline.
+l'app torna in primo piano. L'interfaccia mantiene la struttura di Material 3 (ruoli colore, barre, fogli, finestre di dialogo) con un aspetto
+suo, "carta e lamina": colori caldi di carta e inchiostro, un solo accento color frutti di bosco (`#962A4B`) e il
+blister di Oggi disegnato con compresse e alveoli vuoti. Le icone sono Material Symbols e il font è Roboto Flex, ridotto
+a quello che serve all'app e incluso così l'app funziona anche offline. Le scelte di design sono spiegate in
+`docs/design/`.
 
 ## Domande frequenti
 

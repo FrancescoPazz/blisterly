@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>Quaderno · Calendario</title>
+<link rel="stylesheet" href="style.css"><script src="../data.js"></script><script src="../icons.js"></script></head>
+<body>
+<header class="bar"><span class="label"><b>Calendario</b></span><span class="label">Yasmin 21 + 7</span></header>
+<main>
+  <div class="cal-head"><h1>Novembre <span>2026</span></h1><div class="btns" id="btns"></div></div>
+  <div class="dow" id="dow"></div><div class="month" id="month"></div>
+  <div class="legend"><span><i></i>Attive</span><span><i class="b"></i>Pausa</span><span><i class="p"></i>Ciclo previsto</span></div>
+  <p class="detail"><strong>Domenica 15 novembre.</strong> Compressa attiva 15, oggi.</p>
+  <h2 class="sec">Prossimi cicli <span>se fai la pausa</span></h2>
+  <ul class="agenda" id="up"></ul>
+</main>
+<nav id="nav"></nav>
+<script>
+const M = MOCK;
+btns.innerHTML = `<span>${ic('chevron_left')}</span><span>${ic('chevron_right')}</span>`;
+dow.innerHTML = M.weekdays.map(d => `<span>${d}</span>`).join('');
+let h = '<span class="d empty"></span>'.repeat(M.lead);
+for (let n = 1; n <= M.days; n++) h += `<span class="d ${M.kind(n)}${n === 15 ? ' today' : ''}${n === 28 ? ' period' : ''}"><span>${n}</span></span>`;
+h += '<span class="d empty"></span>'.repeat((7 - (M.lead + M.days) % 7) % 7);
+month.innerHTML = h;
+up.innerHTML = [['tra 13 giorni', 'sab 28 nov', 'Blister attuale', 'da confermare il giorno 22'], ['tra 41 giorni', 'sab 26 dic', 'Blister di dicembre', ''], ['tra 69 giorni', 'sab 23 gen', 'Blister di gennaio', '']]
+  .map(([rel, d, h, s], i) => `<li class="${i === 0 ? 'accent' : ''}"><span class="rel">${rel}<small>${d}</small></span><div><strong>${h}</strong><span>${s}</span></div></li>`).join('');
+nav.innerHTML = [['today', 'Oggi'], ['calendar_month', 'Calendario', 1], ['history', 'Storico'], ['settings', 'Impostazioni']].map(([i, l, on]) => `<a class="${on ? 'on' : ''}">${ic(on ? i + '_fill' : i)}${l}</a>`).join('');
+</script>
+</body></html>

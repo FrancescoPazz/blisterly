@@ -2,6 +2,586 @@
 
 Newest entries first.
 
+## 2026-12-12 — Redesign and optimization tried on a phone and merged
+
+**What:** a debug build of `optimize` (with the v2.0.37 fix) was installed on a Galaxy S22 with Android 16, next to
+the release app, and tried before the merge. `optimize` goes into `redesign` with PR #6 and `redesign` into `main`
+with PR #5, so `main` gets one push and the workflow publishes one release. The two reports and the roadmap no longer
+describe the work as local and untried; an old Android 7 WebView is still to be tried.
+
+**Files:** `docs/design/REPORT.md`, `docs/optimization/REPORT.md`, `ROADMAP.md`, `DEVLOG.md`.
+
+## 2026-12-12 — v2.0.37 contrast fix merged into the redesign
+
+**What:** `origin/main` (v2.0.37, legible taken and skipped pills) merged into `redesign`. The redesign already checks
+every `color-mix()` colour over its background (section 3 of `scripts/test-contrast.mjs`), so its version of the test
+is kept and the fix's section, written for the old stylesheet's rules, is left out. What the fix was for is carried
+over: a skipped placebo or break day is no longer faded with `opacity: .45` but drawn as an empty pocket crossed out,
+with its number in `on-surface-variant` on `--pocket` (checked at 4.5:1). The test now fails if `.pill.skip` goes
+back to opacity.
+
+**Checks:** `npm test`, `npm run build`; Today with a skipped placebo or break week in Chromium, light and dark: crossed-out pockets, numbers legible.
+
+## 2026-12-12 — Optimization, phase 8: final report
+
+**What:** `docs/optimization/REPORT.md`:
+- what each phase did, and the decisions and why;
+- `redesign` and `optimize` measured back to back;
+- open problems, what to try on a phone, the branches.
+
+Full page builds with 130 packs go from about 320 to 35 ms at CPU 4×, a calendar tap from 36 to 3 ms. The bundle is
+16 KB smaller, but 65 bytes larger compressed.
+
+**Why:** the roadmap ends with a report that can be read without the phase documents.
+
+**Files:** `docs/optimization/REPORT.md` (new), `docs/optimization/shots/08-final-*.json`,
+`docs/optimization/05-modules.md` (`app.js` has 513 lines, not 511), `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:** `npm run check` on `optimize` after the merge: ok.
+
+## 2026-12-12 — Optimization, phase 7: npm run check and a search for unused code
+
+**What:** (details in `docs/optimization/08-tooling.md`)
+- `npm run check` runs the tests, the unused-code search, the user flows with the snapshots and the accessibility
+  check, in that order.
+- New `scripts/unused.mjs`: exports of `src/` (except `logic.js`) that no other file uses, texts no code reads, texts
+  in one language only. It found `regFor`, now private to `dialogs.js`.
+- The file table of both READMEs lists the new modules and scripts; `npm run check` is next to `npm test`.
+
+**Why:** one command for everything that has to pass before a commit, and dead code found by a script, not by eye.
+
+**CI:** the GitHub workflow is unchanged (`npm test` and the APK build). The browser checks need a browser
+that Playwright downloads on every run, in a workflow meant to build and sign the APK; they run locally with
+`npm run check`.
+
+**Files:** `scripts/unused.mjs` (new), `package.json`, `src/dialogs.js`, `README.md`, `README.it.md`,
+`docs/optimization/08-tooling.md`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm run check`: ok (tests, unused code, 34 of 34 snapshots, 19 of 19 flows, accessibility)
+- screenshots: no overflow, no console errors; bundle byte-identical
+
+## 2026-12-12 — Optimization, phase 6: icons prepared at build time and a compact catalog
+
+**What:** (details in `docs/optimization/07-bundle.md`)
+- An esbuild plugin in `scripts/build.mjs` removes `xmlns`, `width` and `height` from the icons and adds their class
+  and `aria-hidden` at build time; `icon()` is a lookup.
+- `src/catalog.js` is written in a compact form by the new `scripts/catalog-format.mjs` (one array per pill, leaflet
+  links as two numbers, ingredients written once). The current file was converted without network, and the decoded
+  list is equal to the old one.
+- The texts stay in one file: one language alone is not measurably faster to load.
+
+`www/app.js` goes from 135,332 to 117,106 bytes (gzip 39,635 to 39,179).
+
+**Why:** less code to download into the APK and to parse at every start.
+
+**Files:** `scripts/build.mjs`, `scripts/bench.mjs`, `scripts/catalog-format.mjs` (new), `scripts/pills.mjs`,
+`scripts/test-logic.mjs`, `src/icons.js`, `src/catalog.js`, `scripts/golden/*`, `docs/optimization/07-bundle.md`,
+`docs/optimization/shots/06-*.json`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok, with a round-trip test of the catalog format
+- `npm run test:e2e`: 34 of 34 snapshots identical after the declared update (icon attributes), 19 of 19 flows
+- `node scripts/shots.mjs --a11y`: ok; 68 screenshots pixel-identical to phase 5
+
+## 2026-12-12 — Optimization, phase 5: HTML built from user data checked
+
+**What:** (details in `docs/optimization/06-escaping.md`)
+- Every interpolation in the HTML of the app classified: texts of the app, numbers, dates checked by `isDate`, and
+  text from the user, which is always escaped. The only free text a backup can carry is the pill id. No hole found,
+  so the app code is unchanged.
+- Two new user flows: a pasted backup and saved data with `</textarea></select>"><img onerror…><script>` in every
+  string field. A watcher records any foreign element or `on…` attribute while every section and sheet is opened.
+
+**Why:** the pages are built as text into `innerHTML`, and a backup can be pasted from anywhere.
+
+**Files:** `scripts/test-e2e.mjs`, `docs/optimization/06-escaping.md`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run test:e2e`: 34 of 34 snapshots identical, 19 of 19 flows passed; removing an `esc()` makes them fail
+- `node scripts/shots.mjs --a11y`: ok; screenshots: no overflow, no console errors
+
+## 2026-12-12 — Optimization, phase 4: `app.js` split into views, dialogs and icons
+
+**What:** (details in `docs/optimization/05-modules.md`)
+- New `src/views.js` (the pages), `src/dialogs.js` (sheets and dialogs) and `src/icons.js` (the icons), moved from
+  `app.js` without rewriting. The views read a context that `render()` sets with `useContext()`; they have no DOM
+  access.
+- `reminders.js` also registers the notification texts and reads the permissions, with the plugin passed in.
+- The two inline styles became CSS rules; the reduced-motion check and the snackbar, FAB and swipe numbers are named.
+- The imports of `app.js` are in the order that compresses best.
+
+`app.js` goes from 974 to 513 lines (the target was 400: the handlers stay with the state they change).
+
+**Why:** a 974-line file mixed HTML, events and platform calls; the views can now be read and tested on their own.
+
+**Files:** `src/app.js`, `src/views.js`, `src/dialogs.js`, `src/icons.js` (new), `src/reminders.js`, `src/styles.css`,
+`scripts/test-logic.mjs`, `scripts/golden/{it,en}-{setup,calendar}.html`, `docs/optimization/05-modules.md`,
+`docs/optimization/shots/04-*.json`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok, with tests for `registerTexts` and `readPermissions`
+- `npm run test:e2e`: 34 of 34 snapshots identical after the declared update of 4 (inline styles), 17 of 17 flows
+- `node scripts/shots.mjs --a11y`: ok; 68 screenshots pixel-identical to phase 3
+- `www/app.js` gzip 39,635 B (phase 3: 39,698); render times unchanged within noise
+
+## 2026-12-12 — Optimization, phase 3: reminders scheduled again only when they change
+
+**What:** (details in `docs/optimization/04-reminders.md`)
+- New `src/reminders.js`, used by `app.js` for both scheduling and the test notification:
+  - `reminderList()` builds the notifications (pure, tested in Node);
+  - `CHANNEL` and `LOOK` hold the channel, the icon and the colour once;
+  - `syncReminders()` leaves the pending notifications alone when the list is the one it scheduled last time and the
+    same ids are pending.
+- Before, every save, every return to the foreground and every change of day cancelled and rescheduled up to 60
+  notifications.
+
+**Why:** the bridge calls to Android were made even when nothing had changed.
+
+**Files:** `src/reminders.js` (new), `src/app.js`, `scripts/test-logic.mjs`, `docs/optimization/04-reminders.md`,
+`docs/optimization/shots/03-measure.json`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+  - `reminderList` gives the same objects as the old code at four moments, in two languages;
+  - a fake plugin counts the calls: a return to the app with nothing changed only reads the pending notifications.
+- `npm run test:e2e`: 34 of 34 snapshots identical, 17 of 17 flows passed
+- `node scripts/shots.mjs --a11y`: ok; screenshots: no overflow, no console errors
+- not tried on a phone: to check before merging into `main` (see the phase document)
+
+## 2026-12-12 — Optimization, phase 2: targeted rendering
+
+**What:** (details in `docs/optimization/03-render.md`)
+- `render()` keeps the HTML it last put on screen. An unchanged page is not built again, and an unchanged open
+  dialog stays. When only the dialog changes, only the dialog is replaced.
+- A tapped calendar day updates its two cells and the details in place through the new `dayCell()`, which
+  `calendarView` also uses. Focus now stays on the tapped day; before, it fell back to the page.
+- History rows get `content-visibility: auto`, with `overflow-clip-margin` so focus rings and the row flash are not
+  clipped, inside `@supports`. Not applied to Settings, where it caused a layout shift.
+
+With CPU 4×, a calendar tap goes from 19.5 to 3.5 ms. Opening or closing a sheet over 130 packs goes from 133 to
+30 ms, and switching between Today and History with 130 packs from 107 to 38 ms.
+
+**Why:** after phase 1 most of the time was in rebuilding and laying out the whole page on every action.
+
+**Files:** `src/app.js`, `src/styles.css`, `scripts/test-e2e.mjs` (calendar check, new sheet flow),
+`scripts/shots.mjs` (render timings for alternating taps), `docs/optimization/03-render.md`,
+`docs/optimization/shots/`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run test:e2e`: 34 of 34 snapshots identical, 17 of 17 flows passed
+- `node scripts/shots.mjs --a11y`: ok
+- 68 screenshots identical, pixel by pixel, to phase 1's; no overflow, no console errors
+- layout shift 0 in every section and while scrolling History with 130 packs
+
+## 2026-12-12 — Optimization, phase 1: overlap checks in one pass, date formatters made once
+
+**What:** (details in `docs/optimization/02-checks.md`)
+- `overlapsOf()` in `src/checks.js` finds the overlapping packs of the whole diary in one pass over the packs sorted
+  by date, instead of comparing every pack with every other one at each render. `overlapCount`, `newestOverlapping`
+  and History use it.
+- `strings()` in `src/i18n.js` creates one `Intl.DateTimeFormat` per date format, once, instead of one per call
+  through `toLocaleDateString`.
+
+With CPU 4×, Today with 130 packs goes from 46.6 to 10.7 ms per render, History with 130 packs from 359 to 122 ms,
+and a tap on a calendar day from 35.6 to 17.6 ms.
+
+**Why:** the profile of phase 0 put half of the time of History in `toLocaleDateString` and most of the time of
+Today with a long diary in the quadratic overlap checks.
+
+**Files:** `src/checks.js`, `src/i18n.js`, `src/app.js` (History reads the map), `scripts/test-logic.mjs`
+(1000 random diaries checked against `overlappingPack`), `scripts/shots.mjs` (`OVERLAP` diary and two scenes),
+`scripts/test-e2e.mjs` (overlap hint flow), `scripts/golden/` (4 new snapshots, recorded with the old code),
+`scripts/bench.mjs`, `docs/optimization/02-checks.md`, `docs/optimization/shots/`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run test:e2e`: 34 of 34 snapshots identical, 16 of 16 flows passed
+- `node scripts/shots.mjs --a11y`: ok; screenshots: no overflow, no console errors
+- `node scripts/shots.mjs --render`, old and new build back to back: every action as fast or faster
+
+## 2026-12-12 — Optimization, phase 0: baseline and safety nets
+
+**What:** the safety nets and the measurements the next phases are judged against (details in
+`docs/optimization/01-baseline.md`). No app code changed.
+- **DOM snapshots.** `node scripts/shots.mjs --dom` saves the HTML of the 15 scenes, in Italian and English, in
+  `scripts/golden/` (30 files). `--dom --check` compares them byte for byte.
+- **User flows.** `scripts/test-e2e.mjs` runs 15 flows with Playwright on the built app: first launch, the two
+  questions, add, edit, delete and undo, pill switch, custom regimen, reminder time, calendar, language, backup,
+  unreadable data and closing dialogs. Each checks what is saved, the messages and focus, and fails on console
+  errors. `npm run test:e2e` builds, then runs both nets. Two mistakes put in on purpose (focus after a delete, a
+  class on the title) were caught by them.
+- **Measurements.**
+  - `scripts/bench.mjs` gives the bundle by module and timings of the pure functions with 6, 30 and 130 packs.
+  - `node scripts/shots.mjs --render` gives the tap-to-layout time per action, median of 30, CPU 4×.
+  - History with 130 packs takes 381–426 ms per render, and Today goes from 14–17 to 59–62 ms when the diary has 130
+    packs. A CPU profile puts the time in `date()` of `i18n.js` (a new `Intl` formatter per call) and in `d2n()`,
+    called by the overlap checks. The date fix is added to phase 1.
+- `scripts/shots.mjs` exports its helpers to the tests, runs its command line only as a script and accepts raw text
+  as saved data.
+
+**Why:** the roadmap requires behaviour to stay identical, proven by tests, and every phase to be measured against
+the same baseline.
+
+**Files:** `scripts/test-e2e.mjs`, `scripts/bench.mjs`, `scripts/golden/` (new), `scripts/shots.mjs`,
+`package.json` (`test:e2e`), `docs/optimization/01-baseline.md`, `docs/optimization/shots/00-baseline/`,
+`docs/optimization/roadmap.md`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- `npm run test:e2e`: 30 of 30 snapshots identical, 15 of 15 flows passed
+- `node scripts/shots.mjs --a11y`: ok
+- screenshots of 4 variants × 15 scenes (outside the repository): no overflow, no console errors
+
+## 2026-12-12 — Plan for the code optimization
+
+**What:** `docs/optimization/roadmap.md` (in Italian, like the redesign brief) plans the optimization of the code in
+nine phases. The rules are those of the redesign, plus one: every phase must keep the DOM of every scene byte-identical
+and pass end-to-end user flows. Its starting numbers are measured:
+- the bundle by module: interface 36.5 KB, strings 27.9, pill catalog 22.8, icons 19.5, Capacitor 15;
+- the pack-overlap checks cost 8 ms per render with 130 packs on desktop, because they are quadratic;
+- reminders are all cancelled and up to 60 rescheduled on every save, resume and day change;
+- `app.js` has 963 lines and 13 mutable globals.
+
+The same commit fixes `docs/design/REPORT.md`, which said `@fontsource-variable/roboto-flex` is a runtime dependency:
+it is a devDependency.
+
+**Why:** the user asked for a code optimization roadmap with the same rules as the redesign.
+
+**Files:** `docs/optimization/roadmap.md` (new), `docs/design/REPORT.md`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- The measurements in the plan come from an esbuild metafile and a Node benchmark of `compute`, `buildMap`,
+  `planNotifications` and the overlap checks with 6, 30 and 130 packs.
+
+## 2026-12-11 — Redesign, phase 7: polish
+
+**What:**
+- **Icons.** The launcher icon, the splash screens and the status bar icon use the app's new mark: the small foil
+  pack of the first-launch screen, with one empty pocket and today's tablet in berry. They are drawn by the new
+  `scripts/draw-icons.py` (Pillow) into `assets/`, and `npm run icons` turned them into the Android files.
+- **Colours.** The notification colour (`iconColor`, in `capacitor.config.json` and `app.js`) is `#962A4B` and the
+  Android background is paper `#F5F1EA`.
+- **Older WebViews.** The History row flash gets a plain `primary-container` fill before `color-mix()`, with its
+  contrast in `npm test`, and the body gets `100vh` before `100dvh`.
+- **Script.** `scripts/shots.mjs` has two new modes. `--a11y` runs every scene in Italian and English, light and
+  dark, at 360 px and with text at 200 %, and checks control names, 48 px targets, icons hidden from TalkBack,
+  overflow and console errors. `--readme` takes the README screenshots.
+- **README.** New screenshots (reduced to 256 colours with Pillow) and logo. In both languages, the design paragraph
+  and the file table describe the new look, the font subset and the tools.
+- **Report.** `docs/design/REPORT.md` sums up the redesign.
+
+**Why:** phase 7 of the brief: a complete final check, icon and splash in the new palette, up-to-date screenshots
+and README, and the report.
+
+**Files:** `scripts/draw-icons.py` (new), `assets/*.png`, `android/app/src/main/res/` (generated icons and splash
+screens, `drawable/ic_stat_notify.xml`), `capacitor.config.json`, `src/app.js` (notification colour),
+`src/styles.css` (fallbacks), `scripts/test-contrast.mjs`, `scripts/shots.mjs`, `README.md`, `README.it.md`,
+`docs/logo.png`, `docs/screenshots/`, `docs/design/REPORT.md` (new), `docs/design/shots/07-polish/`, `DEVLOG.md`,
+`ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok (35 pairs, the 2 new ones for the flash fallback)
+- `npm run build`: ok
+- `npm run icons` (local `@capacitor/assets` 4.0.0): 74 Android assets generated. The manifest and the adaptive icon
+  XML were rewritten with the same content and were left out of the commit.
+- `node scripts/shots.mjs docs/design/shots/07-polish`: 4 variants × 15 scenes, no overflow, no console error
+- `node scripts/shots.mjs --a11y`: 6 settings × 15 scenes, 1386 controls. Every control has a name and a 48 px
+  target, no overflow, no error.
+- `node scripts/shots.mjs --readme`: 16 screenshots, no error
+- `./gradlew assembleDebug`: not run, because there is no Android SDK in this environment
+
+## 2026-12-11 — Redesign, phase 6: performance
+
+**What:** `www/` goes from 549 KB to 259 KB (540 KB before the redesign), and first contentful paint goes from 356 ms
+to about 290 ms at CPU 4× (details and table in `docs/design/06-performance.md`).
+- The font is a subset of Roboto Flex: Latin only, with the axes the app uses in the ranges it uses (wght 400–750,
+  wdth 75–100 %, GRAD −50–0, opsz whole range) and the other axes pinned. It goes from 319 KB to 96 KB. It is made
+  by `scripts/subset-font.py` with Python fonttools and brotli: a tool run by hand, not a dependency of the project.
+  The result `src/fonts/roboto-flex.woff2` is committed, so the build does not need Python.
+- `npm run build` minifies `app.js` and `styles.css` with esbuild, which is already installed. The CSS has no target,
+  so `linear()`, `color-mix()`, View Transitions and the scroll-driven rules come out unchanged.
+- The unused `water_drop` icon and three unused CSS rules (`.card.high`, `.li-t`, `.loading`) are gone. Hard-coded
+  durations and radii now use their tokens.
+
+**Why:** phase 6 of the brief asks for a font subset, only the icons that are used, no unused CSS and no forced
+layouts while rendering. The font was 59 % of `www/`.
+
+**Files:** `scripts/subset-font.py` (new), `src/fonts/roboto-flex.woff2` (new), `scripts/build.mjs`, `src/styles.css`
+(`@font-face` ranges, rules removed, tokens), `src/app.js` (icon import), `docs/design/06-performance.md` (new),
+`docs/design/shots/06-performance/`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok; the modern CSS features are still in the minified `www/styles.css`
+- `node scripts/shots.mjs docs/design/shots/06-performance`: 4 variants × 15 scenes, no overflow, no console error;
+  pixel comparison with phase 5: same page sizes, text the same
+- `node scripts/shots.mjs --measure`, 3 runs, plus 2 runs of the phase 5 build for comparison: no metric worse
+
+## 2026-12-11 — Redesign, phase 5: motion
+
+**What:** motion rebuilt on `transform` and `opacity` only (details in `docs/design/05-motion.md`). Section changes
+cross-fade with View Transitions where the WebView has them (Chrome 111+), with the top bar and nav bar kept still;
+older WebViews keep the fade of the page's children. Today's tablet pops into place with a spring at the first Today of
+a launch, after answering the question of the day (in the app or from a notification) and when the diary starts;
+yesterday's pocket settles at the same time. Presses scale to 0.95 with the spring instead of morphing the corner
+radius. The extended FAB is the icon with a label tucked under it that slides and fades on scroll, instead of animating
+its width. Dialogs scale in with the spring; the calendar selection ring, the top bar hairline and the History row
+flash now fade instead of animating shadows or background colours. With reduced motion all of it is off. The
+overlap shortcut from Today renders History at once (no transition), because it scrolls to a row right away. The
+render no longer forces a layout (`void app.offsetWidth`) to restart the page fade: the children are new elements on
+every render.
+
+**Why:** the brief asks for motion that is calm, cheap on old phones and off with reduced motion; the old FAB and
+press morphs relaid or repainted on every frame.
+
+**Files:** `src/app.js` (`setTab`, `render`, `todayView`, answers and setup set `ui.fresh`), `src/styles.css`,
+`docs/design/05-motion.md` (new), `docs/design/shots/05-motion/`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is
+untouched.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- Playwright with motion on and off: animations as described, FAB label hidden and shown, still named "Aggiungi",
+  label tap opens the sheet; nothing animates with reduced motion; no errors
+- `node scripts/shots.mjs docs/design/shots/05-motion today,history,calendar,snackbar,dialog-delete`: no overflow, no
+  console error
+- `node scripts/shots.mjs --measure`: frame times as in phase 0 (0 dropped frames while scrolling 30 packs)
+
+## 2026-12-11 — Redesign, phase 4g: first launch and empty states
+
+**What:** the first-launch screen opens with a small foil pack, slightly turned, as the app's mark (two rows of
+tablets, the first in the accent colour), built from the same `.foil` and `.pill` components as Today and hidden from
+TalkBack; it replaces the pink square with a pill icon. The form card, the "I have a backup" link and the empty
+"no upcoming periods" text take the new tokens and the section layout from the earlier phases.
+
+**Why:** the audit found the first screen said nothing about the app; the blister is the signature element.
+
+**Files:** `src/app.js` (`setupView`), `src/styles.css`, `docs/design/shots/04g-empty-onboarding/`, `DEVLOG.md`,
+`ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/04g-empty-onboarding setup`: no overflow, no console error in the four
+  variants
+
+## 2026-12-11 — Redesign, phase 4f: sheets and dialogs
+
+**What:** sheets and dialogs are raised paper (28 px corners, warm shadow, a darker warm scrim). The "When do you
+start Yaz?" dialog shows its two answers as full-width stacked buttons with Cancel below, instead of two tonal
+buttons of different widths wrapping under Cancel. Delete in the delete dialog is drawn in the error colour. The pill
+picker drops the identical pill avatar from its 70-odd rows; only the pill in use gets a check and a bolder name.
+Fields are 56 px raised paper with 12 px corners; the segmented control grows with its labels. Spoken labels, focus
+and Back handling are unchanged.
+
+**Why:** the audit found the "when" choice looked accidental and the picker repeated the same icon on every row.
+
+**Files:** `src/app.js` (`dialogView`), `src/styles.css`, `docs/design/shots/04f-sheets-dialogs/`, `DEVLOG.md`,
+`ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/04f-sheets-dialogs sheet-add,sheet-picker,sheet-info,sheet-backup,dialog-when,dialog-delete,snackbar`:
+  no overflow, no console error, every tap reachable in the four variants
+
+## 2026-12-11 — Redesign, phase 4e: Settings
+
+**What:** Settings is split into three labelled groups on the paper ("Pillola e promemoria", "Ricetta", "App e dati";
+English "Pill and reminders", "Prescription", "App and data"), each a ruled list. One control style per kind:
+outlined buttons open or change something (Change, Try, Allow, Move, Open), a filled button only to turn notifications
+on, tonal fields for values (time, packs, language). "Packs per prescription" gets its own icon (stacks) instead of
+repeating the prescription icon. With large text the controls move under the row text (phase 4d layout).
+
+**Why:** the audit found one long card with a different control shape on every row and two rows with the same icon.
+
+**Files:** `src/app.js` (`settingsView`, `stacks` icon), `src/i18n.js` (`groupPill`, `groupRx`, `groupApp` in both
+languages), `src/styles.css`, `docs/design/shots/04e-settings/`, `docs/design/shots/04d-history/` (retaken after the
+row margin fix), `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm test`: ok (the language key check covers the new strings)
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/04e-settings settings,sheet-backup`: no overflow, no console error in the
+  four variants
+
+## 2026-12-11 — Redesign, phase 4d: History
+
+**What:** History is a ruled list on the paper instead of a card; year headers are accent labels. List rows (here, in
+Settings and in the pill picker) lay out as avatar · text · control and, when the text needs the room (large text,
+narrow screens), the control moves under the text, aligned to the right, instead of squeezing the text into a narrow
+column. The edit and delete buttons keep their 48 px targets with lighter 22 px icons; delete is drawn in the quieter
+outline colour, so the destructive action no longer weighs as much as edit. Labels and focus handling are unchanged.
+
+**Why:** the audit found twenty identical icon buttons in ten rows and, with text at 200 %, subtitles of one or two
+words per line.
+
+**Files:** `src/app.js` (`historyView`), `src/styles.css`, `docs/design/shots/04d-history/`, `DEVLOG.md`,
+`ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/04d-history history,dialog-delete,snackbar,sheet-picker`: no overflow, no
+  console error, every tap reachable in the four variants
+
+## 2026-12-11 — Redesign, phase 4c: Calendar
+
+**What:** the filled bands with outlined edges become thin bars under the day numbers: solid for active pills, hollow
+for placebo, dashed for the break, faded when they are a forecast; they still run on across days of the same kind
+and round off where a pack, a kind or a week changes. The expected period is an accent square (dashed while it is a
+forecast), today a filled ink square, the pack start a small accent mark in the corner. Day cells grow with large
+text so the bars never cross the numbers, and the month arrows stay on one line. The legend uses the same marks. The
+upcoming periods are an agenda like Today's (when on the left, the date and what is known about it on the right),
+with the current pack's period in the accent colour and skipped ones in ochre. Spoken labels are unchanged.
+
+**Why:** the audit found the calendar dense: seven kinds of marks and heavy pink bands; bars keep the pack visible but
+let the period and today stand out.
+
+**Files:** `src/app.js` (`periodsView`), `src/styles.css`, `scripts/test-contrast.mjs` (bars and today's cell),
+`docs/design/shots/04c-calendar/`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm test`: ok (33 pairs)
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/04c-calendar calendar`: no overflow, no console error in the four
+  variants
+
+## 2026-12-11 — Redesign, phase 4b: Today
+
+**What:** the pack is now a warm foil card, the one raised and shaded object of the app: the weekdays are printed
+above the pockets like on a real pack (computed from the pack's first day, so a pack started on Sunday reads
+D L M M G V S), tablets have a little depth, a taken pill leaves an empty pocket, today's tablet is the only one in
+the accent colour. The count and its title sit on the paper above the card and wrap with large text. The upcoming
+dates are an agenda without the repeated avatars: when on the left ("Tra 6 giorni", then the date), what on the right,
+the expected period in the accent colour; with large text the two columns stack. The pack count and the long-pack
+"Show all" button live inside the foil card. The spoken label of the pack is unchanged; the printed weekdays are
+hidden from TalkBack.
+
+**Why:** the audit found three competing focal points, a noisy past (dashed circles) and the same avatar on every
+row; the direction makes the blister the signature element.
+
+**Files:** `src/app.js` (`todayView`, `nextView`), `src/styles.css`, `scripts/test-contrast.mjs` (five pairs on the
+foil and on placebo tablets), `docs/design/shots/04b-today/`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm test`: ok (32 pairs); the printed weekdays first measured 4.28:1 and were darkened to pass 4.5:1
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/04b-today today,question-break,question-pack,long-pack`: no overflow, no
+  console error in the four variants; the 84 + 7 pack shows days 22–49 with "Mostra tutti i 91" inside the card
+
+## 2026-12-11 — Redesign, phase 4a: top bar and navigation
+
+**What:** the nav bar sits on the paper with a hairline above it; the current section is a raised paper indicator
+with the accent icon and a bold label. The bar grows with large text, and the FAB, the snackbar and the page padding
+now follow its real height through `--nav-space`, kept up to date by a `ResizeObserver` on the bar (it runs only when
+the bar changes size). Long labels hyphenate ("Calenda-rio", "Impostazi-oni") instead of overflowing. The top bar gets a
+hairline instead of a tinted fill when the page scrolls, and the pill chip is raised paper.
+
+**Why:** with text at 200 % the bar covered the History FAB, which could not be tapped (audit, accessibility).
+
+**Files:** `src/styles.css`, `src/app.js`, `docs/design/shots/04a-nav/`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is
+untouched.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/04a-nav today,history,settings,sheet-add,snackbar`: no overflow, no console
+  error, every tap reachable in all four variants, including the FAB with text at 200 %
+
+## 2026-12-11 — Redesign, phase 3: design system
+
+**What:** new token layer and shared components in `src/styles.css` for the "Carta e lamina" direction: warm paper and
+ink neutrals, one berry accent (`#962a4b` light, `#f0a0b4` dark) and an ochre for skips under the same Material 3
+role names; blister tokens (`--foil-*`, `--tablet-*`, `--pocket`); type scale using Roboto Flex width and grade
+(−50 in the dark theme); shape, space (4/8), elevation and motion tokens, with a spring in `linear()` and a
+`cubic-bezier` fallback for WebViews before Chrome 113. Buttons and icon buttons are 48 px, avatars and day cells are
+rounded squares, list rows are separated by hairlines, the segmented control grows with its text and the nav bar with
+its labels. `scripts/test-contrast.mjs` also checks the blister tokens, 27 pairs instead of 16, and every
+`color-mix()` colour computed over the background it is drawn on (roadmap item 5). `docs/design/system.html` shows
+every component with the real stylesheet; `docs/design/03-system.md` documents tokens and components;
+`docs/design/plan.md` is the plan for the remaining phases.
+
+**Why:** the audit found one colour everywhere, identical cards and default M3 shapes; the system makes the chosen
+direction concrete before the screens change. The contrast test extension caught a pink ring that would have been
+1.3:1 in the dark theme.
+
+**Files:** `src/styles.css`, `scripts/test-contrast.mjs`, `docs/design/03-system.md` (new), `docs/design/plan.md` (new),
+`docs/design/system.html` (new), `docs/design/shots/03-design-system/` (new), `DEVLOG.md`, `ROADMAP.md`. `src/logic.js`
+is untouched.
+
+**Checks:**
+- `npm test`: ok, "All contrast checks passed (22 rules, 27 pairs and 3 mixed colours, light and dark)"; adding an
+  unlisted `color-mix()` makes it fail with "not in MIXES", as expected
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/03-design-system`: no overflow or console error in the Italian light,
+  English dark and 360 px variants; with text at 200 % the Today overflow and the covered nav bar are fixed, only the
+  History FAB stays covered (fixed in phase 4d)
+- `node scripts/shots.mjs --pages docs/design`: `system.html` in both themes, no page errors
+
+## 2026-12-11 — Redesign, phase 2: three directions and the choice
+
+**What:** three distinct visual directions with static mockups of Today and Calendar in light and dark, in
+`docs/design/directions/` (Lamina: the pack as a foil object; Quaderno: a paper planner; Orbita: the pack as a dial),
+their palettes with measured contrast ratios, a score table, and the decision in `docs/design/02-directions.md`:
+"Carta e lamina", Quaderno's warm paper, ink and hairline lists with Lamina's blister as the one raised object.
+`scripts/shots.mjs --pages` screenshots static pages in both themes.
+
+**Why:** the redesign needed a direction chosen among real alternatives, not the first idea.
+
+**Files:** `docs/design/02-directions.md` (new), `docs/design/directions/` (new: shared sample data and icon paths,
+three folders with mockups and screenshots), `scripts/shots.mjs`, `DEVLOG.md`, `ROADMAP.md`. No app code changed.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- `node scripts/shots.mjs --pages` on each direction: 12 screenshots, no page errors.
+
+## 2026-12-11 — Redesign, phase 1: research
+
+**What:** `docs/design/02-research.md`: Material 3 Expressive and current Android guidance (edge-to-edge, predictive
+back, dynamic colour), how period and health apps handle colour and tone (Clue, Natural Cycles, Stardust, Apple
+Health, the University of Washington study on period apps), variable type with Roboto Flex, and the cost of CSS
+features in a WebView, with links to every source. It ends with six conclusions for the design directions.
+
+**Why:** the redesign choices should rest on sources, not taste alone.
+
+**Files:** `docs/design/02-research.md` (new), `DEVLOG.md`, `ROADMAP.md`. No app code changed.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+
+## 2026-12-11 — Redesign, phase 0: audit
+
+**What:** a measured audit of the current interface before the redesign, in `docs/design/01-audit.md`, with reference
+screenshots of every screen, sheet and dialog in `docs/design/shots/00-audit/` (Italian light and English dark on a
+Pixel 7, Italian light at 360×640, and with text at 200%). New `scripts/shots.mjs` takes those screenshots from
+`www/index.html` with a sample diary and a fixed date, checks horizontal overflow and console errors, and with
+`--measure` reports file sizes, first paint, DOM nodes, layout shift and frame times with the CPU slowed down 4×.
+
+**Why:** the redesign needs a baseline to compare against, and the same script repeats every check in later phases.
+Playwright is a new devDependency: it was already used by hand for every UI change (see the checks below); having it
+in `package.json` makes the screenshots repeatable. It is not part of the app.
+
+**Files:** `scripts/shots.mjs` (new), `package.json` and `package-lock.json` (`playwright` devDependency),
+`docs/design/01-audit.md` (new), `docs/design/shots/00-audit/` (new), `DEVLOG.md`, `ROADMAP.md`. No app code changed.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- `node scripts/shots.mjs docs/design/shots/00-audit`: 60 screenshots; no overflow or console error in the three
+  normal variants. With text at 200% the Today hero, the long-pack screen and the pill sheet overflow by 29 px and
+  the nav bar buttons are covered (recorded in the audit, to fix in the redesign).
+- `node scripts/shots.mjs --measure`: 540 KB in `www/` (font 319 KB), first contentful paint 360 ms, no layout shift,
+  no dropped frames while scrolling 30 packs.
+
 ## 2026-12-12 — Contrast check for blended colours, legible taken and skipped pills
 
 **What:** `scripts/test-contrast.mjs` now also checks colours that are translucent, by blending them over the

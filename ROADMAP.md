@@ -2,6 +2,9 @@
 
 Ideas for the next changes, most useful first. Each one should be a small, reviewable change.
 
+0. **Redesign and code optimization (done, merged into `main` with PR #5 and #6)**: notes in `docs/design/`
+   and `docs/optimization/`, summaries in their `REPORT.md`. Tried on a Galaxy S22 with Android 16. Still open: an
+   old Android 7 WebView on real hardware, and the open points of the two reports.
 1. **First Blisterly build** — check that the GitHub build signs with the new key and publishes `v2.0.N`, install it
    next to Diario Yaz and move a real backup.
 2. **Skipped-period notice for the latest pack** — decide whether a pack recorded with the placebo or break skipped

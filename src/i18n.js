@@ -152,6 +152,10 @@ const TEXT = {
     whenNext: 'Dal prossimo blister',
     pillSet: name => `Pillola cambiata: ${name}.`,
     rxPacks: 'Blister per ricetta',
+    // Settings groups
+    groupPill: 'Pillola e promemoria',
+    groupRx: 'Ricetta',
+    groupApp: 'App e dati',
     rxPacksSub: 'Quanti blister copre una ricetta del medico.',
     ingr: { 'CLORMADINONE ACETATO': 'clormadinone acetato', DESOGESTREL: 'desogestrel', DIENOGEST: 'dienogest', DROSPIRENONE: 'drospirenone',
       ESTETROLO: 'estetrolo', ESTRADIOLO: 'estradiolo', 'ESTRADIOLO VALERATO': 'estradiolo valerato', ETINILESTRADIOLO: 'etinilestradiolo',
@@ -419,6 +423,10 @@ const TEXT = {
     whenNext: 'From the next pack',
     pillSet: name => `Pill changed: ${name}.`,
     rxPacks: 'Packs per prescription',
+    // Settings groups
+    groupPill: 'Pill and reminders',
+    groupRx: 'Prescription',
+    groupApp: 'App and data',
     rxPacksSub: 'How many packs one prescription covers.',
     ingr: { 'CLORMADINONE ACETATO': 'chlormadinone acetate', DESOGESTREL: 'desogestrel', DIENOGEST: 'dienogest', DROSPIRENONE: 'drospirenone',
       ESTETROLO: 'estetrol', ESTRADIOLO: 'estradiol', 'ESTRADIOLO VALERATO': 'estradiol valerate', ETINILESTRADIOLO: 'ethinylestradiol',
@@ -547,16 +555,18 @@ export const pickLang = (setting, nav) => setting === 'it' || setting === 'en' ?
 /** Texts and date formats for a language. Dates are day numbers (see logic.js). */
 export function strings(lang) {
   const loc = lang === 'it' ? 'it-IT' : 'en-GB';
-  const date = (n, o) => new Date(n * DAY).toLocaleDateString(loc, { ...o, timeZone: 'UTC' });
+  // One formatter per format, made once: toLocaleDateString builds a new one on every call, which was half of the
+  // time of drawing History.
+  const date = o => { const f = new Intl.DateTimeFormat(loc, { ...o, timeZone: 'UTC' }); return n => f.format(new Date(n * DAY)); };
   const relFmt = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
   const L = {
     ...TEXT[lang], lang,
-    fmt: n => date(n, { weekday: 'short', day: 'numeric', month: 'short' }),
-    fmtLong: n => date(n, { weekday: 'long', day: 'numeric', month: 'long' }),
-    fmtFull: n => date(n, { day: 'numeric', month: 'long', year: 'numeric' }),
-    monthTitle: n => date(n, { month: 'long', year: 'numeric' }),
+    fmt: date({ weekday: 'short', day: 'numeric', month: 'short' }),
+    fmtLong: date({ weekday: 'long', day: 'numeric', month: 'long' }),
+    fmtFull: date({ day: 'numeric', month: 'long', year: 'numeric' }),
+    monthTitle: date({ month: 'long', year: 'numeric' }),
     rel: (n, t) => relFmt.format(n - t, 'day'),
-    weekdays: Array.from({ length: 7 }, (_, i) => date(19723 + i, { weekday: 'narrow' })),   // 19723 = Monday 1 January 2024
+    weekdays: Array.from({ length: 7 }, (_, i) => date({ weekday: 'narrow' })(19723 + i)),   // 19723 = Monday 1 January 2024
   };
   L.msg = TEXT[lang].msg(L);
   return L;

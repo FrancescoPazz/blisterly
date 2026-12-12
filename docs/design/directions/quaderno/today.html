@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>Quaderno · Oggi</title>
+<link rel="stylesheet" href="style.css"><script src="../data.js"></script><script src="../icons.js"></script></head>
+<body>
+<header class="bar"><span class="label"><b>Oggi</b> · domenica 15 novembre</span><span class="label">Yasmin 21 + 7</span></header>
+<main>
+  <section class="hero"><span class="num">15</span><div class="when"><b>Compressa attiva</b><span>di 21 · ne restano 6</span></div>
+    <p>La pausa inizia <em>domenica 22</em>; il ciclo è previsto sabato 28 novembre.</p></section>
+  <h2 class="sec">Blister n. 6 <span>dal 1 novembre</span></h2>
+  <div class="grid" id="grid"></div>
+  <p class="note">Le celle a righe sono i 7 giorni di pausa.</p>
+  <h2 class="sec">Prossime date</h2>
+  <ul class="agenda" id="up"></ul>
+</main>
+<nav id="nav"></nav>
+<script>
+const M = MOCK;
+grid.innerHTML = M.pack.map(p => `<span class="c${p.taken ? ' taken' : ''}${p.off ? ' off' : ''}${p.today ? ' today' : ''}${p.period ? ' period' : ''}">${p.n}</span>`).join('');
+up.innerHTML = M.upcoming.map(([rel, d, h, s], i) => `<li class="${i === 2 ? 'accent' : ''}"><span class="rel">${rel}<small>${d}</small></span><div><strong>${h}</strong><span>${s}</span></div></li>`).join('');
+nav.innerHTML = [['today', 'Oggi', 1], ['calendar_month', 'Calendario'], ['history', 'Storico'], ['settings', 'Impostazioni']].map(([i, l, on]) => `<a class="${on ? 'on' : ''}">${ic(on ? i + '_fill' : i)}${l}</a>`).join('');
+</script>
+</body></html>

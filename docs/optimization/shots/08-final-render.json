@@ -1,0 +1,43 @@
+{
+ "cpu": "4x",
+ "runs": 30,
+ "note": "redesign build and optimize build measured back to back",
+ "before": [
+  "today, 6 packs: 13.7 ms (fastest 11.7, slowest 17.6)",
+  "today, 130 packs: 59.2 ms (fastest 53.6, slowest 62.7)",
+  "history, 130 packs: 373 ms (fastest 310.3, slowest 439.0)",
+  "calendar, tap a day: 35.6 ms (fastest 29.6, slowest 44.1)",
+  "calendar, next month: 35.9 ms (fastest 29.1, slowest 47.8)",
+  "settings: 13.1 ms (fastest 11.0, slowest 16.7)",
+  "history 130, open and close the add sheet: 368.1 ms (fastest 327.1, slowest 436.6)",
+  "today and history in turn, 130 packs: 320.5 ms (fastest 62.2, slowest 413.6)"
+ ],
+ "after": [
+  "today, 6 packs: 3.3 ms (fastest 2.8, slowest 4.2)",
+  "today, 130 packs: 4.3 ms (fastest 3.7, slowest 7.2)",
+  "history, 130 packs: 10.5 ms (fastest 8.3, slowest 15.1)",
+  "calendar, tap a day: 3.3 ms (fastest 2.5, slowest 5.9)",
+  "calendar, next month: 22 ms (fastest 19.3, slowest 25.0)",
+  "settings: 3.3 ms (fastest 2.5, slowest 3.9)",
+  "history 130, open and close the add sheet: 30.9 ms (fastest 25.5, slowest 38.8)",
+  "today and history in turn, 130 packs: 35.3 ms (fastest 15.7, slowest 47.1)"
+ ],
+ "fcpBefore": [
+  376,
+  388,
+  336,
+  416,
+  420,
+  444,
+  448
+ ],
+ "fcpAfter": [
+  384,
+  328,
+  340,
+  348,
+  348,
+  376,
+  332
+ ]
+}

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>Lamina · Oggi</title>
+<link rel="stylesheet" href="style.css"><script src="../data.js"></script><script src="../icons.js"></script></head>
+<body>
+<header class="bar"><span class="mark">blister<b>ly</b></span><span class="chip" id="chip"></span></header>
+<main>
+  <p class="date">Domenica 15 novembre · giorno 15</p>
+  <div class="status"><span class="big">15<small>/21</small></span><div><h1>Compressa attiva</h1><p>Ne restano 6 in questo blister</p></div></div>
+  <section class="pack"><div class="print" id="wk"></div><div class="grid" id="grid"></div>
+    <div class="foot"><span>Yasmin · 21 + 7 pausa</span><span>Blister n. 6</span></div></section>
+  <section class="list"><h2>Prossime date</h2><div id="up"></div></section>
+</main>
+<nav id="nav"></nav>
+<script>
+const M = MOCK;
+chip.innerHTML = ic('pill') + 'Yasmin';
+wk.innerHTML = ['D', 'L', 'M', 'M', 'G', 'V', 'S'].map(d => `<span>${d}</span>`).join('');   // the pack starts on Sunday
+grid.innerHTML = M.pack.map(p => `<span class="t${p.taken ? ' taken' : ''}${p.off ? ' off' : ''}${p.today ? ' today' : ''}${p.period ? ' period' : ''}">${p.n}</span>`).join('');
+up.innerHTML = M.upcoming.map(([rel, d, h, s], i) => { const [, n, mo] = d.split(' '); return `<div class="row"><span class="leaf${i === 2 ? ' accent' : ''}"><b>${n}</b><span>${mo}</span></span><div><strong>${h}</strong><small>${s}</small></div><span class="rel">${rel}</span></div>`; }).join('');
+nav.innerHTML = [['today', 'Oggi', 1], ['calendar_month', 'Calendario'], ['history', 'Storico'], ['settings', 'Impostazioni']].map(([i, l, on]) => `<a class="${on ? 'on' : ''}"><span class="ind">${ic(on ? i + '_fill' : i)}</span>${l}</a>`).join('');
+</script>
+</body></html>
