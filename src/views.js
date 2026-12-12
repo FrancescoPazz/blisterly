@@ -41,7 +41,7 @@ export function setupView() {
   const p = state.settings.pill && currentPill(state.settings);
   return `<section class="setup">
     <div class="foil setup-pack" aria-hidden="true"><div class="blister">${Array.from({ length: 14 }, (_, i) => `<span class="pill${i ? '' : ' now'}"></span>`).join('')}</div></div>
-    <div class="page-head" style="padding:0"><h1 class="headline-l">${APP_NAME}</h1><p class="body-l muted">${T.setupSub}</p></div>
+    <div class="page-head"><h1 class="headline-l">${APP_NAME}</h1><p class="body-l muted">${T.setupSub}</p></div>
     <div class="card">
       <h2 class="title-l">${T.setupPillQ}</h2>
       ${p ? `<div class="row"><span class="body-l grow">${esc(pillName(p.id, p))}</span><button class="btn text" data-a="pillInfo">${T.info}</button><button class="btn outlined" data-a="pillsOpen">${T.change}</button></div>`
@@ -185,7 +185,7 @@ function calendarView(m) {
     per && ['dot cp', lg.periodProj], ['mk st', lg.start], skips && ['mk ps', lg.skipEnd], skips && ['dot cs', lg.skipped]];
   return `<section class="card cal-card">
     <div class="card-head cal-head"><h2 class="title-l" tabindex="-1">${T.monthTitle(first)}</h2>
-      <div class="row" style="gap:0">${away ? `<button class="btn text" data-a="monthToday">${T.todayBtn}</button>` : ''}<button class="icon-btn" data-a="monthPrev" aria-label="${T.prevMonth}">${icon('chevronLeft')}</button><button class="icon-btn" data-a="monthNext" aria-label="${T.nextMonth}">${icon('chevronRight')}</button></div>
+      <div class="row">${away ? `<button class="btn text" data-a="monthToday">${T.todayBtn}</button>` : ''}<button class="icon-btn" data-a="monthPrev" aria-label="${T.prevMonth}">${icon('chevronLeft')}</button><button class="icon-btn" data-a="monthNext" aria-label="${T.nextMonth}">${icon('chevronRight')}</button></div>
     </div>
     <div class="cal${slide ? ' slide-' + slide : ''}">${cells}</div>
     ${dayDetail}
