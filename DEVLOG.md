@@ -2,6 +2,30 @@
 
 Newest entries first.
 
+## 2026-12-12 — Optimization, phase 3: reminders scheduled again only when they change
+
+**What:** (details in `docs/optimization/04-reminders.md`)
+- New `src/reminders.js`, used by `app.js` for both scheduling and the test notification:
+  - `reminderList()` builds the notifications (pure, tested in Node);
+  - `CHANNEL` and `LOOK` hold the channel, the icon and the colour once;
+  - `syncReminders()` leaves the pending notifications alone when the list is the one it scheduled last time and the
+    same ids are pending.
+- Before, every save, every return to the foreground and every change of day cancelled and rescheduled up to 60
+  notifications.
+
+**Why:** the bridge calls to Android were made even when nothing had changed.
+
+**Files:** `src/reminders.js` (new), `src/app.js`, `scripts/test-logic.mjs`, `docs/optimization/04-reminders.md`,
+`docs/optimization/shots/03-measure.json`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+  - `reminderList` gives the same objects as the old code at four moments, in two languages;
+  - a fake plugin counts the calls: a return to the app with nothing changed only reads the pending notifications.
+- `npm run test:e2e`: 34 of 34 snapshots identical, 17 of 17 flows passed
+- `node scripts/shots.mjs --a11y`: ok; screenshots: no overflow, no console errors
+- not tried on a phone: to check before merging into `main` (see the phase document)
+
 ## 2026-12-12 — Optimization, phase 2: targeted rendering
 
 **What:** (details in `docs/optimization/03-render.md`)
