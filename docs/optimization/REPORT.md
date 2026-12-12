@@ -1,8 +1,8 @@
 # Optimization of Blisterly's code: final report
 
 The roadmap in `roadmap.md` was carried out in nine phases (0–8), without stopping for questions, as it asked. Every
-phase has its own branch and its own document in this folder. All the work is on the local branch `optimize`,
-created from `redesign`. `main` (still at `d33cdb8`) and `redesign` are untouched, and nothing was pushed. To see the
+phase has its own branch and its own document in this folder. The work was done on the branch `optimize`, created
+from `redesign`. It was tried on a phone and merged into `main` through `redesign` (PR #6, then PR #5). To see the
 whole change: `git diff redesign..optimize --stat`.
 
 The rule over everything was **the same behaviour**. Two safety nets were built first:
@@ -91,8 +91,9 @@ the WebView parses, is 16 KB smaller. The CSS grew by the `content-visibility` r
 
 ## Open problems
 
-- **Not tried on a phone.** Everything was measured in desktop Chromium with CPU throttling. The numbers of a real
-  Android 7 WebView will be different.
+- **Tried on one phone only.** A debug build was installed on a Galaxy S22 with Android 16 and tried there before
+  the merge. The measurements come from desktop Chromium with CPU throttling; the numbers of a real Android 7
+  WebView will be different.
 - **`overflow-clip-margin` with `content-visibility`.** It could not be confirmed from which Chrome version the margin
   also applies to the paint containment of `content-visibility`. Where it does not, a focus ring on a History row
   could be clipped at the row's edge. The rule is inside `@supports (overflow-clip-margin: 1px)`, so WebViews without
@@ -124,7 +125,8 @@ the WebView parses, is 16 KB smaller. The CSS grew by the `content-visibility` r
 
 ## Branches and commits
 
-All local, all merged with `--no-ff` into `optimize` after the checks passed:
+All merged with `--no-ff` into `optimize` after the checks passed. The phase branches stayed local; only `optimize`
+was pushed, for PR #6:
 
 | Branch | Content |
 |---|---|

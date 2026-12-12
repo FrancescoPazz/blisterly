@@ -1,8 +1,9 @@
 # Redesign of Blisterly: final report
 
 The redesign was done in eight phases, without stopping for questions, as the brief asked. Every phase has its own
-branch and its own document in this folder. All the work is on the local branch `redesign`; `main` is untouched
-(still at `d33cdb8`) and nothing was pushed. To see the whole change: `git diff main..redesign --stat`.
+branch and its own document in this folder. The work was done on the branch `redesign`, from `main` at `d33cdb8`. It
+was tried on a phone and merged into `main` with PR #5, together with the code optimization (PR #6). To see the
+whole change: `git diff d33cdb8..redesign --stat`.
 
 ## What was done
 
@@ -64,9 +65,9 @@ taken in the same variants, are in `shots/`.
 
 No change had to be reverted, so there is no `KNOWN-ISSUES.md`. Things that remain open:
 
-1. **Not tried on a phone.** There is no Android SDK here, so the APK was not built. The new launcher icon, splash and
-   notification icon were generated with `npm run icons`, but they have not been seen on a device. Old Android
-   WebViews (before Chrome 111) were not tested on real hardware either. Their fallbacks are in place: no View
+1. **Tried on one phone only.** A debug build with the code optimization was installed on a Galaxy S22 with
+   Android 16, next to the release app, and tried there before the merge. Old Android WebViews (before Chrome 111)
+   were not tested on real hardware. Their fallbacks are in place: no View
    Transitions, `cubic-bezier` instead of `linear()`, a plain fill for the History row flash and `100vh` before
    `100dvh`.
 2. **The measurements come from desktop Chromium with the CPU slowed down 4×,** not from a real low-end phone. The
@@ -82,7 +83,8 @@ No change had to be reverted, so there is no `KNOWN-ISSUES.md`. Things that rema
    repository light. This step is not in the script.
 ## Branches and commits
 
-All branches are local and merged into `redesign` with `--no-ff` after `npm test` and `npm run build` passed:
+Every phase branch was merged into `redesign` with `--no-ff` after `npm test` and `npm run build` passed. The phase
+branches stayed local; only `redesign` was pushed, for PR #5:
 
 `redesign-00-audit`, `redesign-01-research`, `redesign-02-directions`, `redesign-03-design-system`,
 `redesign-04a-nav`, `redesign-04b-today`, `redesign-04c-calendar`, `redesign-04d-history`, `redesign-04e-settings`,

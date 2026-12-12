@@ -2,6 +2,15 @@
 
 Newest entries first.
 
+## 2026-12-12 — Redesign and optimization tried on a phone and merged
+
+**What:** a debug build of `optimize` (with the v2.0.37 fix) was installed on a Galaxy S22 with Android 16, next to
+the release app, and tried before the merge. `optimize` goes into `redesign` with PR #6 and `redesign` into `main`
+with PR #5, so `main` gets one push and the workflow publishes one release. The two reports and the roadmap no longer
+describe the work as local and untried; an old Android 7 WebView is still to be tried.
+
+**Files:** `docs/design/REPORT.md`, `docs/optimization/REPORT.md`, `ROADMAP.md`, `DEVLOG.md`.
+
 ## 2026-12-12 — v2.0.37 contrast fix merged into the redesign
 
 **What:** `origin/main` (v2.0.37, legible taken and skipped pills) merged into `redesign`. The redesign already checks
