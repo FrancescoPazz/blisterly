@@ -44,6 +44,8 @@ const LONG = (lang, n = 30) => {
   d.blisters = b; return d;
 };
 const DECADE = lang => LONG(lang, 130);
+// A pack typed with the wrong date: it overlaps the packs before and after it (Today's hint, History's warnings)
+const OVERLAP = lang => { const d = DIARY(lang); d.blisters.splice(5, 0, { ...yasmin, start: '2026-10-20', placebo: true }); return d; };
 const CUSTOM84 = lang => ({ ...DIARY(lang), settings: { ...DIARY(lang).settings, pill: 'custom', custom: { active: 84, off: 7, pause: true } },
   blisters: [{ pill: 'custom', active: 84, off: 7, pause: true, period: true, start: '2026-10-17', placebo: null }] });
 
@@ -74,6 +76,8 @@ const SCENES = [
   ['calendar', DIARY, '2026-11-15', tab('calendar'), true],
   ['history', DIARY, '2026-11-15', tab('history'), true],
   ['settings', DIARY, '2026-11-15', tab('settings'), true],
+  ['overlap-today', OVERLAP, '2026-11-15', null, true],
+  ['overlap-history', OVERLAP, '2026-11-15', tab('history'), true],
   ['sheet-add', DIARY, '2026-11-15', async p => { await tab('history')(p); await tap(p, '[data-a="addOpen"]'); }],
   ['sheet-picker', DIARY, '2026-11-15', async p => { await tab('settings')(p); await tap(p, '[data-a="pillsOpen"]'); }],
   ['sheet-info', DIARY, '2026-11-15', async p => { await tap(p, '#pill-chip'); }],
@@ -374,7 +378,7 @@ async function pages(dir, out, width = 412) {
   console.log(problems.length ? problems.join('\n') : `Pages in ${dir} captured to ${out}.`);
 }
 
-export { open, tap, tab, DIARY, LONG, SKIPPED, CUSTOM84, SCENES, KEY, root };
+export { open, tap, tab, DIARY, LONG, SKIPPED, CUSTOM84, OVERLAP, SCENES, KEY, root };
 
 // Run as a script, not when imported by the end-to-end tests
 const [a, b, c, d] = import.meta.url === pathToFileURL(process.argv[1]).href ? process.argv.slice(2) : ['--imported'];
