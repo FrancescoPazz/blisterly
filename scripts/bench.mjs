@@ -3,11 +3,11 @@
 // several times slower, so compare runs on the same machine. Run: node scripts/bench.mjs [file.json]
 import { build } from 'esbuild';
 import { writeFileSync } from 'node:fs';
+import { APP } from './build.mjs';
 import { d2n, compute, buildMap, planNotifications } from '../src/logic.js';
 import { overlappingPack, overlapsOf, overlapCount, newestOverlapping } from '../src/checks.js';
 
-const r = await build({ entryPoints: ['src/app.js'], bundle: true, minify: true, format: 'iife', target: ['chrome90'],
-  loader: { '.svg': 'text' }, write: false, metafile: true });
+const r = await build({ ...APP, write: false, metafile: true });
 const inputs = Object.values(r.metafile.outputs)[0].inputs, modules = {};
 for (const [k, v] of Object.entries(inputs)) {
   const key = k.includes('material-symbols') ? 'icons (SVG)' : k.includes('@capacitor') ? 'Capacitor' : k;

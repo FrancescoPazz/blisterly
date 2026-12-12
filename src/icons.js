@@ -1,4 +1,4 @@
-// The Material Symbols the app uses (rounded style), as SVG text bundled by esbuild, ready to put in the HTML.
+// The Material Symbols the app uses (rounded style), as SVG text bundled by esbuild.
 import today from '@material-symbols/svg-400/rounded/today.svg';
 import todayFill from '@material-symbols/svg-400/rounded/today-fill.svg';
 import calendarMonth from '@material-symbols/svg-400/rounded/calendar_month.svg';
@@ -34,6 +34,5 @@ import stacks from '@material-symbols/svg-400/rounded/stacks.svg';
 const SVG = { today, todayFill, calendarMonth, calendarMonthFill, history, historyFill, settings, settingsFill, chevronLeft, chevronRight,
   pill, prescriptions, eventRepeat, eventBusy, snooze, schedule, notifications, notificationsOff, alarm, backup, translate,
   checkCircle, skipNext, del, edit, add, check, contentCopy, contentPaste, info, stacks };
-// The attributes are added once, not at every use: icons are decorative, the text next to them says what they mean.
-const ICONS = Object.fromEntries(Object.entries(SVG).map(([k, v]) => [k, v.replace('<svg', '<svg class="i" aria-hidden="true" focusable="false"')]));
-export const icon = name => ICONS[name];
+// scripts/build.mjs has already made them ready for the page: class "i", hidden from screen readers.
+export const icon = name => SVG[name];
