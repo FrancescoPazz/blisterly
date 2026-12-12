@@ -12,7 +12,7 @@ Branch `optimize-04-modules`.
 | `src/views.js` | 298 | the four pages and the first-launch screen as HTML, plus `dayCell` and `dayDetailHtml` for the calendar |
 | `src/dialogs.js` | 146 | the sheets and dialogs as HTML, and the helpers of the pack sheet (`sheetReg`, `outField`, `overlapWarn`…) |
 | `src/reminders.js` | +18 | now also registers the channel and buttons (`registerTexts`) and reads the permissions (`readPermissions`) |
-| `src/app.js` | 974 → 511 | state, events, saving, `render()`, notifications plumbing, startup |
+| `src/app.js` | 974 → 513 | state, events, saving, `render()`, notifications plumbing, startup |
 
 **How the views get their data.** The roadmap asked for views as `ctx => html`. They read instead a context that
 `render()` sets with `useContext({ state, ui, T, notif, unreadable, native, slide })` before building. The reason:
@@ -33,7 +33,7 @@ calls `render()`, so the handlers that use the sheet helpers always find the cur
 
 ## Decisions
 
-**`app.js` is at 511 lines, not under 400.** What is left is what the roadmap assigns to it: state, events, saving
+**`app.js` is at 513 lines, not under 400.** What is left is what the roadmap assigns to it: state, events, saving
 and `render()`. The largest block is the `actions` object (126 lines): the handlers of every button. Moving it out
 would need `render`, `persist`, `toast` and the dialog functions in another file, so a module that imports from
 `app.js` and is imported by it. That is more coupling, not less. The target is not met; the split is.

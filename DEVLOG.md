@@ -2,6 +2,23 @@
 
 Newest entries first.
 
+## 2026-12-12 — Optimization, phase 8: final report
+
+**What:** `docs/optimization/REPORT.md`:
+- what each phase did, and the decisions and why;
+- `redesign` and `optimize` measured back to back;
+- open problems, what to try on a phone, the branches.
+
+Full page builds with 130 packs go from about 320 to 35 ms at CPU 4×, a calendar tap from 36 to 3 ms. The bundle is
+16 KB smaller, but 65 bytes larger compressed.
+
+**Why:** the roadmap ends with a report that can be read without the phase documents.
+
+**Files:** `docs/optimization/REPORT.md` (new), `docs/optimization/shots/08-final-*.json`,
+`docs/optimization/05-modules.md` (`app.js` has 513 lines, not 511), `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:** `npm run check` on `optimize` after the merge: ok.
+
 ## 2026-12-12 — Optimization, phase 7: npm run check and a search for unused code
 
 **What:** (details in `docs/optimization/08-tooling.md`)
@@ -13,8 +30,9 @@ Newest entries first.
 
 **Why:** one command for everything that has to pass before a commit, and dead code found by a script, not by eye.
 
-**CI:** the GitHub workflow is unchanged (`npm test` and the APK build). The browser checks need Playwright's
-Chromium, about 100 MB per run, in a workflow meant to build and sign the APK; they run locally with `npm run check`.
+**CI:** the GitHub workflow is unchanged (`npm test` and the APK build). The browser checks need a browser
+that Playwright downloads on every run, in a workflow meant to build and sign the APK; they run locally with
+`npm run check`.
 
 **Files:** `scripts/unused.mjs` (new), `package.json`, `src/dialogs.js`, `README.md`, `README.it.md`,
 `docs/optimization/08-tooling.md`, `DEVLOG.md`, `ROADMAP.md`.
@@ -74,7 +92,7 @@ Chromium, about 100 MB per run, in a workflow meant to build and sign the APK; t
 - The two inline styles became CSS rules; the reduced-motion check and the snackbar, FAB and swipe numbers are named.
 - The imports of `app.js` are in the order that compresses best.
 
-`app.js` goes from 974 to 511 lines (the target was 400: the handlers stay with the state they change).
+`app.js` goes from 974 to 513 lines (the target was 400: the handlers stay with the state they change).
 
 **Why:** a 974-line file mixed HTML, events and platform calls; the views can now be read and tested on their own.
 

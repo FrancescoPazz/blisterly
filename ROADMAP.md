@@ -10,7 +10,7 @@ Ideas for the next changes, most useful first. Each one should be a small, revie
    starts from `redesign` on a new `optimize` branch. Safety nets come first (DOM snapshots of every scene, user
    flows with Playwright); then the quadratic overlap check, targeted rendering, reminders that are not rescheduled
    when nothing changed, a split of `app.js`, HTML escaping, bundle weight and tooling.
-   Done: phase 0 (baseline, DOM snapshots and user flows), 1 (overlap checks and date formatters), 2 (targeted rendering), 3 (reminders), 4 (app.js split), 5 (safe HTML), 6 (bundle), 7 (tools). Next: phase 8, the report.
+   Done: phase 0 (baseline, DOM snapshots and user flows), 1 (overlap checks and date formatters), 2 (targeted rendering), 3 (reminders), 4 (app.js split), 5 (safe HTML), 6 (bundle), 7 (tools), 8 (report, docs/optimization/REPORT.md). Next: try the optimized build on a phone (list in the report) before merging into main.
 2. **First Blisterly build** — check that the GitHub build signs with the new key and publishes `v2.0.N`, install it
    next to Diario Yaz and move a real backup.
 3. **Skipped-period notice for the latest pack** — decide whether a pack recorded with the placebo or break skipped
