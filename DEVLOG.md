@@ -2,6 +2,30 @@
 
 Newest entries first.
 
+## 2026-12-12 — Optimization, phase 4: `app.js` split into views, dialogs and icons
+
+**What:** (details in `docs/optimization/05-modules.md`)
+- New `src/views.js` (the pages), `src/dialogs.js` (sheets and dialogs) and `src/icons.js` (the icons), moved from
+  `app.js` without rewriting. The views read a context that `render()` sets with `useContext()`; they have no DOM
+  access.
+- `reminders.js` also registers the notification texts and reads the permissions, with the plugin passed in.
+- The two inline styles became CSS rules; the reduced-motion check and the snackbar, FAB and swipe numbers are named.
+- The imports of `app.js` are in the order that compresses best.
+
+`app.js` goes from 974 to 511 lines (the target was 400: the handlers stay with the state they change).
+
+**Why:** a 974-line file mixed HTML, events and platform calls; the views can now be read and tested on their own.
+
+**Files:** `src/app.js`, `src/views.js`, `src/dialogs.js`, `src/icons.js` (new), `src/reminders.js`, `src/styles.css`,
+`scripts/test-logic.mjs`, `scripts/golden/{it,en}-{setup,calendar}.html`, `docs/optimization/05-modules.md`,
+`docs/optimization/shots/04-*.json`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok, with tests for `registerTexts` and `readPermissions`
+- `npm run test:e2e`: 34 of 34 snapshots identical after the declared update of 4 (inline styles), 17 of 17 flows
+- `node scripts/shots.mjs --a11y`: ok; 68 screenshots pixel-identical to phase 3
+- `www/app.js` gzip 39,635 B (phase 3: 39,698); render times unchanged within noise
+
 ## 2026-12-12 — Optimization, phase 3: reminders scheduled again only when they change
 
 **What:** (details in `docs/optimization/04-reminders.md`)
