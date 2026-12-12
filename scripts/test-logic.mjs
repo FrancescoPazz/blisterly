@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { d2n, n2d, compute, buildMap, planNotifications, applyAnswer, parseBackup, normalizeState, KIND, nextRx, shiftRx, rxStarts, choosePill } from '../src/logic.js';
 import { strings, pickLang } from '../src/i18n.js';
+import { catalogSource } from './catalog-format.mjs';
 import { overlappingPack, overlapsOf, overlapCount, newestOverlapping, packsByYear, isTimeOfDay } from '../src/checks.js';
 import { packWindow, FULL_PACK_MAX } from '../src/packview.js';
 import { reminderList, syncReminders, registerTexts, readPermissions, CHANNEL, LOOK } from '../src/reminders.js';
@@ -648,6 +649,18 @@ for (let total = 36; total <= 120; total++) {
     { display: 'granted', exact: 'denied' });
   assert.deepEqual(await readPermissions({ checkPermissions: async () => { throw new Error('no'); }, checkExactNotificationSetting: async () => { throw new Error('no'); } }),
     { display: 'unknown', exact: 'unknown' });
+}
+
+// The compact catalog: decoding the text written for a list gives the list back, key order included; links in another
+// form and missing links are kept.
+{
+  const { PRODUCTS: P, SOURCE_DATE: D } = await import('../src/catalog.js');
+  const load = async list => (await import('data:text/javascript,' + encodeURIComponent(catalogSource(list, D)))).PRODUCTS;
+  assert.equal(JSON.stringify(await load(P)), JSON.stringify(P));
+  const odd = [{ ...P[0], fi: 'https://example.org/leaflet.pdf' }, { ...P[1], fi: null }, { ...P[2], type: 'pop', multi: true, window: 24, bleed: 'day26' }];
+  assert.equal(JSON.stringify(await load(odd)), JSON.stringify(odd));
+  assert.throws(() => catalogSource([{ ...P[0], window: 36 }], D));
+  assert.throws(() => catalogSource([{ ...P[0], ingredients: ['A+B'] }], D));
 }
 
 console.log('All calculation tests passed.');
