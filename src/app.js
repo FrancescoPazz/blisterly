@@ -7,7 +7,7 @@ import { DAY, d2n, n2d, localToday, compute, buildMap, planNotifications, applyA
 import { PRODUCTS, GENERIC, CUSTOM, LIMITS, PACKS_PER_RX, findPill, validCustom, currentPill, pillOf, packRegimen } from './pills.js';
 import { SOURCE_DATE } from './catalog.js';
 import { strings, pickLang } from './i18n.js';
-import { overlappingPack, overlapCount, newestOverlapping, packsByYear, isTimeOfDay } from './checks.js';
+import { overlappingPack, overlapsOf, overlapCount, newestOverlapping, packsByYear, isTimeOfDay } from './checks.js';
 import { packWindow, FULL_PACK_MAX } from './packview.js';
 import { STORE_KEY, UNREADABLE_KEY, loadStored } from './store.js';
 
@@ -755,6 +755,7 @@ function historySummary(m) {
 
 function historyView() {
   const many = new Set(state.blisters.map(b => b.pill)).size > 1;
+  const flags = overlapsOf(state.blisters);   // one pass for every row
   const row = b => {
     // The period is the last placebo or tablet-free day; pills without one (progestogen only) just say how the pack went.
     const s = d2n(b.start), period = T.fmt(s + b.active + b.off - 1), per = b.period;
@@ -762,7 +763,7 @@ function historyView() {
       : b.placebo === false ? ['skipNext', 'tertiary', per ? T.histSkipped(period, b.pause) : T.histDone]
         : ['pill', 'primary', per ? T.histOpen(period) : T.histNow];
     // Packs that start before the active pills of another one are over are flagged, so old typos are easy to spot.
-    const o = overlappingPack(state.blisters, b.start, null, b.active);
+    const o = flags.get(b);
     const sub = many ? `${esc(pillShort(b.pill, b))} · ${how}` : how;   // the pill is named once the diary has more than one
     const warn = o ? `<div class="li-s li-warn">${icon('info')}<span>${T.histOverlap(T.fmt(d2n(o)))}</span></div>` : '';
     return `<li class="li"><span class="av ${tone}">${icon(ic)}</span>

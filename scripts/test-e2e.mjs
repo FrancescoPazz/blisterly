@@ -3,7 +3,7 @@
 // with the DOM snapshots of `node scripts/shots.mjs --dom --check`. Run `npm run build` first.
 import assert from 'node:assert/strict';
 import { chromium, devices } from 'playwright';
-import { open, tap, tab, DIARY, LONG, KEY } from './shots.mjs';
+import { open, tap, tab, DIARY, LONG, OVERLAP, KEY } from './shots.mjs';
 import { strings } from '../src/i18n.js';
 
 const IT = strings('it'), EN = strings('en');
@@ -217,6 +217,15 @@ const FLOWS = {
     await tap(page, '[data-a="unreadableYes"]');
     await page.waitForFunction(k => localStorage.getItem(k) === null, KEY + '-unreadable');
     assert.equal(await page.$('#unreadable-out'), null);
+    return page;
+  },
+  async 'overlap hint opens History on the newest flagged pack'(b) {
+    const { page } = await open(b, dev, OVERLAP, '2026-11-15');
+    assert.equal(await text(page, '.notice p'), IT.overlapHint(3));
+    await tap(page, '[data-a="overlapGo"]');
+    assert.equal(await text(page, '#top-title'), IT.tabs.history);
+    assert.equal(await focus(page), 'edit:2026-11-01');
+    assert.equal(await page.$$eval('.li-warn', l => l.length), 3);
     return page;
   },
   async 'dialogs close and give focus back'(b) {

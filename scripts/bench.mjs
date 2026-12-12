@@ -4,7 +4,7 @@
 import { build } from 'esbuild';
 import { writeFileSync } from 'node:fs';
 import { d2n, compute, buildMap, planNotifications } from '../src/logic.js';
-import { overlappingPack, overlapCount, newestOverlapping } from '../src/checks.js';
+import { overlappingPack, overlapsOf, overlapCount, newestOverlapping } from '../src/checks.js';
 
 const r = await build({ entryPoints: ['src/app.js'], bundle: true, minify: true, format: 'iife', target: ['chrome90'],
   loader: { '.svg': 'text' }, write: false, metafile: true });
@@ -38,6 +38,7 @@ for (const n of [6, 30, 130]) {
     buildMap: time(() => buildMap(m)),
     planNotifications: time(() => planNotifications(st, t)),
     'History rows (overlappingPack x n)': time(() => b.forEach(x => overlappingPack(b, x.start, null, x.active))),
+    'History rows in one pass (overlapsOf)': time(() => overlapsOf(b)),
     'Today (overlapCount)': time(() => overlapCount(b)),
     newestOverlapping: time(() => newestOverlapping(b)),
   };
