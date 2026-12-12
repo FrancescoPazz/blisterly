@@ -2,6 +2,27 @@
 
 Newest entries first.
 
+## 2026-12-12 — Optimization, phase 7: npm run check and a search for unused code
+
+**What:** (details in `docs/optimization/08-tooling.md`)
+- `npm run check` runs the tests, the unused-code search, the user flows with the snapshots and the accessibility
+  check, in that order.
+- New `scripts/unused.mjs`: exports of `src/` (except `logic.js`) that no other file uses, texts no code reads, texts
+  in one language only. It found `regFor`, now private to `dialogs.js`.
+- The file table of both READMEs lists the new modules and scripts; `npm run check` is next to `npm test`.
+
+**Why:** one command for everything that has to pass before a commit, and dead code found by a script, not by eye.
+
+**CI:** the GitHub workflow is unchanged (`npm test` and the APK build). The browser checks need Playwright's
+Chromium, about 100 MB per run, in a workflow meant to build and sign the APK; they run locally with `npm run check`.
+
+**Files:** `scripts/unused.mjs` (new), `package.json`, `src/dialogs.js`, `README.md`, `README.it.md`,
+`docs/optimization/08-tooling.md`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm run check`: ok (tests, unused code, 34 of 34 snapshots, 19 of 19 flows, accessibility)
+- screenshots: no overflow, no console errors; bundle byte-identical
+
 ## 2026-12-12 — Optimization, phase 6: icons prepared at build time and a compact catalog
 
 **What:** (details in `docs/optimization/07-bundle.md`)
