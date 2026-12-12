@@ -2,6 +2,32 @@
 
 Newest entries first.
 
+## 2026-12-12 — Optimization, phase 2: targeted rendering
+
+**What:** (details in `docs/optimization/03-render.md`)
+- `render()` keeps the HTML it last put on screen. An unchanged page is not built again, and an unchanged open
+  dialog stays. When only the dialog changes, only the dialog is replaced.
+- A tapped calendar day updates its two cells and the details in place through the new `dayCell()`, which
+  `calendarView` also uses. Focus now stays on the tapped day; before, it fell back to the page.
+- History rows get `content-visibility: auto`, with `overflow-clip-margin` so focus rings and the row flash are not
+  clipped, inside `@supports`. Not applied to Settings, where it caused a layout shift.
+
+With CPU 4×, a calendar tap goes from 19.5 to 3.5 ms. Opening or closing a sheet over 130 packs goes from 133 to
+30 ms, and switching between Today and History with 130 packs from 107 to 38 ms.
+
+**Why:** after phase 1 most of the time was in rebuilding and laying out the whole page on every action.
+
+**Files:** `src/app.js`, `src/styles.css`, `scripts/test-e2e.mjs` (calendar check, new sheet flow),
+`scripts/shots.mjs` (render timings for alternating taps), `docs/optimization/03-render.md`,
+`docs/optimization/shots/`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run test:e2e`: 34 of 34 snapshots identical, 17 of 17 flows passed
+- `node scripts/shots.mjs --a11y`: ok
+- 68 screenshots identical, pixel by pixel, to phase 1's; no overflow, no console errors
+- layout shift 0 in every section and while scrolling History with 130 packs
+
 ## 2026-12-12 — Optimization, phase 1: overlap checks in one pass, date formatters made once
 
 **What:** (details in `docs/optimization/02-checks.md`)
