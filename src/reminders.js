@@ -45,3 +45,21 @@ export async function syncReminders(plugin, list, last) {
   if (list.length) await plugin.schedule({ notifications: list });
   return sig;
 }
+
+/** The channel and the notification buttons, with the texts of `T`. A failure leaves notifications off; the app works. */
+export async function registerTexts(plugin, T) {
+  try {
+    await plugin.createChannel({ id: CHANNEL, name: T.channelName, description: T.channelDesc, importance: 4, visibility: 1, vibration: true });
+    await plugin.registerActionTypes({ types: [
+      { id: 'PLACEBO', actions: [{ id: 'placebo', title: T.btnPlacebo }, { id: 'skip', title: T.btnNewPack }] },
+      { id: 'BREAK', actions: [{ id: 'placebo', title: T.btnBreak }, { id: 'skip', title: T.btnNewPack }] },
+      { id: 'BLISTER', actions: [{ id: 'yes', title: T.yes }, { id: 'no', title: T.no }] },
+    ] });
+  } catch (e) { /* notifications stay off */ }
+}
+
+/** Whether notifications and exact alarms are allowed: 'granted', 'denied', 'prompt'… or 'unknown' if the plugin fails. */
+export async function readPermissions(plugin) {
+  const read = async (f, key) => { try { return (await f())[key]; } catch (e) { return 'unknown'; } };
+  return { display: await read(() => plugin.checkPermissions(), 'display'), exact: await read(() => plugin.checkExactNotificationSetting(), 'exact_alarm') };
+}

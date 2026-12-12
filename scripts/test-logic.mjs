@@ -4,7 +4,7 @@ import { d2n, n2d, compute, buildMap, planNotifications, applyAnswer, parseBacku
 import { strings, pickLang } from '../src/i18n.js';
 import { overlappingPack, overlapsOf, overlapCount, newestOverlapping, packsByYear, isTimeOfDay } from '../src/checks.js';
 import { packWindow, FULL_PACK_MAX } from '../src/packview.js';
-import { reminderList, syncReminders, CHANNEL, LOOK } from '../src/reminders.js';
+import { reminderList, syncReminders, registerTexts, readPermissions, CHANNEL, LOOK } from '../src/reminders.js';
 import { loadStored, STORE_KEY, UNREADABLE_KEY } from '../src/store.js';
 import { PRODUCTS, GENERIC, MIGRATED, CUSTOM, LIMITS, findPill, pillOf, packRegimen, validCustom, currentPill } from '../src/pills.js';
 
@@ -634,6 +634,20 @@ for (let total = 36; total <= 120; total++) {
   const ok = fake();
   await syncReminders(ok, list, JSON.stringify(list));
   assert.deepEqual(ok.calls, ['getPending', `schedule ${list.length}`]);              // nothing pending: scheduled again
+}
+
+// Channel, buttons and permissions through the plugin: texts in the current language, 'unknown' when a call fails.
+{
+  const seen = [], T = strings('en');
+  await registerTexts({ createChannel: async c => seen.push(c), registerActionTypes: async t => seen.push(t) }, T);
+  assert.equal(seen[0].id, CHANNEL); assert.equal(seen[0].name, T.channelName);
+  assert.deepEqual(seen[1].types.map(t => t.id), ['PLACEBO', 'BREAK', 'BLISTER']);
+  assert.equal(seen[1].types[1].actions[0].title, T.btnBreak);
+  await registerTexts({ createChannel: async () => { throw new Error('no'); } }, T);   // must not throw
+  assert.deepEqual(await readPermissions({ checkPermissions: async () => ({ display: 'granted' }), checkExactNotificationSetting: async () => ({ exact_alarm: 'denied' }) }),
+    { display: 'granted', exact: 'denied' });
+  assert.deepEqual(await readPermissions({ checkPermissions: async () => { throw new Error('no'); }, checkExactNotificationSetting: async () => { throw new Error('no'); } }),
+    { display: 'unknown', exact: 'unknown' });
 }
 
 console.log('All calculation tests passed.');

@@ -1,0 +1,24 @@
+{
+ "cpu": "4x",
+ "runs": 30,
+ "before": [
+  "today, 6 packs: 3.5 ms (fastest 3.0, slowest 4.4)",
+  "today, 130 packs: 4.5 ms (fastest 4.0, slowest 6.5)",
+  "history, 130 packs: 9.4 ms (fastest 8.4, slowest 14.1)",
+  "calendar, tap a day: 2.8 ms (fastest 2.5, slowest 5.3)",
+  "calendar, next month: 21.7 ms (fastest 18.6, slowest 27.1)",
+  "settings: 3.3 ms (fastest 2.3, slowest 4.2)",
+  "history 130, open and close the add sheet: 31.2 ms (fastest 24.2, slowest 44.4)",
+  "today and history in turn, 130 packs: 34.7 ms (fastest 14.0, slowest 54.7)"
+ ],
+ "after": [
+  "today, 6 packs: 4 ms (fastest 2.9, slowest 6.6)",
+  "today, 130 packs: 4.3 ms (fastest 3.4, slowest 8.7)",
+  "history, 130 packs: 9.6 ms (fastest 8.3, slowest 14.3)",
+  "calendar, tap a day: 3.3 ms (fastest 2.8, slowest 5.0)",
+  "calendar, next month: 19.7 ms (fastest 17.4, slowest 24.6)",
+  "settings: 3.1 ms (fastest 2.6, slowest 3.7)",
+  "history 130, open and close the add sheet: 33.7 ms (fastest 26.3, slowest 56.8)",
+  "today and history in turn, 130 packs: 37.7 ms (fastest 14.4, slowest 58.2)"
+ ]
+}
