@@ -27,3 +27,5 @@ Ideas for the next changes, most useful first. Each one should be a small, revie
    their leaflet read before they go into `scripts/pills-checked.json`.
 8. **Pack sheet pill field for one-pill diaries** — check on a real phone whether the always-visible pill field in the
    pack sheet feels useful or noisy for users who only ever take one pill.
+9. **Skipped days on a real phone** — check that the crossed-out empty cells for a skipped placebo or break week read
+   clearly next to taken pills, and whether the legend-free Today card needs a short hint for them.
