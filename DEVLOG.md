@@ -2,6 +2,40 @@
 
 Newest entries first.
 
+## 2026-12-12 — Optimization, phase 0: baseline and safety nets
+
+**What:** the safety nets and the measurements the next phases are judged against (details in
+`docs/optimization/01-baseline.md`). No app code changed.
+- **DOM snapshots.** `node scripts/shots.mjs --dom` saves the HTML of the 15 scenes, in Italian and English, in
+  `scripts/golden/` (30 files). `--dom --check` compares them byte for byte.
+- **User flows.** `scripts/test-e2e.mjs` runs 15 flows with Playwright on the built app: first launch, the two
+  questions, add, edit, delete and undo, pill switch, custom regimen, reminder time, calendar, language, backup,
+  unreadable data and closing dialogs. Each checks what is saved, the messages and focus, and fails on console
+  errors. `npm run test:e2e` builds, then runs both nets. Two mistakes put in on purpose (focus after a delete, a
+  class on the title) were caught by them.
+- **Measurements.**
+  - `scripts/bench.mjs` gives the bundle by module and timings of the pure functions with 6, 30 and 130 packs.
+  - `node scripts/shots.mjs --render` gives the tap-to-layout time per action, median of 30, CPU 4×.
+  - History with 130 packs takes 381–426 ms per render, and Today goes from 14–17 to 59–62 ms when the diary has 130
+    packs. A CPU profile puts the time in `date()` of `i18n.js` (a new `Intl` formatter per call) and in `d2n()`,
+    called by the overlap checks. The date fix is added to phase 1.
+- `scripts/shots.mjs` exports its helpers to the tests, runs its command line only as a script and accepts raw text
+  as saved data.
+
+**Why:** the roadmap requires behaviour to stay identical, proven by tests, and every phase to be measured against
+the same baseline.
+
+**Files:** `scripts/test-e2e.mjs`, `scripts/bench.mjs`, `scripts/golden/` (new), `scripts/shots.mjs`,
+`package.json` (`test:e2e`), `docs/optimization/01-baseline.md`, `docs/optimization/shots/00-baseline/`,
+`docs/optimization/roadmap.md`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm test`: ok
+- `npm run build`: ok
+- `npm run test:e2e`: 30 of 30 snapshots identical, 15 of 15 flows passed
+- `node scripts/shots.mjs --a11y`: ok
+- screenshots of 4 variants × 15 scenes (outside the repository): no overflow, no console errors
+
 ## 2026-12-12 — Plan for the code optimization
 
 **What:** `docs/optimization/roadmap.md` (in Italian, like the redesign brief) plans the optimization of the code in

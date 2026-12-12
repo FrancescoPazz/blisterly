@@ -1,0 +1,250 @@
+// End-to-end tests of the built app (www/index.html) with Playwright: the main user flows, what they save and where
+// focus goes afterwards. They are the safety net of the code optimization (docs/optimization/roadmap.md), together
+// with the DOM snapshots of `node scripts/shots.mjs --dom --check`. Run `npm run build` first.
+import assert from 'node:assert/strict';
+import { chromium, devices } from 'playwright';
+import { open, tap, tab, DIARY, LONG, KEY } from './shots.mjs';
+import { strings } from '../src/i18n.js';
+
+const IT = strings('it'), EN = strings('en');
+const dev = { device: devices['Pixel 7'], scheme: 'light', lang: 'it' };
+const saved = p => p.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
+// Saving is asynchronous: wait until the stored diary passes a check (written as the body of a function of `s`)
+const until = (p, check) => p.waitForFunction(([k, c]) => {
+  const v = localStorage.getItem(k);
+  return !!v && new Function('s', `return ${c}`)(JSON.parse(v));
+}, [KEY, check], { timeout: 3000 });
+// What has focus: its action and pack, or its id
+const focus = p => p.evaluate(() => {
+  const e = document.activeElement;
+  return e.dataset.a ? e.dataset.a + (e.dataset.start ? ':' + e.dataset.start : '') : '#' + e.id;
+});
+const text = (p, sel) => p.$eval(sel, e => e.textContent.trim());
+const visible = (p, sel) => p.$eval(sel, e => !e.hidden && !e.closest('[hidden]') && e.getClientRects().length > 0).catch(() => false);
+const toast = p => text(p, '#snackbar .snack-txt');
+
+const FLOWS = {
+  async 'first launch: pill, date, start'(b) {
+    const { page } = await open(b, dev, null, '2026-11-15');
+    await tap(page, '[data-a="setup"]');
+    assert.equal(await text(page, '#err'), IT.err.setupPill);
+    assert.equal(await focus(page), 'pillsOpen');   // the "Choose your pill" button
+    await tap(page, '[data-a="pillsOpen"]');
+    await tap(page, '[data-id="yasmin/21-7-break"]');
+    await page.fill('#setup-date', '2026-11-10');
+    await tap(page, '[data-a="setup"]');
+    await until(page, "s.blisters.length === 1 && s.blisters[0].start === '2026-11-10' && s.settings.pill === 'yasmin/21-7-break'");
+    assert.ok(await visible(page, '#nav'));
+    assert.equal(await text(page, '#top-title'), IT.fmtLong(Date.UTC(2026, 10, 15) / 864e5));
+    return page;
+  },
+  async 'first launch: a date in the future is refused'(b) {
+    const { page } = await open(b, dev, null, '2026-11-15');
+    await tap(page, '[data-a="pillsOpen"]'); await tap(page, '[data-id="yasmin/21-7-break"]');
+    await page.fill('#setup-date', '2026-11-20');
+    await tap(page, '[data-a="setup"]');
+    assert.equal(await text(page, '#err'), IT.err.future);
+    assert.equal(await page.getAttribute('#setup-date', 'aria-invalid'), 'true');
+    assert.equal((await saved(page)).blisters.length, 0);   // only the pill choice is saved
+    return page;
+  },
+  async 'break question: break'(b) {
+    const { page } = await open(b, dev, DIARY, '2026-11-22');
+    await tap(page, '[data-a="placebo"]');
+    await until(page, 's.blisters[5].placebo === true && s.blisters.length === 6');
+    assert.equal(await toast(page), IT.answered.break);
+    return page;
+  },
+  async 'break question: new pack'(b) {
+    const { page } = await open(b, dev, DIARY, '2026-11-22');
+    await tap(page, '[data-a="skip"]');
+    await until(page, "s.blisters.length === 7 && s.blisters[5].placebo === false && s.blisters[6].start === '2026-11-22'");
+    return page;
+  },
+  async 'new pack question: yes, and another day'(b) {
+    let { page, ctx } = await open(b, dev, DIARY, '2026-11-29');
+    await tap(page, '[data-a="yes"]');
+    await until(page, "s.blisters.length === 7 && s.blisters[6].start === '2026-11-29'");
+    await ctx.close();
+    ({ page } = await open(b, dev, DIARY, '2026-11-29'));
+    await tap(page, '[data-a="pick"]');
+    await page.fill('#pick-date', '2026-11-20');   // before the end of the active pills
+    await tap(page, '[data-a="pickSave"]');
+    assert.equal(await text(page, '#err'), IT.err.afterActive(21));
+    await page.fill('#pick-date', '2026-11-28');
+    await tap(page, '[data-a="pickSave"]');
+    await until(page, "s.blisters.length === 7 && s.blisters[6].start === '2026-11-28'");
+    return page;
+  },
+  async 'history: add, edit, delete and undo'(b) {
+    const { page } = await open(b, dev, DIARY, '2026-11-15');
+    await tab('history')(page);
+    await tap(page, '[data-a="addOpen"]');
+    await page.fill('#add-date', '2026-05-24');
+    await tap(page, '[data-a="addSave"]');
+    await until(page, "s.blisters.length === 7 && s.blisters[0].start === '2026-05-24' && s.blisters[0].placebo === true");
+    assert.equal(await focus(page), 'addOpen');
+    await tap(page, '[data-a="edit"][data-start="2026-05-24"]');
+    await page.fill('#add-date', '2026-05-23');
+    await page.check('[name="add-out"][value="skip"]', { force: true });
+    await tap(page, '[data-a="addSave"]');
+    await until(page, "s.blisters[0].start === '2026-05-23' && s.blisters[0].placebo === false");
+    assert.equal(await focus(page), 'edit:2026-05-23');
+    assert.equal(await toast(page), IT.edited);
+    await tap(page, '[data-a="del"][data-start="2026-05-23"]');
+    await tap(page, '[data-a="delYes"]');
+    await until(page, "s.blisters.length === 6 && s.blisters[0].start === '2026-06-21'");
+    assert.equal(await toast(page), IT.deleted);
+    assert.equal(await focus(page), 'del:2026-06-21');
+    await tap(page, '[data-a="undoDel"]');
+    await until(page, "s.blisters.length === 7 && s.blisters[0].start === '2026-05-23'");
+    assert.equal(await toast(page), IT.restored);
+    return page;
+  },
+  async 'history: duplicate and future dates are refused'(b) {
+    const { page } = await open(b, dev, DIARY, '2026-11-15');
+    await tab('history')(page);
+    await tap(page, '[data-a="addOpen"]');
+    await page.fill('#add-date', '2026-10-04');
+    await tap(page, '[data-a="addSave"]');
+    assert.equal(await text(page, '#dlg-err'), IT.err.dup);
+    await page.fill('#add-date', '2026-12-01');
+    await tap(page, '[data-a="addSave"]');
+    assert.equal(await text(page, '#dlg-err'), IT.err.future);
+    assert.equal((await saved(page)).blisters.length, 6);
+    return page;
+  },
+  async 'pill: switch now and from the next pack'(b) {
+    let { page, ctx } = await open(b, dev, DIARY, '2026-11-15');
+    await tab('settings')(page);
+    await tap(page, '[data-a="pillsOpen"]'); await tap(page, '[data-id="yaz/24-4"]');
+    await tap(page, '[data-a="pillNow"]');
+    await until(page, "s.settings.pill === 'yaz/24-4' && s.blisters[5].pill === 'yaz/24-4' && s.blisters[5].active === 24");
+    assert.equal(await focus(page), 'pillsOpen');
+    await ctx.close();
+    ({ page } = await open(b, dev, DIARY, '2026-11-15'));
+    await tab('settings')(page);
+    await tap(page, '[data-a="pillsOpen"]'); await tap(page, '[data-id="yaz/24-4"]');
+    await tap(page, '[data-a="pillNext"]');
+    await until(page, "s.settings.pill === 'yaz/24-4' && s.blisters[5].pill === 'yasmin/21-7-break'");
+    return page;
+  },
+  async 'pill: custom regimen, and a wrong one'(b) {
+    const { page } = await open(b, dev, DIARY, '2026-11-15');
+    await tab('settings')(page);
+    await tap(page, '[data-a="pillsOpen"]');
+    await page.fill('#cu-a', '200');
+    await tap(page, '[data-a="customUse"]');
+    assert.equal(await text(page, '#dlg-err'), IT.err.custom([7, 84], [0, 7]));
+    assert.equal(await focus(page), '#cu-a');
+    await page.fill('#cu-a', '84');
+    await tap(page, '[data-a="customUse"]');
+    await tap(page, '[data-a="pillNext"]');
+    await until(page, "s.settings.pill === 'custom' && s.settings.custom.active === 84 && s.settings.custom.off === 7");
+    return page;
+  },
+  async 'reminder time: half typed is not saved'(b) {
+    const { page } = await open(b, dev, DIARY, '2026-11-15');
+    await tab('settings')(page);
+    await page.fill('#notif-time', '');
+    assert.equal(await text(page, '#err'), IT.err.time('21:30'));
+    assert.equal((await saved(page)).settings.time, '21:30');
+    await page.$eval('#notif-time', e => e.blur());
+    assert.equal(await page.inputValue('#notif-time'), '21:30');
+    await page.fill('#notif-time', '08:15');
+    await until(page, "s.settings.time === '08:15'");
+    assert.equal(await toast(page), IT.remindAt('08:15'));
+    return page;
+  },
+  async 'calendar: arrows, swipe and a day'(b) {
+    const { page } = await open(b, dev, DIARY, '2026-11-15');
+    await tab('calendar')(page);
+    const title = () => text(page, '.cal-head h2');
+    assert.equal(await title(), IT.monthTitle(Date.UTC(2026, 10, 1) / 864e5));
+    await tap(page, '[data-a="monthNext"]');
+    assert.equal(await title(), IT.monthTitle(Date.UTC(2026, 11, 1) / 864e5));
+    assert.equal(await focus(page), 'monthNext');
+    await page.waitForFunction(t => document.getElementById('live').textContent === t, await title());
+    // a swipe to the right goes back one month
+    await page.evaluate(() => {
+      const el = document.querySelector('.cal .d'), r = el.getBoundingClientRect();
+      const t = (x, y) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+      el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [t(r.left, r.top)], changedTouches: [t(r.left, r.top)] }));
+      el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [t(r.left + 120, r.top + 5)] }));
+    });
+    assert.equal(await title(), IT.monthTitle(Date.UTC(2026, 10, 1) / 864e5));
+    const day = Date.UTC(2026, 10, 3) / 864e5;
+    await tap(page, `[data-n="${day}"]`);
+    assert.equal(await page.getAttribute(`[data-n="${day}"]`, 'aria-pressed'), 'true');
+    assert.ok((await text(page, '.cal-detail strong')).startsWith(IT.fmtLong(day)));
+    return page;
+  },
+  async 'language: English'(b) {
+    const { page } = await open(b, dev, DIARY, '2026-11-15');
+    await tab('settings')(page);
+    await page.selectOption('#lang', 'en');
+    await until(page, "s.settings.lang === 'en'");
+    assert.equal(await text(page, '#top-title'), EN.tabs.settings);
+    assert.equal(await page.getAttribute('html', 'lang'), 'en');
+    assert.equal(await page.getAttribute('#nav', 'aria-label'), EN.sections);
+    return page;
+  },
+  async 'backup: copy, import, and a wrong one'(b) {
+    const { page } = await open(b, dev, DIARY, '2026-11-15');
+    await tab('settings')(page);
+    await tap(page, '[data-a="backupOpen"]');
+    assert.deepEqual(JSON.parse(await page.inputValue('#backup-out')), await saved(page) || DIARY('it'));
+    await tap(page, '[data-a="copyBackup"]');
+    await page.waitForFunction(t => t.includes(document.querySelector('[data-a="copyBackup"]').textContent.trim()), [IT.copied, IT.copyManual]);
+    await page.fill('#backup-in', 'nope');
+    await tap(page, '[data-a="importAsk"]');
+    assert.equal(await page.getAttribute('#backup-in', 'aria-invalid'), 'true');
+    await page.fill('#backup-in', JSON.stringify(LONG('it')));
+    await tap(page, '[data-a="importAsk"]');
+    assert.equal(await focus(page), 'importNo');
+    await tap(page, '[data-a="importYes"]');
+    await until(page, 's.blisters.length === 30');
+    assert.equal(await toast(page), IT.imported);
+    return page;
+  },
+  async 'saved data that cannot be read'(b) {
+    const { page } = await open(b, dev, () => '{"broken', '2026-11-15');
+    assert.equal(await text(page, '#err'), IT.err.load);
+    assert.ok(await visible(page, '#setup-date'));
+    await tap(page, '[data-a="backupOpen"]');
+    assert.equal(await page.inputValue('#unreadable-out'), '{"broken');
+    await tap(page, '[data-a="unreadableAsk"]');
+    await tap(page, '[data-a="unreadableYes"]');
+    await page.waitForFunction(k => localStorage.getItem(k) === null, KEY + '-unreadable');
+    assert.equal(await page.$('#unreadable-out'), null);
+    return page;
+  },
+  async 'dialogs close and give focus back'(b) {
+    const { page } = await open(b, dev, DIARY, '2026-11-15');
+    await tap(page, '#pill-chip');
+    assert.ok(await visible(page, 'dialog[open]'));
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+    assert.equal(await focus(page), 'pillInfo');
+    return page;
+  },
+};
+
+const browser = await chromium.launch();
+let failed = 0;
+for (const [name, flow] of Object.entries(FLOWS)) {
+  let page;
+  try {
+    page = await flow(browser);
+    assert.deepEqual(page.errorsSeen, [], 'console errors');
+    console.log(`ok   ${name}`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${name}\n     ${String(e.message || e).split('\n').slice(0, 6).join('\n     ')}`);
+  } finally {
+    if (page) await page.context().close().catch(() => {});
+  }
+}
+await browser.close();
+console.log(failed ? `${failed} of ${Object.keys(FLOWS).length} flows failed.` : `All ${Object.keys(FLOWS).length} flows passed.`);
+process.exitCode = failed ? 1 : 0;
