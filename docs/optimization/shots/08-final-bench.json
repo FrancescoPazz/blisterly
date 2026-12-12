@@ -1,0 +1,47 @@
+{
+ "modules": {
+  "Capacitor": 15378,
+  "src/app.js": 13564,
+  "icons (SVG)": 19624,
+  "src/icons.js": 416,
+  "src/catalog.js": 5547,
+  "src/pills.js": 1103,
+  "src/logic.js": 6114,
+  "src/i18n.js": 28561,
+  "src/checks.js": 1310,
+  "src/store.js": 478,
+  "src/reminders.js": 1510,
+  "src/packview.js": 193,
+  "src/views.js": 13730,
+  "src/dialogs.js": 9257
+ },
+ "functions": {
+  "6": {
+   "compute": 0.0073,
+   "buildMap": 0.0176,
+   "planNotifications": 0.0381,
+   "History rows (overlappingPack x n)": 0.0184,
+   "History rows in one pass (overlapsOf)": 0.0043,
+   "Today (overlapCount)": 0.0049,
+   "newestOverlapping": 0.0037
+  },
+  "30": {
+   "compute": 0.0245,
+   "buildMap": 0.0613,
+   "planNotifications": 0.0653,
+   "History rows (overlappingPack x n)": 0.4952,
+   "History rows in one pass (overlapsOf)": 0.0192,
+   "Today (overlapCount)": 0.0169,
+   "newestOverlapping": 0.0177
+  },
+  "130": {
+   "compute": 0.0792,
+   "buildMap": 0.1311,
+   "planNotifications": 0.1,
+   "History rows (overlappingPack x n)": 8.3638,
+   "History rows in one pass (overlapsOf)": 0.0729,
+   "Today (overlapCount)": 0.1026,
+   "newestOverlapping": 0.0734
+  }
+ }
+}
