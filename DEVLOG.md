@@ -2,6 +2,30 @@
 
 Newest entries first.
 
+## 2026-12-14 — Italian articles before numbers and dates
+
+**What:** Italian texts that put an article in front of a date or a count now follow the number's sound:
+- "dal 8 marzo" becomes "dall'8 marzo", "dal 11" becomes "dall'11" (pack count on Today, History summary);
+- "iniziato il 11 marzo" becomes "iniziato l'11 marzo" (overlap warning in the pack sheet);
+- "Mostra tutti i 84" and "Tutti i 84 giorni" become "gli 84" (long packs on Today);
+- the calendar legend reads "Placebo o pausa saltate", feminine like every other "placebo saltate" in the app.
+
+A small helper in `src/i18n.js` picks the form for numbers read with a vowel (8, 11, 80–89, 800–899). English is
+unchanged.
+
+**Why:** first step of the wording review in the roadmap; these were grammar mistakes an Italian reader notices on
+days 8 and 11 of every month and on every 84-day pack.
+
+**Files:** `src/i18n.js`, `scripts/test-logic.mjs` (new cases for both forms), `scripts/golden/it-calendar.html`
+(legend text), `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- new tests failed before the change and pass after;
+- `npm ci`, `npm test`, `npm run build`: ok;
+- `npm run check`: ok (34 of 34 snapshots after updating the one with the legend, 19 of 19 flows, accessibility 1542
+  controls, no unused code);
+- APK build not tried: no Android SDK in this environment.
+
 ## 2026-12-12 — Redesign and optimization tried on a phone and merged
 
 **What:** a debug build of `optimize` (with the v2.0.37 fix) was installed on a Galaxy S22 with Android 16, next to

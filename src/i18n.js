@@ -2,6 +2,12 @@
 // Both languages must have the same keys: scripts/test-logic.mjs checks it.
 import { DAY, KIND } from './logic.js';
 
+// Italian elides or changes the article before a number read with a vowel (otto, undici, ottanta, ottocento):
+// "dall'8 marzo", "l'11 marzo", "gli 84 giorni". The argument is a number or a text that starts with one.
+const vowelNum = n => /^(8|11(?!\d))/.test(String(n));
+const dalIt = d => (vowelNum(d) ? `dall'${d}` : `dal ${d}`);
+const gliIt = n => (vowelNum(n) ? `gli ${n}` : `i ${n}`);
+
 const TEXT = {
   it: {
     sections: 'Sezioni',
@@ -65,11 +71,11 @@ const TEXT = {
           ? `Blister attuale, giorno ${d}: ${pause ? 'pausa, giorno' : 'placebo'} ${d - a} di ${o}, le ${a} attive sono finite`
           : `Blister finito: ${a} attive prese${!o ? '' : skip ? `, ${skipped}` : ` e ${off}`}; in attesa del blister nuovo`;
     },
-    packCount: (n, since) => n === 1 ? 'Primo blister nel diario' : `Blister n. ${n} nel diario, dal ${since}`,
+    packCount: (n, since) => n === 1 ? 'Primo blister nel diario' : `Blister n. ${n} nel diario, ${dalIt(since)}`,
     // Long packs (for example 84 + 7) show only a few weeks on Today.
     packDays: (from, to, n) => `Giorni ${from}–${to} di ${n}`,
-    packAllDays: n => `Tutti i ${n} giorni`,
-    packShowAll: n => `Mostra tutti i ${n}`,
+    packAllDays: n => `Tutti ${gliIt(n)} giorni`,
+    packShowAll: n => `Mostra tutti ${gliIt(n)}`,
     packFewer: 'Mostra meno',
 
     upcoming: 'Prossime date',
@@ -90,7 +96,7 @@ const TEXT = {
     prevMonth: 'Mese precedente',
     nextMonth: 'Mese successivo',
     legend: { active: 'Attiva', placebo: 'Placebo', break: 'Pausa', period: 'Ciclo', periodProj: 'Ciclo previsto', start: 'Inizio blister',
-      skipEnd: 'Placebo o pausa saltati', skipped: 'Ciclo saltato' },
+      skipEnd: 'Placebo o pausa saltate', skipped: 'Ciclo saltato' },
     nextPeriods: 'Prossimi cicli',
     ifAllOff: pause => (pause ? 'Se fai tutte le pause.' : 'Se prendi tutte le placebo.'),
     noPeriods: 'Con questa pillola l\'app non prevede il ciclo.',
@@ -161,7 +167,7 @@ const TEXT = {
       ESTETROLO: 'estetrolo', ESTRADIOLO: 'estradiolo', 'ESTRADIOLO VALERATO': 'estradiolo valerato', ETINILESTRADIOLO: 'etinilestradiolo',
       GESTODENE: 'gestodene', LEVONORGESTREL: 'levonorgestrel', 'NOMEGESTROLO ACETATO': 'nomegestrolo acetato', NORGESTIMATO: 'norgestimato' },
 
-    histSummary: (n, since, k) => `${n === 1 ? '1 blister' : `${n} blister`} dal ${since}` + (k ? ` · ${k === 1 ? '1 ciclo saltato' : `${k} cicli saltati`}` : ''),
+    histSummary: (n, since, k) => `${n === 1 ? '1 blister' : `${n} blister`} ${dalIt(since)}` + (k ? ` · ${k === 1 ? '1 ciclo saltato' : `${k} cicli saltati`}` : ''),
     histYear: (y, n) => `${y} · ${n} blister`,
     histTaken: (d, pause) => `${pause ? 'Pausa fatta' : 'Placebo prese'} · ciclo ${d}`,
     histSkipped: (d, pause) => `${pause ? 'Pausa saltata' : 'Placebo saltate'} · ciclo saltato ${d}`,
@@ -208,7 +214,7 @@ const TEXT = {
     optSkipped: pause => (pause ? 'Saltata' : 'Saltate'),
     optOpen: 'Non ancora',
     cancel: 'Annulla',
-    overlapWarn: d => `Questo blister si sovrappone a quello iniziato il ${d}: uno dei due inizia prima che finiscano le compresse attive dell'altro. Controlla la data, puoi comunque salvare.`,
+    overlapWarn: d => `Questo blister si sovrappone a quello iniziato ${vowelNum(d) ? `l'${d}` : `il ${d}`}: uno dei due inizia prima che finiscano le compresse attive dell'altro. Controlla la data, puoi comunque salvare.`,
     delTitle: 'Eliminare il blister?',
     delWhy: d => `Il blister iniziato ${d} sparisce dallo storico e le date previste vengono ricalcolate.`,
     delete: 'Elimina',

@@ -438,6 +438,21 @@ assert.equal(it.histSummary(5, '1 giugno 2026', 1), '5 blister dal 1 giugno 2026
 assert.equal(it.histSummary(5, '1 giugno 2026', 2), '5 blister dal 1 giugno 2026 · 2 cicli saltati');
 assert.equal(en.histSummary(1, 'October 12, 2026', 0), '1 pack since October 12, 2026');
 assert.equal(en.histSummary(5, 'June 1, 2026', 1), '5 packs since June 1, 2026 · 1 period skipped');
+// Italian articles before a number read with a vowel (otto, undici, ottanta...): "dall'8", "l'11", "gli 84".
+assert.equal(it.histSummary(3, '8 marzo 2026', 0), '3 blister dall\'8 marzo 2026');
+assert.equal(it.histSummary(3, '11 marzo 2026', 0), '3 blister dall\'11 marzo 2026');
+assert.equal(it.histSummary(3, '18 marzo 2026', 0), '3 blister dal 18 marzo 2026');
+assert.equal(it.packCount(2, '8 marzo 2026'), 'Blister n. 2 nel diario, dall\'8 marzo 2026');
+assert.equal(it.packCount(2, '28 marzo 2026'), 'Blister n. 2 nel diario, dal 28 marzo 2026');
+assert.ok(it.overlapWarn('11 marzo 2026').startsWith('Questo blister si sovrappone a quello iniziato l\'11 marzo 2026:'));
+assert.ok(it.overlapWarn('1 marzo 2026').startsWith('Questo blister si sovrappone a quello iniziato il 1 marzo 2026:'));
+assert.equal(it.packShowAll(84), 'Mostra tutti gli 84');
+assert.equal(it.packShowAll(91), 'Mostra tutti i 91');
+assert.equal(it.packAllDays(84), 'Tutti gli 84 giorni');
+assert.equal(it.packAllDays(110), 'Tutti i 110 giorni');
+assert.equal(it.packAllDays(8), 'Tutti gli 8 giorni');
+// Calendar legend: "placebo" is feminine plural here, like "pausa".
+assert.equal(it.legend.skipEnd, 'Placebo o pausa saltate');
 assert.equal(en.histSummary(5, 'June 1, 2026', 3), '5 packs since June 1, 2026 · 3 periods skipped');
 // Year headers in History.
 assert.equal(it.histYear('2026', 1), '2026 · 1 blister');
