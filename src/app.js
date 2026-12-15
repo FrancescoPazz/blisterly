@@ -78,7 +78,7 @@ function applyLang() {
 /* ---------- storage on the device ---------- */
 async function load() {
   try {
-    // Damaged packs are skipped so the rest of the diary still opens; the user is told to check the history.
+    // Damaged packs are skipped so the rest of the diary still opens; the user is told to check History.
     // Unreadable data is copied aside first, so it can still be recovered from the Backup sheet.
     const r = await loadStored(Preferences, EMPTY);
     unreadable = r.unreadable;

@@ -13,10 +13,9 @@ Ideas for the next changes, most useful first. Each one should be a small, revie
 3. **Capacitor 9 upgrade** — Capacitor 9 and its plugins are out (core 9.0.0, app and preferences 9.0.2,
    local-notifications 9.0.0); read the migration guide and update in a dedicated change, checking the Android
    Gradle and SDK requirements carefully since the APK build cannot be run here.
-4. **Wording review** — the Italian articles before numbers and dates are fixed; still to reread: Settings, backup and
-   pill texts in both languages for clarity and consistent terms ("blister"/"pack", "ciclo"/"period",
-   "pausa"/"break"), English "the history" vs the "History" tab, and the Italian "Se cambia anche lui" in the pill
-   change dialog.
+4. **Wording review** — articles before numbers, the pill change dialog and "History" in English are done; still to
+   reread: Settings, backup and pill texts in both languages for consistent terms ("blister"/"pack", "ciclo"/"period",
+   "pausa"/"break"), and whether Italian texts that send the user to "lo storico" should name the "Storico" tab.
 5. **Long packs on a real phone** — check that four rows around today feel right for 84 + 7 and 63 + 7 packs, and
    whether the "Show all" choice should be remembered between app launches.
 6. **Refresh the pill list** — run `npm run pills` every few months; new products are listed as unchecked and need

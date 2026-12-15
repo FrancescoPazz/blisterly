@@ -2,6 +2,28 @@
 
 Newest entries first.
 
+## 2026-12-15 — Clearer pill change dialog and consistent "History"
+
+**What:**
+- The pill change dialog ("Da quando prendi …?") explained the "From the current pack" choice with "Se cambia anche
+  lui", where "lui" had no clear subject. It now reads "Se il cambio vale anche per questo blister, le sue date
+  vengono ricalcolate con il nuovo schema." The English text, "If it switches too", becomes "If the change also
+  applies to this pack".
+- English texts that pointed to "the history" now name the tab, "History", like the overlap hint and its "Open
+  History" button already did: the delete dialog, the damaged-data notice and the answer error.
+
+**Why:** next step of the wording review in the roadmap; the pill change dialog is where a user decides whether
+dates already shown get recalculated, so its explanation has to be unambiguous.
+
+**Files:** `src/i18n.js`, `src/app.js` (comment), `scripts/golden/en-dialog-when.html`,
+`scripts/golden/it-dialog-when.html`, `scripts/golden/en-dialog-delete.html`, `DEVLOG.md`, `ROADMAP.md`.
+
+**Checks:**
+- `npm ci`, `npm test`, `npm run build`: ok;
+- `npm run check`: ok (34 of 34 snapshots after updating the three with the changed texts, 19 of 19 flows,
+  accessibility 1542 controls, no unused code);
+- APK build not tried: no Android SDK in this environment.
+
 ## 2026-12-14 — Italian articles before numbers and dates
 
 **What:** Italian texts that put an article in front of a date or a count now follow the number's sound:
