@@ -2,6 +2,29 @@
 
 Newest entries first.
 
+## 2026-12-16 — Update Capacitor to 8.7.1
+
+**What:** updated `@capacitor/core`, `@capacitor/android` and `@capacitor/cli` from 8.6.3 to 8.7.1 (minor release
+inside Capacitor 8, exact versions pinned as before). The 8.7 Android library only changes Java sources: camera and
+microphone requests are now granted only to the app's own origin, the cookie bridge does nothing while that plugin is
+off, and the built-in Cookies, Http and SystemBars plugins can be disabled from the config. Its `build.gradle` and the
+CLI's Android templates are byte-for-byte the same as in 8.6.3, so the SDK levels and Gradle setup do not change. The
+`@capacitor/core` JavaScript is unchanged (only its docs differ). The CLI moves to `tar` 8, which drops three
+transitive dev packages. No code changes were needed.
+
+**Why:** a change of kind after three wording days; a small, safe dependency step that brings Capacitor's security
+fixes in before the bigger Capacitor 9 upgrade.
+
+**Files:** `package.json`, `package-lock.json`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`, `npm test`, `npm run build`, `npm run sync`: ok;
+- `npm run check`: ok (34 of 34 snapshots identical, 19 of 19 flows, accessibility 1542 controls in 6 settings
+  including dark, no unused code), run with the environment's preinstalled Playwright browser;
+- `npm audit --omit=dev`: 0 vulnerabilities; the dev-only tools went from 9 to 8 reported issues (all in
+  `@capacitor/assets` and CLI dependencies, already there before);
+- APK build not tried: no Android SDK in this environment (Java is).
+
 ## 2026-12-15 — Clearer pill change dialog and consistent "History"
 
 **What:**
