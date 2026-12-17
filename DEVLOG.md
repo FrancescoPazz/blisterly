@@ -2,6 +2,31 @@
 
 Newest entries first.
 
+## 2026-12-17 — Italian texts name the "Storico" tab
+
+**What:** Italian texts that sent the user to "lo storico" now name the tab, like English names "History":
+- overlap hint: "controlla le date nello storico" becomes "controlla le date nella scheda Storico", and its button
+  "Apri storico" becomes "Apri Storico";
+- delete dialog: the pack "sparisce dallo storico" becomes "sparisce dalla scheda Storico";
+- damaged-data notice: "Controlla lo storico." becomes "Controlla la scheda Storico.";
+- answer error: "Controlla le date nello storico." becomes "Controlla le date nella scheda Storico.".
+
+The Italian terms for pack, period and break ("blister", "ciclo", "pausa") were reread across Settings, backup and
+pill texts and are already used consistently, so nothing else changed. English is unchanged.
+
+**Why:** last open point of the wording review in the roadmap; "lo storico" read as a generic word, while the tab the
+user has to open is labelled "Storico".
+
+**Files:** `src/i18n.js`, `scripts/golden/it-overlap-today.html`, `scripts/golden/it-dialog-delete.html`,
+`DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`, `npm test`, `npm run build`, `npm run sync`: ok;
+- `npm run check`: ok (34 of 34 snapshots after updating the two with the changed texts, 19 of 19 flows,
+  accessibility 1542 controls in 6 settings including dark, no unused code), run with the environment's preinstalled
+  Playwright browser;
+- APK build not tried: no Android SDK in this environment (Java is).
+
 ## 2026-12-16 — Update Capacitor to 8.7.1
 
 **What:** updated `@capacitor/core`, `@capacitor/android` and `@capacitor/cli` from 8.6.3 to 8.7.1 (minor release
