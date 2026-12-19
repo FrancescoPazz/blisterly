@@ -20,7 +20,6 @@ Ideas for the next changes, most useful first. Each one should be a small, revie
 6. **Real-phone checks** — whether the always-visible pill field in the pack sheet feels useful or noisy for users
    who only ever take one pill, and whether the crossed-out empty cells for a skipped placebo or break week read
    clearly next to taken pills (and if the legend-free Today card needs a short hint for them).
-7. **Dev tool audit** — `npm audit` reports 8 issues in dev-only tools (`@capacitor/assets` and its HTML parser,
-   `glob`, `minimatch`, `semver`, `cross-spawn`); the app itself has none. See whether `npm audit fix` or newer
-   `@capacitor/assets` clears them without changing the icon build. Small dev bumps also wait: Roboto Flex 5.3.2 and
-   Material Symbols 0.51.0 (they change the bundled font and icons, so check the snapshots).
+7. **Dev tool bumps and the last audit chain** — Roboto Flex 5.3.2 and Material Symbols 0.51.0 change the bundled
+   font and icons, so check the snapshots. `npm audit` still lists 4 moderate issues from `@capacitor/assets` →
+   `node-html-parser` → `css-what` with no fix published; recheck when a new `@capacitor/assets` comes out.

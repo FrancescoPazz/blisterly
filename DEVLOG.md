@@ -2,6 +2,31 @@
 
 Newest entries first.
 
+## 2026-12-19 — Clear the dev-tool audit issues that have a fix
+
+**What:** ran `npm audit fix`, which only touches `package-lock.json` and moves five dev-only transitive packages to
+patched releases inside their existing ranges: `minimatch` 11.0.5 → 11.0.18 (the one "high" issue), `glob` 14.0.4
+→ 14.0.9, `semver` 7.8.5 → 7.8.6, `cross-spawn` 7.0.6 → 7.1.2 and `@isaacs/nonrecursive-glob-match` 1.1.0 → 1.1.9.
+All of them are flagged `dev` in the lockfile (used by the Capacitor CLI and `@capacitor/assets`), so nothing in the
+app or the APK changes. `package.json` is unchanged.
+
+The 4 remaining reports are one chain with no fix published: `css-what` ← `css-select` ← `node-html-parser` ←
+`@capacitor/assets` (any version). That tool only runs locally for `npm run icons` on our own files, so the risk is
+low; it waits for an upstream release.
+
+**Why:** roadmap item 7; a quiet maintenance step after several wording days that halves the audit list and removes
+the only high-severity entry.
+
+**Files:** `package-lock.json`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`, `npm test`, `npm run build`, `npm run sync`: ok;
+- `npm audit`: 8 issues (1 critical, 1 high, 6 moderate) → 4 moderate; `npm audit --omit=dev`: 0 vulnerabilities;
+- `npm run icons` regenerated the 74 Android icons byte-for-byte identical (no file changed);
+- `npm run check`: ok (34 of 34 snapshots identical, 19 of 19 flows, accessibility 1542 controls in 6 settings
+  including dark, no unused code), run with the environment's preinstalled Playwright browser;
+- APK build not tried: no Android SDK in this environment (Java is).
+
 ## 2026-12-17 — Italian texts name the "Storico" tab
 
 **What:** Italian texts that sent the user to "lo storico" now name the tab, like English names "History":
