@@ -77,6 +77,7 @@ No change had to be reverted, so there is no `KNOWN-ISSUES.md`. Things that rema
    would need a new interaction, which this brief did not cover.
 4. **"Elimina" in the error colour is close to the berry accent.** It passes contrast, but in the delete dialog the
    difference between "danger" and "primary" relies more on the label than on the colour.
+   *Addressed on 2026-12-20:* the confirm that deletes is now a filled error-colour button with a bin icon.
 5. **The time field follows the WebView's locale.** In the English screenshots it shows "09:30 PM". This is native
    behaviour of `<input type="time">` and did not change.
 6. **The README screenshots were reduced to 256 colours with Pillow** after `shots.mjs --readme`, to keep the

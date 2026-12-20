@@ -117,7 +117,7 @@ export function dialogView(m) {
     return `<dialog id="dlg" class="dlg" aria-labelledby="dlg-t"><div class="dlg-body">
       <h2 id="dlg-t" class="headline-s">${T.delTitle}</h2>
       <p class="body-m muted">${T.delWhy(T.fmtLong(d2n(ui.delStart)))}</p>
-      <div class="actions-end"><button class="btn text" data-a="closeDialog">${T.cancel}</button><button class="btn text danger" data-a="delYes">${T.delete}</button></div>
+      <div class="actions-end"><button class="btn text" data-a="closeDialog">${T.cancel}</button><button class="btn filled danger" data-a="delYes">${icon('del')}${T.delete}</button></div>
     </div></dialog>`;
   }
   if (ui.dialog === 'backup') {
@@ -129,7 +129,7 @@ export function dialogView(m) {
       <p class="body-m muted">${T.unreadableWhy}</p>
       <textarea id="unreadable-out" class="input" readonly aria-label="${T.unreadableTitle}">${esc(unreadable)}</textarea>
       <div class="row" id="unr-ask"><button class="btn tonal" data-a="copyBackup" data-src="unreadable-out">${icon('contentCopy')}${T.copy}</button><button class="btn text" data-a="unreadableAsk">${T.delete}</button></div>
-      <div class="row" id="unr-confirm" hidden><span class="body-m grow" id="unr-q">${T.unreadableQ}</span><button class="btn text" data-a="unreadableNo" aria-describedby="unr-q">${T.cancel}</button><button class="btn filled" data-a="unreadableYes">${T.delete}</button></div>
+      <div class="row" id="unr-confirm" hidden><span class="body-m grow" id="unr-q">${T.unreadableQ}</span><button class="btn text" data-a="unreadableNo" aria-describedby="unr-q">${T.cancel}</button><button class="btn filled danger" data-a="unreadableYes">${icon('del')}${T.delete}</button></div>
 ` : '';
     return `<dialog id="dlg" class="sheet" aria-labelledby="dlg-t"><div><div class="handle"></div><div class="dlg-body">
       <h2 id="dlg-t" class="headline-s" tabindex="-1">${T.backup}</h2>${out}${lost}${out || lost ? `<h3 id="restore-t" class="title-m" tabindex="-1">${T.restore}</h3>` : ''}

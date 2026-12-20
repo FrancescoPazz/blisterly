@@ -2,6 +2,31 @@
 
 Newest entries first.
 
+## 2026-12-20 — The delete confirm looks like a delete
+
+**What:** the "Delete" button that confirms removing a pack was a text button in the error red, next to "Cancel" in
+the berry accent, so the two looked alike and the difference lay mostly in the label. It is now a filled button in
+the error colour with the bin icon used on History rows. The "Delete" that confirms removing the copy of unreadable
+data (backup sheet) was a berry filled button and gets the same look. A new `--md-sys-color-on-error` token
+(`#ffffff` light, `#690005` dark, the Material 3 values) gives the text and icon colour; the contrast test picks
+the new rule up on its own (white on `#b3261e` 6.5:1, `#690005` on `#ffb4ab` well above 4.5:1). The unused
+`.btn.text.danger` rule is replaced. Open problem 4 of `docs/design/REPORT.md` is marked as addressed.
+
+**Why:** a destructive step should be recognisable at a glance; this was an open point of the redesign report, and
+a change of kind (visual) after wording and dependency days.
+
+**Files:** `src/dialogs.js`, `src/styles.css`, `scripts/golden/it-dialog-delete.html`,
+`scripts/golden/en-dialog-delete.html`, `docs/design/REPORT.md`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is
+untouched.
+
+**Checks:**
+- `npm ci`, `npm test` (contrast: 25 rules, one more), `npm run build`, `npm run sync`: ok;
+- `npm run check`: ok (34 of 34 snapshots after updating the two delete-dialog ones, 19 of 19 flows including
+  deleting a pack and the unreadable copy, accessibility 1542 controls in 6 settings including dark, no unused
+  code), run with the environment's preinstalled Playwright browser;
+- delete dialog looked at in Italian light, English dark, 360 px and text at 200%: the button fits, no overflow;
+- APK build not tried: no Android SDK in this environment (Java is).
+
 ## 2026-12-19 — Clear the dev-tool audit issues that have a fix
 
 **What:** ran `npm audit fix`, which only touches `package-lock.json` and moves five dev-only transitive packages to
