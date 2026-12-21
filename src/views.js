@@ -156,7 +156,12 @@ function nextView(m) {
     [nextRx(state, m), false, T.rx, T.rxAsk],
   ].filter(Boolean).sort((a, b) => a[0] - b[0]);
   return `<section class="sec"><h2 class="title-m">${T.upcoming}</h2><ul class="list agenda">${items.map(([n, accent, head, extra]) =>
-    `<li class="ag${accent ? ' accent' : ''}"><span class="ag-when"><span class="ag-rel">${T.rel(n, t)}</span><span class="li-s">${T.fmt(n)}</span></span><span class="ag-what"><span class="li-h">${head}</span>${extra ? `<span class="li-s">${extra}</span>` : ''}</span></li>`).join('')}</ul></section>`;
+    agRow(n, accent ? 'accent' : '', `<span class="ag-rel">${T.rel(n, t)}</span><span class="li-s">${T.fmt(n)}</span>`, head, extra)).join('')}</ul></section>`;
+}
+// One row of an agenda: when on the left, what on the right. The whole row is a button that opens its day on the
+// calendar; the chevron shows it, and a hidden line says it to screen readers.
+function agRow(n, cls, when, head, sub) {
+  return `<li><button class="ag${cls ? ' ' + cls : ''}" data-a="calShow" data-n="${n}"><span class="ag-when">${when}</span><span class="ag-what"><span class="li-h">${head}</span>${sub ? `<span class="li-s">${sub}</span>` : ''}</span>${icon('chevronRight')}<span class="sr-only">${T.calShow}</span></button></li>`;
 }
 
 function calendarView(m) {
@@ -231,7 +236,7 @@ function periodsView(m) {
     const [cls, sub] = p.skipped ? ['skip', T.skippedNoPeriod(p.pause)]
       : p.current ? ['accent', p.tentative ? T.currentTentative(last.a + 1) : last.p === true ? T.currentConfirmed(last.pause) : T.currentPack]
         : ['', ''];
-    return `<li class="ag ${cls}"><span class="ag-when"><span class="ag-rel">${T.rel(p.n, m.t)}</span></span><span class="ag-what"><span class="li-h">${T.fmtLong(p.n)}</span>${sub ? `<span class="li-s">${sub}</span>` : ''}</span></li>`;
+    return agRow(p.n, cls, `<span class="ag-rel">${T.rel(p.n, m.t)}</span>`, T.fmtLong(p.n), sub);
   }).join('')}</ul></section>`;
 }
 

@@ -224,6 +224,17 @@ const actions = {
   monthNext() { goMonth(1, 'monthNext'); },
   monthToday() { ui.month = null; ui.calDay = null; render(); monthChanged('monthToday'); },
   calDay(el) { selectDay(el); },
+  // From an upcoming date (Today, or the next periods under the calendar): the calendar on that day's month with the
+  // day selected and its details shown. Focus goes to the day, so TalkBack reads what the calendar knows about it.
+  calShow(el) {
+    const n = Number(el.dataset.n), d = new Date(n * DAY), to = [d.getUTCFullYear(), d.getUTCMonth()];
+    const [y, mo] = shiftMonth(ui.month, 0), k = (to[0] - y) * 12 + to[1] - mo;
+    ui.month = to; ui.calDay = n;
+    if (ui.tab === 'calendar') { if (k) calSlide = k > 0 ? 'next' : 'prev'; render(); } else setTab('calendar', false);
+    const cell = document.querySelector(`.cal [data-n="${n}"]`); if (!cell) return;
+    cell.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    cell.focus({ preventScroll: true });
+  },
   closeDialog,
   addOpen(el) { ui.editStart = null; resetAdd(); openDialog('add', el); },
   // The same sheet adds a new pack or, with ui.editStart set, changes the start date and placebo outcome of a recorded one.

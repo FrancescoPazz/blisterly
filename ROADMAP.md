@@ -20,7 +20,11 @@ Ideas for the next changes, most useful first. Each one should be a small, revie
 6. **Real-phone checks** — whether the always-visible pill field in the pack sheet feels useful or noisy for users
    who only ever take one pill, and whether the crossed-out empty cells for a skipped placebo or break week read
    clearly next to taken pills (and if the legend-free Today card needs a short hint for them), and whether the new
-   filled red "Delete" in the delete dialog stands apart enough from the pink accent in dark mode.
+   filled red "Delete" in the delete dialog stands apart enough from the pink accent in dark mode, and whether the
+   tappable agenda rows (new on 2026-12-21) are found without a hint.
 7. **Dev tool bumps and the last audit chain** — Roboto Flex 5.3.2 and Material Symbols 0.51.0 change the bundled
    font and icons, so check the snapshots. `npm audit` still lists 4 moderate issues from `@capacitor/assets` →
    `node-html-parser` → `css-what` with no fix published; recheck when a new `@capacitor/assets` comes out.
+8. **History rows on the calendar too** — the agendas now open their day on the calendar; a History pack could do
+   the same with its first day, perhaps inside the single per-row action menu that open problem 3 of
+   `docs/design/REPORT.md` suggests instead of the repeated edit and delete buttons.

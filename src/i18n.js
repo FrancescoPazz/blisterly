@@ -79,6 +79,8 @@ const TEXT = {
     packFewer: 'Mostra meno',
 
     upcoming: 'Prossime date',
+    // Read after an upcoming date: tapping the row opens that day on the calendar.
+    calShow: 'Mostra nel calendario',
     expectedPeriod: 'Ciclo previsto',
     ifOff: pause => (pause ? 'se fai la pausa' : 'se prendi le placebo'),
     firstOff: pause => (pause ? 'Inizio pausa' : 'Prime placebo'),
@@ -351,6 +353,8 @@ const TEXT = {
     packFewer: 'Show fewer',
 
     upcoming: 'Upcoming dates',
+    // Read after an upcoming date: tapping the row opens that day on the calendar.
+    calShow: 'Show on the calendar',
     expectedPeriod: 'Expected period',
     ifOff: pause => (pause ? 'if you take the break' : 'if you take the placebos'),
     firstOff: pause => (pause ? 'Break starts' : 'First placebo'),

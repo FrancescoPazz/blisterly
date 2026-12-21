@@ -287,6 +287,13 @@ body.fab-small .fab-label { transform: translateX(24px); opacity: 0; pointer-eve
 .ag-rel { font-size: 15px; line-height: 24px; font-weight: 700; font-stretch: var(--narrow); font-variant-numeric: tabular-nums; }
 .ag-rel::first-letter { text-transform: uppercase; }
 .ag.accent .ag-rel { color: var(--md-sys-color-primary); }
+/* Each row is a button that opens its day on the calendar: a flat row with a chevron on the right, kept clear of
+   the text, a soft fill when pressed and the focus ring inside the row. */
+button.ag { position: relative; width: 100%; border-width: 0 0 1px; background: none; color: inherit; font: inherit; text-align: left;
+  padding-right: calc(20px + var(--sp-3)); cursor: pointer; border-radius: 0; }
+button.ag:active { background: var(--md-sys-color-surface-container-low); }
+button.ag:focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: -3px; }
+button.ag > .i { position: absolute; right: 0; top: 0; bottom: 0; margin: auto 0; width: 20px; height: 20px; color: var(--md-sys-color-outline); }
 
 /* ---------- lists: rows on paper, separated by hairlines ---------- */
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

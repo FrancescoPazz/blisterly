@@ -2,6 +2,32 @@
 
 Newest entries first.
 
+## 2026-12-21 — Upcoming dates open their day on the calendar
+
+**What:** every row of the two agendas (Today's "Upcoming dates" and "Upcoming periods" under the calendar) is now a
+button with a chevron on the right. Tapping it opens the Calendar on that day's month, with the day selected and its
+details shown under the grid, scrolls the day into view and moves focus to it, so TalkBack reads what the calendar
+knows about it. From the Calendar tab a later month slides in like with the arrows. Screen readers hear the row
+followed by "Mostra nel calendario" / "Show on the calendar" (new `calShow` text in both languages). The rows keep
+their look; they get the same pressed fill and inner focus ring as the other row buttons.
+
+**Why:** a change of kind (a small feature) after wording, dependency and visual days. "When is my next period?"
+was answered in a list, but seeing that day among the pack bands meant opening Calendar and paging months by hand,
+which for a period two or three months ahead (holidays, trips) took several taps.
+
+**Files:** `src/views.js` (one `agRow` helper for both agendas), `src/app.js` (`calShow` action), `src/styles.css`,
+`src/i18n.js`, `scripts/test-e2e.mjs` (new flow), 14 snapshots in `scripts/golden/` (Today, questions, long pack,
+overlap, info sheet and Calendar in both languages), `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`, `npm test` (contrast: 25 rules), `npm run build`: ok;
+- `npm run check`: ok (34 of 34 snapshots after updating the 14 with agendas, 20 of 20 flows including the new
+  "upcoming dates open their day on the calendar", accessibility 1698 controls in 6 settings including dark, every
+  control named with a 48 px target, no unused code), run with the environment's preinstalled Playwright browser;
+- Today and Calendar looked at on a Pixel 7 emulation in Italian light and English dark: chevrons clear of the text,
+  long subtitles wrap, the selected day lands in view;
+- APK build not tried: no Android SDK in this environment (Java is).
+
 ## 2026-12-20 — The delete confirm looks like a delete
 
 **What:** the "Delete" button that confirms removing a pack was a text button in the error red, next to "Cancel" in

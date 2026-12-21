@@ -216,6 +216,28 @@ const FLOWS = {
     assert.equal(await card(), patched);
     return page;
   },
+  async 'upcoming dates open their day on the calendar'(b) {
+    const { page } = await open(b, dev, DIARY, '2026-11-15');
+    const shownDay = async n => {
+      assert.equal(await page.getAttribute('[data-a="tab"][aria-current="page"]', 'data-tab'), 'calendar');
+      const d = new Date(n * 864e5);
+      assert.equal(await text(page, '.cal-head h2'), IT.monthTitle(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 864e5));
+      assert.equal(await page.getAttribute(`.cal [data-n="${n}"]`, 'aria-pressed'), 'true');
+      assert.ok((await text(page, '.cal-detail strong')).startsWith(IT.fmtLong(n)));
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.n), String(n));   // focus on that day
+    };
+    // Today: the expected period on 28 November
+    const period = Date.UTC(2026, 10, 28) / 864e5;
+    await tap(page, `.agenda [data-n="${period}"]`);
+    await shownDay(period);
+    // Under the calendar: a period in a later month moves the calendar there
+    const later = (await page.$$eval('.agenda [data-a="calShow"]', bs => bs.map(x => Number(x.dataset.n))))
+      .find(n => n >= Date.UTC(2027, 0, 1) / 864e5);
+    assert.ok(later, 'a period in January 2027 or later is listed');
+    await tap(page, `.agenda [data-n="${later}"]`);
+    await shownDay(later);
+    return page;
+  },
   async 'language: English'(b) {
     const { page } = await open(b, dev, DIARY, '2026-11-15');
     await tab('settings')(page);
