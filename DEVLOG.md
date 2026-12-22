@@ -2,6 +2,32 @@
 
 Newest entries first.
 
+## 2026-12-22 — History packs open their first day on the calendar
+
+**What:** on each History row the date and outcome text (and the overlap warning, when there is one) is now a
+button that opens the Calendar on the pack's first day, selected, with its details under the grid and focus on it,
+reusing yesterday's `calShow` action. Edit and delete stay as separate icon buttons beside it, so nothing changes for
+them. The text keeps its look; it gets a soft fill when pressed, a rounded focus ring and a 48 px minimum height.
+Screen readers hear the date, the outcome and "Mostra nel calendario" / "Show on the calendar" (existing text, no new
+strings). The overlap warning is now a `span` inside the button instead of a `div`.
+
+**Why:** roadmap item 8. Seeing where an old pack sat among the bands and periods meant paging the calendar back month
+by month; it pairs with the agendas from 2026-12-21 and helps check an overlapping pack the Today hint points to.
+
+**Files:** `src/views.js`, `src/styles.css`, `scripts/test-e2e.mjs` (the calendar flow now also opens the oldest pack,
+an earlier month), 10 snapshots in `scripts/golden/` (History, overlap, add sheet, delete dialog and snackbar in both
+languages), `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`, `npm test` (contrast: 25 rules), `npm run build`: ok;
+- `npm run check`: ok (34 of 34 snapshots after updating the 10 with History rows, 20 of 20 flows including
+  "upcoming dates and History packs open their day on the calendar", accessibility 1806 controls in 6 settings
+  including dark, every control named with a 48 px target, no unused code), run with the environment's preinstalled
+  Playwright browser;
+- History and the opened Calendar looked at on a Pixel 7 emulation in Italian light and English dark: focus ring
+  clear of the edit button, the overlap warning still wraps under its icon, 1 November shown selected;
+- APK build not tried: no Android SDK in this environment (Java is).
+
 ## 2026-12-21 — Upcoming dates open their day on the calendar
 
 **What:** every row of the two agendas (Today's "Upcoming dates" and "Upcoming periods" under the calendar) is now a

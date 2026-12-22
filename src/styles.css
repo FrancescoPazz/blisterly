@@ -318,6 +318,12 @@ button.li { width: 100%; border: 0; background: none; color: inherit; font: inhe
 button.li:active { background: var(--md-sys-color-surface-container-low); }
 button.li:focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: -3px; }
 button.li .li-h, button.li .li-s { display: block; }
+/* History: the date and outcome are a button that opens the pack's first day on the calendar. It looks like plain
+   text, gets a soft fill when pressed and a rounded focus ring, and is at least 48 px tall. */
+.li-go { display: flex; flex-direction: column; justify-content: center; min-height: 48px; margin: calc(-1 * var(--sp-1)) 0;
+  padding: var(--sp-1) 0; border: 0; border-radius: var(--shape-s); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.li-go:active { background: var(--md-sys-color-surface-container-low); }
+.li-go:focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
 .pick-row { padding-inline: var(--sp-1); }
 .pick-row > :first-child { flex: 1 1 auto; min-width: 0; }   /* no avatar: only the pill in use gets a check */
 .pick-row[aria-current] .li-h { font-weight: 700; }

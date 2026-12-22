@@ -216,7 +216,7 @@ const FLOWS = {
     assert.equal(await card(), patched);
     return page;
   },
-  async 'upcoming dates open their day on the calendar'(b) {
+  async 'upcoming dates and History packs open their day on the calendar'(b) {
     const { page } = await open(b, dev, DIARY, '2026-11-15');
     const shownDay = async n => {
       assert.equal(await page.getAttribute('[data-a="tab"][aria-current="page"]', 'data-tab'), 'calendar');
@@ -236,6 +236,11 @@ const FLOWS = {
     assert.ok(later, 'a period in January 2027 or later is listed');
     await tap(page, `.agenda [data-n="${later}"]`);
     await shownDay(later);
+    // History: a pack's date opens its first day, here in an earlier month
+    await tab('history')(page);
+    const first = await page.$$eval('.li-go', bs => Math.min(...bs.map(x => Number(x.dataset.n))));
+    await tap(page, `.li-go[data-n="${first}"]`);
+    await shownDay(first);
     return page;
   },
   async 'language: English'(b) {

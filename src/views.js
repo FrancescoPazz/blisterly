@@ -257,9 +257,10 @@ function historyView() {
     // Packs that start before the active pills of another one are over are flagged, so old typos are easy to spot.
     const o = flags.get(b);
     const sub = many ? `${esc(pillShort(b.pill, b))} · ${how}` : how;   // the pill is named once the diary has more than one
-    const warn = o ? `<div class="li-s li-warn">${icon('info')}<span>${T.histOverlap(T.fmt(d2n(o)))}</span></div>` : '';
+    const warn = o ? `<span class="li-s li-warn">${icon('info')}<span>${T.histOverlap(T.fmt(d2n(o)))}</span></span>` : '';
+    // The date and outcome open the pack's first day on the calendar, like the agenda rows; edit and delete stay apart.
     return `<li class="li"><span class="av ${tone}">${icon(ic)}</span>
-      <div><div class="li-h">${T.fmtFull(s)}</div><div class="li-s">${sub}</div>${warn}</div>
+      <button class="li-go" data-a="calShow" data-n="${s}"><span class="li-h">${T.fmtFull(s)}</span><span class="li-s">${sub}</span>${warn}<span class="sr-only">${T.calShow}</span></button>
       <div class="li-acts"><button class="icon-btn" data-a="edit" data-start="${b.start}" aria-label="${T.editAria(T.fmt(s))}">${icon('edit')}</button>
       <button class="icon-btn quiet" data-a="del" data-start="${b.start}" aria-label="${T.delAria(T.fmt(s))}">${icon('del')}</button></div></li>`;
   };
