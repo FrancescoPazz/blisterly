@@ -216,6 +216,43 @@ const FLOWS = {
     assert.equal(await card(), patched);
     return page;
   },
+  async 'calendar: keys move between days'(b) {
+    const { page } = await open(b, dev, DIARY, '2026-11-15');   // a Sunday
+    await tab('calendar')(page);
+    const nov = d => Date.UTC(2026, 10, d) / 864e5;
+    const stops = () => page.$$eval('.cal [data-a="calDay"]', bs => bs.filter(x => x.tabIndex === 0).map(x => Number(x.dataset.n)));
+    assert.deepEqual(await stops(), [nov(15)]);   // one Tab stop in the grid: today
+    const at = async (n, month) => {
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.n), String(n));
+      assert.equal(await page.getAttribute(`.cal [data-n="${n}"]`, 'aria-pressed'), 'true');
+      assert.ok((await text(page, '.cal-detail strong')).startsWith(IT.fmtLong(n)));
+      assert.deepEqual(await stops(), [n]);
+      assert.equal(await text(page, '.cal-head h2'), IT.monthTitle(month));
+    };
+    await page.focus(`.cal [data-n="${nov(15)}"]`);
+    for (const [key, n] of [['ArrowRight', nov(16)], ['ArrowDown', nov(23)], ['End', nov(29)], ['Home', nov(23)], ['ArrowUp', nov(16)], ['ArrowLeft', nov(15)]]) {
+      await page.keyboard.press(key); await at(n, nov(1));
+    }
+    // across the end of the month: the calendar moves to December and says so
+    const dec = Date.UTC(2026, 11, 1) / 864e5;
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+    await at(dec + 5, dec);
+    await page.waitForFunction(t => document.getElementById('live').textContent === t, IT.monthTitle(dec));
+    await page.keyboard.press('PageUp'); await at(nov(6), nov(1));
+    // 31 January, then Page Down: the last day of February
+    await page.keyboard.press('PageDown'); await page.keyboard.press('PageDown');
+    for (let i = 0; i < 25; i++) await page.keyboard.press('ArrowRight');
+    const jan31 = Date.UTC(2027, 0, 31) / 864e5;
+    await at(jan31, Date.UTC(2027, 0, 1) / 864e5);
+    await page.keyboard.press('PageDown'); await at(Date.UTC(2027, 1, 28) / 864e5, Date.UTC(2027, 1, 1) / 864e5);
+    // what the keys changed in place is what a full render draws
+    await page.keyboard.press('ArrowLeft');
+    const card = () => page.$eval('.cal-card', e => e.outerHTML);
+    const patched = await card();
+    await tap(page, '#pill-chip');
+    assert.equal(await card(), patched);
+    return page;
+  },
   async 'upcoming dates and History packs open their day on the calendar'(b) {
     const { page } = await open(b, dev, DIARY, '2026-11-15');
     const shownDay = async n => {

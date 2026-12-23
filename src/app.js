@@ -226,15 +226,7 @@ const actions = {
   calDay(el) { selectDay(el); },
   // From an upcoming date (Today, or the next periods under the calendar): the calendar on that day's month with the
   // day selected and its details shown. Focus goes to the day, so TalkBack reads what the calendar knows about it.
-  calShow(el) {
-    const n = Number(el.dataset.n), d = new Date(n * DAY), to = [d.getUTCFullYear(), d.getUTCMonth()];
-    const [y, mo] = shiftMonth(ui.month, 0), k = (to[0] - y) * 12 + to[1] - mo;
-    ui.month = to; ui.calDay = n;
-    if (ui.tab === 'calendar') { if (k) calSlide = k > 0 ? 'next' : 'prev'; render(); } else setTab('calendar', false);
-    const cell = document.querySelector(`.cal [data-n="${n}"]`); if (!cell) return;
-    cell.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
-    cell.focus({ preventScroll: true });
-  },
+  calShow(el) { showDay(Number(el.dataset.n), 'center'); },
   closeDialog,
   addOpen(el) { ui.editStart = null; resetAdd(); openDialog('add', el); },
   // The same sheet adds a new pack or, with ui.editStart set, changes the start date and placebo outcome of a recorded one.
@@ -363,6 +355,36 @@ function swapConfirm(id, ask) {
   const to = ask ? $(id + '-confirm').querySelector('button') : $(id + '-ask').querySelector('button:last-child');
   if (to) to.focus();
 }
+// The calendar on day n's month with the day selected, scrolled into view (block: 'center' or 'nearest') and focused.
+// Returns whether the month changed.
+function showDay(n, block) {
+  const d = new Date(n * DAY), to = [d.getUTCFullYear(), d.getUTCMonth()];
+  const [y, mo] = shiftMonth(ui.month, 0), k = (to[0] - y) * 12 + to[1] - mo;
+  ui.month = to; ui.calDay = n;
+  if (ui.tab === 'calendar') { if (k) calSlide = k > 0 ? 'next' : 'prev'; render(); } else setTab('calendar', false);
+  const cell = document.querySelector(`.cal [data-n="${n}"]`); if (!cell) return k !== 0;
+  cell.scrollIntoView({ block, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  cell.focus({ preventScroll: true });
+  return k !== 0;
+}
+// Keys on a calendar day, as in a date picker: the arrows move one day or one week, Home and End go to the start and
+// end of the week, Page Up and Page Down to the same day of the previous or next month. The new day is selected as by
+// a tap; in another month the calendar moves there and the month is announced.
+function calKey(e) {
+  const el = e.target.closest && e.target.closest('.cal [data-a="calDay"]');
+  if (!el || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const n = Number(el.dataset.n), d = new Date(n * DAY), col = (d.getUTCDay() + 6) % 7;
+  const month = k => {   // the same day k months away, or the last day of that month if it is shorter
+    const y = d.getUTCFullYear(), mo = d.getUTCMonth() + k;
+    return Date.UTC(y, mo, Math.min(d.getUTCDate(), new Date(Date.UTC(y, mo + 1, 0)).getUTCDate())) / DAY;
+  };
+  const to = { ArrowLeft: n - 1, ArrowRight: n + 1, ArrowUp: n - 7, ArrowDown: n + 7, Home: n - col, End: n + 6 - col,
+    PageUp: month(-1), PageDown: month(1) }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  const cell = document.querySelector(`.cal [data-n="${to}"]`);
+  if (cell) { selectDay(cell); cell.focus(); } else if (showDay(to, 'nearest')) monthChanged();
+}
 function goMonth(k, from) { ui.month = shiftMonth(ui.month, k); ui.calDay = null; calSlide = k > 0 ? 'next' : 'prev'; render(); monthChanged(from); }
 // After a month change the calendar is rebuilt: the new month is announced to screen readers and, when a button
 // was used, focus goes back to that button (or to the month title if the button is gone, like "Today").
@@ -418,6 +440,7 @@ document.addEventListener('focusout', e => {
   if (e.target.id !== 'notif-time' || isTimeOfDay(e.target.value)) return;
   e.target.value = state.settings.time; clearInvalid(e.target);
 });
+document.addEventListener('keydown', calKey);
 // Horizontal swipe on the calendar grid changes month (left = next, right = previous)
 let swipe = null;
 document.addEventListener('touchstart', e => {
@@ -494,6 +517,7 @@ function selectDay(el) {
   cal.className = 'cal';   // the month slide has run: a new render would draw the grid without it
   for (const c of cells) {
     const n = Number(c.dataset.n), on = n === ui.calDay;
+    c.tabIndex = on ? 0 : -1;   // the selected day is the grid's Tab stop
     if (!on && !c.classList.contains('sel')) continue;
     const k = n - first, { cls, tip } = dayCell(m, map, n, k, (lead + k) % 7, cells.length);
     if (on) { cls.push('sel'); cal.parentNode.querySelector('.cal-detail').innerHTML = dayDetailHtml(tip); }

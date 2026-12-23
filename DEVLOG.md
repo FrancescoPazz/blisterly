@@ -2,6 +2,35 @@
 
 Newest entries first.
 
+## 2026-12-23 — Move between calendar days with the keyboard
+
+**What:** the calendar grid now works like a date picker with a keyboard (a Chromebook, a tablet with a keyboard, or
+Switch Access set to keys). The arrow keys move one day or one week, Home and End go to the start and end of the
+week, Page Up and Page Down to the same day of the previous or next month (the last day when that month is shorter).
+The new day is selected as by a tap, with its details under the grid. A day in another month moves the calendar
+there with the usual slide, and the new month is announced. The grid is a single Tab stop: only the selected day (or
+the 1st, in a month without one) has `tabindex="0"`, so Tab no longer walks through up to 31 days to reach "Upcoming
+periods". The cells stay buttons, so TalkBack swiping is unchanged. Yesterday's `calShow` action now shares a
+`showDay` helper with the keys. No new texts.
+
+**Why:** a change of kind (accessibility) after two small feature days. Reaching anything under the calendar with a
+keyboard took more than 30 Tab presses, and there was no way to go from one day to the next week without them.
+
+**Files:** `src/app.js` (`showDay`, `calKey`, Tab stop kept in step by `selectDay`), `src/views.js` (`tabindex` on
+the day cells), `scripts/test-e2e.mjs` (new flow), `scripts/golden/it-calendar.html`,
+`scripts/golden/en-calendar.html` (only the new `tabindex` attributes), `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is
+untouched.
+
+**Checks:**
+- `npm ci`, `npm test` (contrast: 25 rules), `npm run build`: ok;
+- `npm run check`: ok (34 of 34 snapshots after updating the two calendar ones, 21 of 21 flows including the new
+  "calendar: keys move between days", which also checks 31 January → 28 February and that the grid changed in place
+  equals a full render; accessibility 1806 controls in 6 settings including dark, every control named with a 48 px
+  target, no unused code), run with the environment's preinstalled Playwright browser;
+- the calendar after moving with the keys looked at on a Pixel 7 emulation in Italian light and English dark: the
+  focus ring on the selected day is clear, the details follow;
+- APK build not tried: no Android SDK in this environment (Java is).
+
 ## 2026-12-22 — History packs open their first day on the calendar
 
 **What:** on each History row the date and outcome text (and the overlap warning, when there is one) is now a

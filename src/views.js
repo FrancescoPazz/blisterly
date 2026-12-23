@@ -174,13 +174,15 @@ function calendarView(m) {
   const away = y !== now.getFullYear() || mo !== now.getMonth();
   const sel = ui.calDay !== null && ui.calDay >= first && ui.calDay < first + daysIn ? ui.calDay
     : (first <= m.t && m.t < first + daysIn ? m.t : null);
+  // The grid is one Tab stop (the selected day, else the 1st): the arrow keys move between days (see app.js).
+  const stop = sel === null ? first : sel;
   let detail = null;
   let cells = T.weekdays.map(d => `<div class="dow" aria-hidden="true">${d}</div>`).join('');
   for (let i = 0; i < lead; i++) cells += '<div></div>';
   for (let k = 0; k < daysIn; k++) {
     const n = first + k, { cls, tip, mark } = dayCell(m, map, n, k, (lead + k) % 7, daysIn);
     if (n === sel) { cls.push('sel'); detail = tip; }
-    cells += `<button class="${cls.join(' ')}" data-a="calDay" data-n="${n}" aria-pressed="${n === sel}" aria-label="${esc(tip.join(', '))}"><span class="n">${k + 1}</span>${mark ? '<i class="mk"></i>' : ''}</button>`;
+    cells += `<button class="${cls.join(' ')}" data-a="calDay" data-n="${n}" tabindex="${n === stop ? 0 : -1}" aria-pressed="${n === sel}" aria-label="${esc(tip.join(', '))}"><span class="n">${k + 1}</span>${mark ? '<i class="mk"></i>' : ''}</button>`;
   }
   const dayDetail = `<p class="cal-detail body-m" aria-live="polite">${dayDetailHtml(detail)}</p>`;
   // The legend lists what this diary can show: placebo and break bands, periods and skips only for pills that have them.
