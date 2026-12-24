@@ -2,6 +2,30 @@
 
 Newest entries first.
 
+## 2026-12-24 — Capacitor 8.7.2, Roboto Flex 5.3.2 and Material Symbols 0.51.0
+
+**What:** `@capacitor/core`, `@capacitor/android` and `@capacitor/cli` go from 8.7.1 to 8.7.2, and the dev-only
+`@fontsource-variable/roboto-flex` (5.3.0 → 5.3.2) and `@material-symbols/svg-400` (0.49.0 → 0.51.0) are updated,
+pinned exactly as before. No app code changes. Comparing the published packages: in `@capacitor/android` only the
+CapacitorHttp request body handling changed (binary bodies sent as base64 files; the app makes no network calls),
+`@capacitor/core` only changed its version, and the CLI's Android template is the same. The Roboto Flex file that
+`scripts/subset-font.py` reads is byte-for-byte the same, so `src/fonts/roboto-flex.woff2` needs no rebuild, and none
+of the 31 icons in `src/icons.js` changed, so the built `www/` is identical to yesterday's.
+
+**Why:** a change of kind (dependencies) after several feature and accessibility days, and roadmap item 7. Staying
+on the latest 8.x patch keeps the later Capacitor 9 move smaller.
+
+**Files:** `package.json`, `package-lock.json`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`, `npm test` (contrast: 25 rules), `npm run build`: ok; `npx cap --version` reports 8.7.2;
+- `npm run check`: ok (DOM of 34 of 34 snapshots identical, 21 of 21 flows, accessibility 1806 controls in 6 settings
+  including dark, no unused code), run with the environment's preinstalled Playwright browser;
+- no screenshots this time: the built page is identical to the one checked on 2026-12-23;
+- `npm audit`: new advisories for `domutils` (high) and `css-what` reach the dev-only `@capacitor/assets` icon tool
+  through `node-html-parser` → `css-select`; no fix is published and nothing of it ships in the APK;
+- APK build not tried: no Android SDK in this environment (Java is).
+
 ## 2026-12-23 — Move between calendar days with the keyboard
 
 **What:** the calendar grid now works like a date picker with a keyboard (a Chromebook, a tablet with a keyboard, or

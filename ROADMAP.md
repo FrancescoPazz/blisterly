@@ -10,8 +10,8 @@ Ideas for the next changes, most useful first. Each one should be a small, revie
 2. **Skipped-period notice for the latest pack** — decide whether a pack recorded with the placebo or break skipped
    and no newer pack should also get the "period skipped" reminder (today it comes only once the next pack is
    recorded).
-3. **Capacitor 9 upgrade** — Capacitor 9 and its plugins are out (core 9.2.0, app and preferences 9.0.2,
-   local-notifications 9.0.0); 8.7.1 is in. Read the migration guide and update in a dedicated change, checking the
+3. **Capacitor 9 upgrade** — Capacitor 9 and its plugins are out (core 9.2.1, app and preferences 9.0.3,
+   local-notifications 9.0.1); 8.7.2 is in. Read the migration guide and update in a dedicated change, checking the
    Android Gradle and SDK requirements carefully since the APK build cannot be run here.
 4. **Long packs on a real phone** — check that four rows around today feel right for 84 + 7 and 63 + 7 packs, and
    whether the "Show all" choice should be remembered between app launches.
@@ -23,8 +23,9 @@ Ideas for the next changes, most useful first. Each one should be a small, revie
    filled red "Delete" in the delete dialog stands apart enough from the pink accent in dark mode, and whether the
    tappable agenda rows (new on 2026-12-21) and History dates (new on 2026-12-22) are found without a hint, and
    whether the calendar keys (new on 2026-12-23) work with a Bluetooth keyboard and with Switch Access.
-7. **Dev tool bumps and the last audit chain** — Roboto Flex 5.3.2 and Material Symbols 0.51.0 change the bundled
-   font and icons, so check the snapshots. `npm audit` still lists 4 moderate issues from `@capacitor/assets` →
-   `node-html-parser` → `css-what` with no fix published; recheck when a new `@capacitor/assets` comes out.
+7. **Dev-only audit chain** — `npm audit` lists 5 issues (high in `domutils` and `css-select`, moderate in `css-what`,
+   `node-html-parser` and `@capacitor/assets`), all reached only through `@capacitor/assets`, the icon tool, with no fix
+   published. Recheck when a new `@capacitor/assets` comes out, or consider an `overrides` entry if a compatible
+   `node-html-parser` appears.
 8. **One action menu per History row** — open problem 3 of `docs/design/REPORT.md`: edit and delete repeat on
    every row; a single menu (show on calendar, edit, delete) could replace them, but needs a new interaction.
