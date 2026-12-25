@@ -13,7 +13,7 @@ import { newestOverlapping, isTimeOfDay } from './checks.js';
 import { STORE_KEY, UNREADABLE_KEY, loadStored } from './store.js';
 import { CHANNEL, LOOK, reminderList, syncReminders, registerTexts, readPermissions } from './reminders.js';
 import { norm, OTHER, sheetIds, sheetReg, outField, overlapWarn, dialogView } from './dialogs.js';
-import { APP_NAME, useContext, esc, pillName, pillShort, VIEWS, setupView, dayCell, dayDetailHtml } from './views.js';
+import { APP_NAME, useContext, esc, pillName, pillShort, VIEWS, setupView, dayCell, dayDetailHtml, historyText } from './views.js';
 
 const NATIVE = Capacitor.isNativePlatform();
 // pill: null until the user picks one on the first screen (saved data from before the choice is Yaz, see normalize).
@@ -227,6 +227,15 @@ const actions = {
   // From an upcoming date (Today, or the next periods under the calendar): the calendar on that day's month with the
   // day selected and its details shown. Focus goes to the day, so TalkBack reads what the calendar knows about it.
   calShow(el) { showDay(Number(el.dataset.n), 'center'); },
+  // History as plain text on the clipboard. Older WebViews without the Clipboard API copy from a hidden text field.
+  async histCopy(el) {
+    const txt = historyText(compute(state, d2n(localToday())));
+    try { await navigator.clipboard.writeText(txt); return toast(T.histCopied); } catch (e) { /* try the old way */ }
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.setAttribute('readonly', ''); ta.className = 'sr-only'; document.body.append(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* not copied */ }
+    ta.remove(); el.focus(); toast(ok ? T.histCopied : T.histCopyErr);
+  },
   closeDialog,
   addOpen(el) { ui.editStart = null; resetAdd(); openDialog('add', el); },
   // The same sheet adds a new pack or, with ui.editStart set, changes the start date and placebo outcome of a recorded one.

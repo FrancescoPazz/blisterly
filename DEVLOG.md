@@ -2,6 +2,34 @@
 
 Newest entries first.
 
+## 2026-12-25 — Copy History as text
+
+**What:** History has a new "Copia come testo" / "Copy as text" button above the list. It puts the diary on the
+clipboard as plain text, in the app's language: the app name, the pill in use with its regimen, the History summary
+(packs, first date, skipped periods), then one line per pack, newest first like the list, with its start date, its
+pill (once the diary has more than one) and the same outcome text the row shows. A snackbar confirms it ("Storico
+copiato: puoi incollarlo in un messaggio o in una nota."). WebViews without the Clipboard API copy through a hidden,
+read-only text field with `execCommand('copy')`, and focus goes back to the button; if both fail, a snackbar says so.
+The outcome of a pack is now worked out once in a `packOutcome` helper shared by the rows and the text.
+
+**Why:** a change of kind (feature) after a dependency day. The diary is often what a doctor or pharmacist asks
+about (when packs started, which breaks were skipped), and the only way to pass it on was the JSON backup or reading
+the screen aloud. Nothing leaves the phone unless the user pastes it somewhere; no new permission or dependency.
+
+**Files:** `src/views.js` (`packOutcome`, `historyText`, the button), `src/app.js` (`histCopy` action), `src/i18n.js`
+(4 new texts in both languages), `scripts/test-e2e.mjs` (new flow "history: copy as text": the copied lines match the
+summary and every row, then the fallback copies and gives focus back), 10 snapshots in `scripts/golden/` (every scene
+showing History), `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`, `npm test` (contrast: 25 rules), `npm run build`: ok;
+- `npm run check`: ok (34 of 34 snapshots after updating the 10 with History, 22 of 22 flows, accessibility 1824
+  controls in 6 settings including dark, every control named with a 48 px target, no unused code or texts), run with
+  the environment's preinstalled Playwright browser;
+- History with the button and the snackbar looked at on a Pixel 7 emulation in Italian light and English dark, and
+  the copied text read in both languages;
+- APK build not tried: no Android SDK in this environment (Java is).
+
 ## 2026-12-24 — Capacitor 8.7.2, Roboto Flex 5.3.2 and Material Symbols 0.51.0
 
 **What:** `@capacitor/core`, `@capacitor/android` and `@capacitor/cli` go from 8.7.1 to 8.7.2, and the dev-only

@@ -247,15 +247,30 @@ function historySummary(m) {
   return T.histSummary(m.B.length, T.fmtFull(m.B[0].s), m.B.filter(b => b.p === false).length);
 }
 
+// How a pack went, as History says it: icon, tone and text. The period is the last placebo or tablet-free day; pills
+// without one (progestogen only) just say how the pack went.
+function packOutcome(b) {
+  const s = d2n(b.start), period = T.fmt(s + b.active + b.off - 1), per = b.period;
+  return b.placebo === true ? ['checkCircle', '', per ? T.histTaken(period, b.pause) : T.histDone]
+    : b.placebo === false ? ['skipNext', 'tertiary', per ? T.histSkipped(period, b.pause) : T.histDone]
+      : ['pill', 'primary', per ? T.histOpen(period) : T.histNow];
+}
+const manyPills = () => new Set(state.blisters.map(b => b.pill)).size > 1;
+
+// The diary as plain text, newest pack first like History, to paste in a message or a note: the app's name, the pill
+// in use, the History summary, then one line per pack (with its pill once the diary has more than one).
+export function historyText(m) {
+  const many = manyPills();
+  const line = b => [T.fmtFull(d2n(b.start)), many && pillShort(b.pill, b), packOutcome(b)[2]].filter(Boolean).join(' · ');
+  return [`${APP_NAME} · ${T.histCopyHead}`, `${T.pill}: ${m.pill.name ? `${m.pill.name} · ${regShort(m.pill)}` : pillName(m.pill.id, m.pill)}`, historySummary(m), '',
+    ...state.blisters.slice().reverse().map(line)].join('\n');
+}
+
 function historyView() {
-  const many = new Set(state.blisters.map(b => b.pill)).size > 1;
+  const many = manyPills();
   const flags = overlapsOf(state.blisters);   // one pass for every row
   const row = b => {
-    // The period is the last placebo or tablet-free day; pills without one (progestogen only) just say how the pack went.
-    const s = d2n(b.start), period = T.fmt(s + b.active + b.off - 1), per = b.period;
-    const [ic, tone, how] = b.placebo === true ? ['checkCircle', '', per ? T.histTaken(period, b.pause) : T.histDone]
-      : b.placebo === false ? ['skipNext', 'tertiary', per ? T.histSkipped(period, b.pause) : T.histDone]
-        : ['pill', 'primary', per ? T.histOpen(period) : T.histNow];
+    const s = d2n(b.start), [ic, tone, how] = packOutcome(b);
     // Packs that start before the active pills of another one are over are flagged, so old typos are easy to spot.
     const o = flags.get(b);
     const sub = many ? `${esc(pillShort(b.pill, b))} · ${how}` : how;   // the pill is named once the diary has more than one
@@ -271,7 +286,7 @@ function historyView() {
   const body = groups.length > 1
     ? groups.map(g => `<h2 class="list-sub">${T.histYear(g.year, g.packs.length)}</h2><ul class="list ruled">${g.packs.map(row).join('')}</ul>`).join('')
     : `<ul class="list ruled">${state.blisters.slice().reverse().map(row).join('')}</ul>`;
-  return `<section class="sec">${body}</section>
+  return `<section class="sec"><div class="row"><button class="btn outlined" data-a="histCopy">${icon('contentCopy')}${T.histCopy}</button></div>${body}</section>
     <button class="fab" data-a="addOpen">${icon('add')}<span class="fab-label">${T.add}</span></button>`;
 }
 

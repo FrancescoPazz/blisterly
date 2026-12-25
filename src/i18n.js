@@ -171,6 +171,11 @@ const TEXT = {
 
     histSummary: (n, since, k) => `${n === 1 ? '1 blister' : `${n} blister`} ${dalIt(since)}` + (k ? ` · ${k === 1 ? '1 ciclo saltato' : `${k} cicli saltati`}` : ''),
     histYear: (y, n) => `${y} · ${n} blister`,
+    // "Copy as text": the History list as plain text, to paste in a message or a note (for the doctor, say).
+    histCopy: 'Copia come testo',
+    histCopyHead: 'diario della pillola',
+    histCopied: 'Storico copiato: puoi incollarlo in un messaggio o in una nota.',
+    histCopyErr: 'Non riesco a copiare il testo.',
     histTaken: (d, pause) => `${pause ? 'Pausa fatta' : 'Placebo prese'} · ciclo ${d}`,
     histSkipped: (d, pause) => `${pause ? 'Pausa saltata' : 'Placebo saltate'} · ciclo saltato ${d}`,
     histOpen: d => `In corso · ciclo previsto ${d}`,
@@ -444,6 +449,10 @@ const TEXT = {
 
     histSummary: (n, since, k) => `${n} ${n === 1 ? 'pack' : 'packs'} since ${since}` + (k ? ` · ${k} ${k === 1 ? 'period' : 'periods'} skipped` : ''),
     histYear: (y, n) => `${y} · ${n} ${n === 1 ? 'pack' : 'packs'}`,
+    histCopy: 'Copy as text',
+    histCopyHead: 'pill diary',
+    histCopied: 'History copied: you can paste it in a message or a note.',
+    histCopyErr: 'I can\'t copy the text.',
     histTaken: (d, pause) => `${pause ? 'Break taken' : 'Placebos taken'} · period ${d}`,
     histSkipped: (d, pause) => `${pause ? 'Break skipped' : 'Placebos skipped'} · period skipped ${d}`,
     histOpen: d => `In progress · period due ${d}`,
