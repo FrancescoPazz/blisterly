@@ -8,9 +8,10 @@ import { icon } from './icons.js';
 
 export const APP_NAME = 'Blisterly';
 // The context: the diary, the interface state (tab, month, open dialog…), the texts, the notification permissions,
-// unreadable saved text, whether the app runs on the phone, and the direction of a month change to animate.
-export let state, ui, T, notif, unreadable, native, slide;
-export function useContext(c) { ({ state, ui, T, notif, unreadable, native, slide } = c); }
+// unreadable saved text, the day the backup was last copied, whether the app runs on the phone, and the direction of
+// a month change to animate.
+export let state, ui, T, notif, unreadable, backupDay, native, slide;
+export function useContext(c) { ({ state, ui, T, notif, unreadable, backupDay, native, slide } = c); }
 
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -316,6 +317,6 @@ function settingsView(m) {
     ${item('stacks', '', T.rxPacks, T.rxPacksSub, rxSel)}`)
   + group(T.groupApp, `
     ${item('translate', '', T.language, T.langSub, langSel)}
-    ${item('backup', '', T.backup, T.backupSub, `<button class="btn outlined" data-a="backupOpen">${T.open}</button>`)}`);
+    ${item('backup', '', T.backup, `${T.backupSub} ${backupDay ? T.backupLast(T.fmtFull(d2n(backupDay)), T.rel(d2n(backupDay), m.t)) : T.backupNever}`, `<button class="btn outlined" data-a="backupOpen">${T.open}</button>`)}`);
 }
 

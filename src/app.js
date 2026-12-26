@@ -10,7 +10,7 @@ import { DAY, d2n, localToday, compute, buildMap, applyAnswer, parseBackup, shif
 import { strings, pickLang } from './i18n.js';
 import { CUSTOM, LIMITS, findPill, validCustom, pillOf, packRegimen } from './pills.js';
 import { newestOverlapping, isTimeOfDay } from './checks.js';
-import { STORE_KEY, UNREADABLE_KEY, loadStored } from './store.js';
+import { STORE_KEY, UNREADABLE_KEY, BACKUP_DAY_KEY, loadStored, loadBackupDay } from './store.js';
 import { CHANNEL, LOOK, reminderList, syncReminders, registerTexts, readPermissions } from './reminders.js';
 import { norm, OTHER, sheetIds, sheetReg, outField, overlapWarn, dialogView } from './dialogs.js';
 import { APP_NAME, useContext, esc, pillName, pillShort, VIEWS, setupView, dayCell, dayDetailHtml, historyText } from './views.js';
@@ -26,6 +26,7 @@ let ui = { fresh: true, tab: 'today', month: null, calDay: null, pickDate: false
 let shownTab = null;
 let shown = { page: null, dialog: null };   // the HTML last put on screen by render()
 let unreadable = null;   // kept raw text of saved data the app could not read, shown in the Backup sheet
+let backupDay = null;   // the day the backup text was last copied, shown in Settings
 let calSlide = null;   // 'next' | 'prev': direction of the month change to animate on the next render
 let notif = { display: 'unknown', exact: 'unknown' };
 
@@ -82,6 +83,7 @@ async function load() {
     // Unreadable data is copied aside first, so it can still be recovered from the Backup sheet.
     const r = await loadStored(Preferences, EMPTY);
     unreadable = r.unreadable;
+    backupDay = await loadBackupDay(Preferences);
     if (r.status === 'repaired') showErr(T.err.repaired);
     if (r.status === 'unreadable') showErr(T.err.load);
     return r.state;
@@ -300,7 +302,12 @@ const actions = {
   async copyBackup(el) {
     const ta = $(el.dataset.src || 'backup-out');
     try { await navigator.clipboard.writeText(ta.value); el.innerHTML = icon('check') + T.copied; }
-    catch (e) { ta.focus(); ta.select(); el.textContent = T.copyManual; }
+    catch (e) { ta.focus(); ta.select(); el.textContent = T.copyManual; return; }
+    // Only a copy of the diary counts as a backup. Settings shows the day once the sheet closes: drawing it now would
+    // rebuild the open sheet and lose the "Copied" on the button.
+    if (el.dataset.src) return;
+    backupDay = localToday();
+    Preferences.set({ key: BACKUP_DAY_KEY, value: backupDay }).catch(() => { /* still shown in this session */ });
   },
   importAsk() {
     try { parseBackup($('backup-in').value); swapConfirm('imp', true); }
@@ -487,7 +494,7 @@ function render() {
   const keep = ['backup-in', 'setup-date'].map(id => [id, $(id) && $(id).value]);
   const m = compute(state, d2n(localToday()));
   const tab = m ? ui.tab : 'setup';
-  useContext({ state, ui, T, notif, unreadable, native: NATIVE, slide: calSlide });
+  useContext({ state, ui, T, notif, unreadable, backupDay, native: NATIVE, slide: calSlide });
   const [title, body] = m ? VIEWS[tab](m) : [APP_NAME, setupView()];
   calSlide = null;
   document.body.classList.toggle('no-nav', !m);

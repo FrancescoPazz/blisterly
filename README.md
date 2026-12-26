@@ -280,6 +280,8 @@ press **Allow** next to "Exact time".
 In Settings, open Backup and copy the text. On the new phone, the first screen has "I have a backup to restore": paste
 the text there.
 
+Under Backup, Settings shows the day you last copied it, so you can tell when a new copy is due.
+
 </details>
 
 <details>

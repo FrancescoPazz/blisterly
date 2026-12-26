@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { chromium, devices } from 'playwright';
 import { open, tap, tab, DIARY, LONG, OVERLAP, KEY } from './shots.mjs';
 import { strings } from '../src/i18n.js';
+import { d2n } from '../src/logic.js';
 
 const IT = strings('it'), EN = strings('en');
 const dev = { device: devices['Pixel 7'], scheme: 'light', lang: 'it' };
@@ -331,6 +332,29 @@ const FLOWS = {
     await tap(page, '[data-a="importYes"]');
     await until(page, 's.blisters.length === 30');
     assert.equal(await toast(page), IT.imported);
+    return page;
+  },
+  async 'backup: Settings shows the day it was last copied'(b) {
+    const { page } = await open(b, dev, DIARY, '2026-11-15');
+    await tab('settings')(page);
+    const sub = () => page.$eval('[data-a="backupOpen"]', e => e.closest('li').querySelector('.li-s').textContent);
+    const day = () => page.evaluate(k => localStorage.getItem(k), KEY + '-backup-day');
+    assert.equal(await sub(), `${IT.backupSub} ${IT.backupNever}`);
+    // A copy that fails is not a backup: the text is only selected for a manual copy.
+    await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('denied'); }; });
+    await tap(page, '[data-a="backupOpen"]');
+    await tap(page, '[data-a="copyBackup"]');
+    await page.waitForFunction(t => document.querySelector('[data-a="copyBackup"]').textContent.trim() === t, IT.copyManual);
+    assert.equal(await day(), null);
+    await page.evaluate(() => { navigator.clipboard.writeText = async () => {}; });
+    await tap(page, '[data-a="copyBackup"]');
+    await page.waitForFunction(t => document.querySelector('[data-a="copyBackup"]').textContent.trim() === t, IT.copied);
+    await page.waitForFunction(k => localStorage.getItem(k) === '2026-11-15', KEY + '-backup-day');
+    assert.ok(await page.$('dialog[open]'));   // the sheet stays open, with "Copied" on its button
+    await tap(page, '#dlg [data-a="closeDialog"]');
+    await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+    const n = d2n('2026-11-15');
+    assert.equal(await sub(), `${IT.backupSub} ${IT.backupLast(IT.fmtFull(n), IT.rel(n, n))}`);
     return page;
   },
   async 'saved data that cannot be read'(b) {

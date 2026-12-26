@@ -6,7 +6,7 @@ import { catalogSource } from './catalog-format.mjs';
 import { overlappingPack, overlapsOf, overlapCount, newestOverlapping, packsByYear, isTimeOfDay } from '../src/checks.js';
 import { packWindow, FULL_PACK_MAX } from '../src/packview.js';
 import { reminderList, syncReminders, registerTexts, readPermissions, CHANNEL, LOOK } from '../src/reminders.js';
-import { loadStored, STORE_KEY, UNREADABLE_KEY } from '../src/store.js';
+import { loadStored, loadBackupDay, STORE_KEY, UNREADABLE_KEY, BACKUP_DAY_KEY } from '../src/store.js';
 import { PRODUCTS, GENERIC, MIGRATED, CUSTOM, LIMITS, findPill, pillOf, packRegimen, validCustom, currentPill } from '../src/pills.js';
 
 const YAZ = { pill: MIGRATED, active: 24, off: 4, pause: false, period: true };   // what a pack saved before the pill choice becomes
@@ -495,6 +495,11 @@ assert.deepEqual([ld.status, ld.unreadable], ['ok', '{bad']);
 // If the copy can't be written it is still returned for this session.
 ld = await loadStored(fakePrefs({ [STORE_KEY]: '{bad' }, true), EMPTY_ST);
 assert.deepEqual([ld.status, ld.unreadable], ['unreadable', '{bad']);
+// The day of the last copied backup: only a real "YYYY-MM-DD" day is shown; anything else, or a failing read, is never.
+assert.equal(await loadBackupDay(fakePrefs({ [BACKUP_DAY_KEY]: '2026-11-15' })), '2026-11-15');
+for (const v of [undefined, '', '2026-02-30', '2026-1-5', '15/11/2026', '2026-11-15T10:00', '<b>x</b>'])
+  assert.equal(await loadBackupDay(fakePrefs(v === undefined ? {} : { [BACKUP_DAY_KEY]: v })), null, String(v));
+assert.equal(await loadBackupDay({ async get() { throw new Error('disk'); } }), null);
 
 // Spoken label of the Today pack follows the phase of the pack, in both languages.
 {

@@ -282,6 +282,8 @@ Impostazioni dell'app e premi **Consenti** alla voce "Orario esatto".
 Nelle Impostazioni apri Backup e copia il testo. Sul nuovo telefono la prima schermata ha "Ho un backup da
 ripristinare": incolla lì il testo.
 
+Sotto Backup le Impostazioni mostrano il giorno dell'ultima copia, così sai quando è il momento di farne una nuova.
+
 </details>
 
 <details>

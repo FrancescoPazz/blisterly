@@ -2,6 +2,37 @@
 
 Newest entries first.
 
+## 2026-12-26 — Settings shows the day of the last backup
+
+**What:** the Backup row in Settings now ends with the day the backup text was last copied, with how long ago
+("Ultimo backup copiato: 15 novembre 2026 (oggi)." / "Last backup copied: 15 November 2026 (today)."), or "Non hai
+ancora copiato un backup." / "You haven't copied a backup yet." when it never was. Only a copy of the diary that the
+Clipboard API confirms counts: a failed copy (the text is then only selected for a manual copy) and a copy of
+unreadable saved data do not. The day is kept under its own key (`diario-yaz-backup-day`), not in the diary, so it is
+not part of the backup itself and a restored backup does not bring another phone's date. It is read once at launch by
+`loadBackupDay`, which accepts only a real `YYYY-MM-DD` day. Settings shows the new day when the Backup sheet closes,
+so the open sheet keeps "Copiato" on its button. The two READMEs mention it in the "new phone" question.
+
+**Why:** a change of kind (data safety) after a feature and a dependency day. The diary lives only on the phone and
+is lost with an uninstall or a broken phone unless a backup was copied somewhere; until now nothing said whether, or
+when, that had last been done. No new permission, dependency or network use.
+
+**Files:** `src/store.js` (`BACKUP_DAY_KEY`, `loadBackupDay`), `src/app.js` (loaded at launch, saved by
+`copyBackup`), `src/views.js` (Settings row, context), `src/i18n.js` (2 new texts in both languages),
+`scripts/test-logic.mjs` (valid, invalid and unreadable stored days), `scripts/test-e2e.mjs` (new flow "backup:
+Settings shows the day it was last copied": a failed copy saves nothing, a good one saves the day, the sheet stays
+open, Settings shows it after closing), 8 snapshots in `scripts/golden/` (every scene showing Settings),
+`README.md`, `README.it.md`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched.
+
+**Checks:**
+- `npm ci`, `npm test` (contrast: 25 rules), `npm run build`: ok;
+- `npm run check`: ok (34 of 34 snapshots after updating the 8 with Settings, 23 of 23 flows, accessibility 1824
+  controls in 6 settings including dark, every control named with a 48 px target, no unused code or texts), run with
+  the environment's preinstalled Playwright browser (build 1243, linked under the name the local Playwright 1.66.0
+  expects);
+- Settings after a copy looked at on a Pixel 7 emulation in Italian light and English dark;
+- APK build not tried: no Android SDK in this environment (Java is).
+
 ## 2026-12-25 — Copy History as text
 
 **What:** History has a new "Copia come testo" / "Copy as text" button above the list. It puts the diary on the
