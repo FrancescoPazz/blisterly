@@ -264,7 +264,8 @@ a quello che serve all'app e incluso così l'app funziona anche offline. Le scel
 <summary><b>L'app manda i miei dati da qualche parte?</b></summary>
 
 No. I dati stanno nelle preferenze dell'app su Android e il codice non fa richieste di rete. Anche le notifiche sono
-programmate sul telefono. I dati restano se chiudi l'app o riavvii il telefono e spariscono solo se la disinstalli.
+programmate sul telefono. Il backup di Android sull'account Google lascia fuori il diario. I dati restano se chiudi
+l'app o riavvii il telefono e spariscono solo se la disinstalli.
 
 </details>
 
@@ -284,6 +285,9 @@ ripristinare": incolla lì il testo.
 
 Sotto Backup le Impostazioni mostrano il giorno dell'ultima copia e avvisano se da allora il diario è cambiato, così
 sai quando è il momento di farne una nuova.
+
+Se configuri il nuovo telefono trasferendo tutto direttamente da quello vecchio, da Android 9 il diario può arrivare
+insieme al resto, ma non tutti i telefoni lo fanno: copia comunque il backup.
 
 </details>
 

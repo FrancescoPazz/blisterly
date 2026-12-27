@@ -2,6 +2,29 @@
 
 Newest entries first.
 
+## 2026-12-27 — The diary stays out of the Google account backup
+
+**What:** Android's backup no longer copies the diary to the Google account. A direct transfer from the old phone to a
+new one still brings it along on Android 9 and later. Android 8 cannot tell the two apart, so there nothing is copied.
+Both READMEs say so, and still advise copying the backup by hand, because not every phone transfers app data.
+
+**Why:** the README promises that the data stays on the phone, but with `allowBackup="true"` and no rules Android could
+upload it to the user's Google account. `allowBackup` stays true: on some phones `false` stops only the cloud copy and
+on others the direct transfer too, while the rules say exactly which of the two is wanted. The price is that a lost or
+broken phone now needs the backup copied by hand, which Settings already asks for when the last copy is old.
+
+**Files:** `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/res/xml/data_extraction_rules.xml`
+(Android 12 and later), `res/xml-v28/backup_rules.xml` (Android 9 to 11), `res/xml/backup_rules.xml` (Android 8),
+`README.md`, `README.it.md`, `DEVLOG.md`.
+
+**Checks:**
+- `npm run check`: ok (34 of 34 snapshots identical, 23 of 23 flows); `assembleDebug` and `assembleRelease` with JDK 21:
+  ok, same permissions and version numbers, and both versions of `backup_rules` are in the release APK;
+- on an Android 16 emulator, with the system's test backup service: the previous build uploads the diary and gets it back
+  after a reinstall, the new one uploads nothing. With the service set to a direct transfer the diary comes back, and the
+  app opens with it and schedules its reminders. A cloud copy made by the previous build is not restored by the new one;
+- not tried: Android 8 to 11, and a real transfer between two phones.
+
 ## 2026-12-27 — Capacitor 9.2.1, Android 8.0 as the minimum, and template leftovers removed
 
 **What:** `@capacitor/core`, `android` and `cli` go from 8.7.2 to 9.2.1, `app` from 8.1.2 to 9.0.3, `preferences` from

@@ -262,7 +262,8 @@ so the app works offline. The design choices are explained in `docs/design/`.
 <summary><b>Does the app send my data anywhere?</b></summary>
 
 No. The data lives in Android's app preferences and the code makes no network requests. Notifications are scheduled on
-the phone. The data stays when you close the app or restart the phone and goes away only if you uninstall it.
+the phone. Android's backup to your Google account leaves the diary out. The data stays when you close the app or
+restart the phone and goes away only if you uninstall it.
 
 </details>
 
@@ -282,6 +283,9 @@ the text there.
 
 Under Backup, Settings shows the day you last copied it, and says so when the diary has changed since that copy, so
 you can tell when a new copy is due.
+
+If you set up the new phone by transferring everything directly from the old one, Android 9 and later can bring the
+diary along, but not every phone does: copy the backup anyway.
 
 </details>
 
