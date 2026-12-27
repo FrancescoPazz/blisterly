@@ -3,6 +3,9 @@
   "version": "2.0.0",
   "private": true,
   "description": "Pill diary for Android: calendar, period forecast and reminders for the contraceptive pill you take",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node scripts/test-logic.mjs && node scripts/test-contrast.mjs",
