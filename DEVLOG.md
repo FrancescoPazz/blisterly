@@ -2,6 +2,49 @@
 
 Newest entries first.
 
+## 2026-12-27 — Capacitor 9.2.1, Android 8.0 as the minimum, and template leftovers removed
+
+**What:** `@capacitor/core`, `android` and `cli` go from 8.7.2 to 9.2.1, `app` from 8.1.2 to 9.0.3, `preferences` from
+8.0.1 to 9.0.3 and `local-notifications` from 8.3.1 to 9.0.1; Playwright goes from 1.66.0 to 1.66.1. All are pinned.
+The app looks and works as before, but it now needs Android 8.0 (it was 7.0) and building it needs Node 24.
+- **Android project**, moved with `npx cap migrate`: Android Gradle Plugin 9.4.1, Gradle 9.8.2, SDK 37, edge-to-edge
+  switched on in `MainActivity`, no Cordova module. `gradlew` is now executable in the repository. `minifyEnabled`
+  stays false: R8 is a change of its own. Signing, `versionCode` and `versionName` are as before.
+- **CI:** Node 24, and the release is published only from `main`. Run by hand on another branch, the workflow leaves
+  the signed APK among its artifacts.
+- **`npm audit` finds nothing** (it listed 5 issues, all through `@capacitor/assets`): `npm run icons` now runs that
+  tool with `npx` at a pinned version instead of keeping it in the dev dependencies.
+- **Removed:** the example Android tests (one expected another package name) and their dependencies, the
+  google-services plugin, the app's `FileProvider` and `file_paths.xml`. Capacitor uses that provider only for photos
+  taken from a file input, which the app does not have; the notifications plugin has its own.
+- **Not updated: Roboto Flex 6.0.1.** The subset built from it has the same font version (3.200), characters, widths
+  and outlines as 5.3.2 and is 56 bytes larger, and all 68 screenshots are identical. It gains nothing, so 5.3.2 stays.
+
+**Why:** roadmap items 2, 5 and 8 (Capacitor 9, the audit chain, Playwright). Staying on a supported Capacitor keeps the
+app in step with new Android versions.
+
+**Safe areas:** Capacitor 9 no longer injects `--safe-area-inset-*`. With a recent WebView the page gets the real
+`env(safe-area-inset-*)`; with an older one Capacitor keeps the page inside the system bars. The `--safe-*` variables in
+`src/styles.css` already read both, so no CSS changed.
+
+**Files:** `package.json`, `package-lock.json`, `.github/workflows/build-apk.yml`, `android/` (Gradle files and wrapper,
+`MainActivity.java`, `AndroidManifest.xml`, the removed files), `README.md`, `README.it.md`, `DEVLOG.md`, `ROADMAP.md`.
+Nothing in `src/` changed: the storage keys, the `promemoria` channel, the app id and the esbuild target are the same.
+
+**Checks:**
+- `npm run check` after every step: ok (34 of 34 snapshots identical without updating any, 23 of 23 flows,
+  accessibility 1824 controls, no unused code or texts);
+- `assembleDebug` and `assembleRelease` with JDK 21, after the Capacitor step and after the cleanup: ok. The APK keeps
+  the same package, permissions and version numbers; the release one grows from 3.7 to 4.1 MB. A release signed with a
+  throwaway key through the CI variables verifies;
+- upgrade tried on an Android 16 emulator, installing the new debug APK over the Capacitor 8 one: the stored diary is
+  byte-for-byte the same and there is still one `promemoria` channel. A reminder scheduled by the old version arrived
+  after the upgrade, and one scheduled by the new version arrived after a restart, both without opening the app; the
+  "Pausa" button recorded the answer;
+- old and new compared on the same emulator, light and dark, with WebView 159 (and the new one also with WebView 134):
+  system bars, keyboard, splash screen, landscape, and the Back key and gesture with and without an open sheet;
+- not tried: a real phone, an Android 8 device, and the signed APK from GitHub Actions.
+
 ## 2026-12-27 — Settings says when the diary changed after the last backup
 
 **What:** when a backup was copied and the diary has changed since, the Backup row in Settings adds "Da allora il

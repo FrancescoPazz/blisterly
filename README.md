@@ -15,8 +15,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Android-7.0%2B-a92d58?style=flat&labelColor=24181b" alt="Android 7.0 or later">
-  <img src="https://img.shields.io/badge/Capacitor-8-a92d58?style=flat&labelColor=24181b" alt="Capacitor 8">
+  <img src="https://img.shields.io/badge/Android-8.0%2B-a92d58?style=flat&labelColor=24181b" alt="Android 8.0 or later">
+  <img src="https://img.shields.io/badge/Capacitor-9-a92d58?style=flat&labelColor=24181b" alt="Capacitor 9">
   <img src="https://img.shields.io/badge/Material-3-962a4b?style=flat&labelColor=24181b" alt="Material 3">
   <img src="https://img.shields.io/badge/languages-EN%20%C2%B7%20IT-a92d58?style=flat&labelColor=24181b" alt="Languages: English and Italian">
   <img src="https://img.shields.io/badge/data-stays%20on%20the%20phone-a92d58?style=flat&labelColor=24181b" alt="Data stays on the phone">
@@ -142,7 +142,7 @@ separate app and it doesn't see the old data by itself:
 
 ## Development
 
-You need Node.js 22, JDK 21 and the Android SDK, which Android Studio installs. Capacitor 8 compiles for Java 21, so
+You need Node.js 24, JDK 21 and the Android SDK, which Android Studio installs. Capacitor 9 compiles for Java 21, so
 Gradle stops if `JAVA_HOME` points to Java 17.
 
 ```bash
@@ -249,7 +249,7 @@ explains how to delay the period by skipping the placebos or break, and the blee
 
 </details>
 
-The app is built with [Capacitor 8](https://capacitorjs.com) and the official plugins `@capacitor/preferences` (saving),
+The app is built with [Capacitor 9](https://capacitorjs.com) and the official plugins `@capacitor/preferences` (saving),
 `@capacitor/local-notifications` (reminders with buttons) and `@capacitor/app` (refreshing the page when the app comes
 back to the foreground). The interface keeps the structure of Material 3 (color roles, bars, sheets, dialogs) with its own look, "paper and
 foil": warm paper and ink colors, one berry accent (`#962A4B`), and the pack on Today drawn as a blister of tablets
