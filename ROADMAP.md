@@ -8,23 +8,23 @@ Ideas for the next changes, most useful first. Each one should be a small, revie
 2. **Capacitor 9 upgrade** — Capacitor 9 and its plugins are out (core 9.2.1, app and preferences 9.0.3,
    local-notifications 9.0.1); 8.7.2 is in. Read the migration guide and update in a dedicated change, checking the
    Android Gradle and SDK requirements carefully since the APK build cannot be run here.
-3. **Backup nudge** — now that the last-backup day is known, Settings (or a Today notice) could gently suggest a new
-   copy when several packs were recorded since, or when none was ever made after a few months; quiet and dismissable.
-4. **Real-phone checks** — the redesign and optimization were tried on a Galaxy S22 (Android 16); still open: an old
+3. **Real-phone checks** — the redesign and optimization were tried on a Galaxy S22 (Android 16); still open: an old
    Android 7 WebView, the open points of `docs/design/REPORT.md` and `docs/optimization/REPORT.md`, the first
    Blisterly build installed next to Diario Yaz with a real backup moved, four rows around today for 84 + 7 and 63 + 7
    packs (and whether "Show all" should be remembered), the always-visible pill field in the pack sheet, the
    crossed-out cells of a skipped placebo or break week, the filled red "Delete" in dark mode, the tappable agenda
    rows (2026-12-21) and History dates (2026-12-22), the calendar keys (2026-12-23) with a Bluetooth keyboard and
-   Switch Access, "Copy as text" (2026-12-25) pasted into WhatsApp or Gmail, and the last-backup day in Settings
-   (2026-12-26) saved after "Copy" on the phone's WebView.
-5. **Refresh the pill list** — run `npm run pills` every few months; new products are listed as unchecked and need
+   Switch Access, "Copy as text" (2026-12-25) pasted into WhatsApp or Gmail, the last-backup day in Settings
+   (2026-12-26) saved after "Copy" on the phone's WebView, and the "diary has changed" hint (2026-12-27) after a
+   restart.
+4. **Refresh the pill list** — run `npm run pills` every few months; new products are listed as unchecked and need
    their leaflet read before they go into `scripts/pills-checked.json`.
-6. **Dev-only audit chain** — `npm audit` lists 5 issues (high in `domutils` and `css-select`, moderate in `css-what`,
+5. **Dev-only audit chain** — `npm audit` lists 5 issues (high in `domutils` and `css-select`, moderate in `css-what`,
    `node-html-parser` and `@capacitor/assets`), all reached only through `@capacitor/assets`, the icon tool, with no fix
    published. Recheck when a new `@capacitor/assets` comes out, or consider an `overrides` entry if a compatible
    `node-html-parser` appears.
-7. **One action menu per History row** — open problem 3 of `docs/design/REPORT.md`: edit and delete repeat on
+6. **One action menu per History row** — open problem 3 of `docs/design/REPORT.md`: edit and delete repeat on
    every row; a single menu (show on calendar, edit, delete) could replace them, but needs a new interaction.
-8. **Next expected period in the copied text** — the History text could end with the next expected period and the
+7. **Next expected period in the copied text** — the History text could end with the next expected period and the
    prescription reminder, if real use shows that people send it to their doctor before a visit.
+8. **Playwright 1.66.1** — a dev-only patch release is out; update the lock file in a small dependency change.

@@ -353,8 +353,19 @@ const FLOWS = {
     assert.ok(await page.$('dialog[open]'));   // the sheet stays open, with "Copied" on its button
     await tap(page, '#dlg [data-a="closeDialog"]');
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
-    const n = d2n('2026-11-15');
-    assert.equal(await sub(), `${IT.backupSub} ${IT.backupLast(IT.fmtFull(n), IT.rel(n, n))}`);
+    const n = d2n('2026-11-15'), last = `${IT.backupSub} ${IT.backupLast(IT.fmtFull(n), IT.rel(n, n))}`;
+    assert.equal(await sub(), last);
+    assert.ok(await page.evaluate(k => localStorage.getItem(k), KEY + '-backup-sig'));
+    // A change to the diary after the copy asks for a new one; copying again clears the hint.
+    await page.selectOption('#rx-packs', '4');
+    await until(page, 's.settings.rxPacks === 4');
+    await page.waitForFunction(t => document.querySelector('[data-a="backupOpen"]').closest('li').querySelector('.li-s').textContent === t, `${last} ${IT.backupStale}`);
+    await tap(page, '[data-a="backupOpen"]');
+    await tap(page, '[data-a="copyBackup"]');
+    await page.waitForFunction(t => document.querySelector('[data-a="copyBackup"]').textContent.trim() === t, IT.copied);
+    await tap(page, '#dlg [data-a="closeDialog"]');
+    await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+    assert.equal(await sub(), last);
     return page;
   },
   async 'saved data that cannot be read'(b) {

@@ -5,13 +5,14 @@ import { CUSTOM, PACKS_PER_RX, findPill, currentPill } from './pills.js';
 import { overlapsOf, overlapCount, packsByYear } from './checks.js';
 import { packWindow, FULL_PACK_MAX } from './packview.js';
 import { icon } from './icons.js';
+import { backupSig as sigOf } from './store.js';
 
 export const APP_NAME = 'Blisterly';
 // The context: the diary, the interface state (tab, month, open dialog…), the texts, the notification permissions,
-// unreadable saved text, the day the backup was last copied, whether the app runs on the phone, and the direction of
-// a month change to animate.
-export let state, ui, T, notif, unreadable, backupDay, native, slide;
-export function useContext(c) { ({ state, ui, T, notif, unreadable, backupDay, native, slide } = c); }
+// unreadable saved text, the day and the fingerprint of the backup last copied, whether the app runs on the phone,
+// and the direction of a month change to animate.
+export let state, ui, T, notif, unreadable, backupDay, backupSig, native, slide;
+export function useContext(c) { ({ state, ui, T, notif, unreadable, backupDay, backupSig, native, slide } = c); }
 
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -317,6 +318,13 @@ function settingsView(m) {
     ${item('stacks', '', T.rxPacks, T.rxPacksSub, rxSel)}`)
   + group(T.groupApp, `
     ${item('translate', '', T.language, T.langSub, langSel)}
-    ${item('backup', '', T.backup, `${T.backupSub} ${backupDay ? T.backupLast(T.fmtFull(d2n(backupDay)), T.rel(d2n(backupDay), m.t)) : T.backupNever}`, `<button class="btn outlined" data-a="backupOpen">${T.open}</button>`)}`);
+    ${item('backup', '', T.backup, backupSub(m), `<button class="btn outlined" data-a="backupOpen">${T.open}</button>`)}`);
+}
+// The Backup row: when it was last copied and, if the diary no longer matches that copy, a hint to copy a new one.
+// Backups copied before the fingerprint was kept have none, and get no hint.
+function backupSub(m) {
+  if (!backupDay) return `${T.backupSub} ${T.backupNever}`;
+  const n = d2n(backupDay), stale = backupSig && backupSig !== sigOf(state);
+  return `${T.backupSub} ${T.backupLast(T.fmtFull(n), T.rel(n, m.t))}${stale ? ` ${T.backupStale}` : ''}`;
 }
 

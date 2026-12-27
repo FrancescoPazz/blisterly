@@ -9,6 +9,28 @@ export const UNREADABLE_KEY = 'diario-yaz-unreadable';
 // The day ("YYYY-MM-DD") the backup text was last copied, shown in Settings. Kept apart from the diary, so it is not
 // part of the backup itself and a restored backup does not bring another phone's date.
 export const BACKUP_DAY_KEY = 'diario-yaz-backup-day';
+// A short fingerprint of the backup text last copied, so Settings can tell when the diary changed after that copy.
+// Only the fingerprint is kept, not the text.
+export const BACKUP_SIG_KEY = 'diario-yaz-backup-sig';
+
+/**
+ * Fingerprint of a diary as its backup text carries it: the length and a 32-bit FNV-1a hash of that text, e.g.
+ * "812-1a2b3c4d". The "not yet" answer of the day (lastNo) is left out: it changes daily and is not worth a new backup.
+ */
+export function backupSig(st) {
+  const text = JSON.stringify({ ...st, lastNo: null });
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return `${text.length}-${(h >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+/** The fingerprint of the backup last copied, or null if never, unreadable or not a fingerprint. */
+export async function loadBackupSig(prefs) {
+  try {
+    const { value } = await prefs.get({ key: BACKUP_SIG_KEY });
+    return typeof value === 'string' && /^\d{1,9}-[0-9a-f]{8}$/.test(value) ? value : null;
+  } catch (e) { return null; }
+}
 
 /** The day the backup was last copied, or null if never, unreadable or not a real day. */
 export async function loadBackupDay(prefs) {

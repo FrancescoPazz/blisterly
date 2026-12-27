@@ -6,7 +6,7 @@ import { catalogSource } from './catalog-format.mjs';
 import { overlappingPack, overlapsOf, overlapCount, newestOverlapping, packsByYear, isTimeOfDay } from '../src/checks.js';
 import { packWindow, FULL_PACK_MAX } from '../src/packview.js';
 import { reminderList, syncReminders, registerTexts, readPermissions, CHANNEL, LOOK } from '../src/reminders.js';
-import { loadStored, loadBackupDay, STORE_KEY, UNREADABLE_KEY, BACKUP_DAY_KEY } from '../src/store.js';
+import { loadStored, loadBackupDay, loadBackupSig, backupSig, STORE_KEY, UNREADABLE_KEY, BACKUP_DAY_KEY, BACKUP_SIG_KEY } from '../src/store.js';
 import { PRODUCTS, GENERIC, MIGRATED, CUSTOM, LIMITS, findPill, pillOf, packRegimen, validCustom, currentPill } from '../src/pills.js';
 
 const YAZ = { pill: MIGRATED, active: 24, off: 4, pause: false, period: true };   // what a pack saved before the pill choice becomes
@@ -500,6 +500,25 @@ assert.equal(await loadBackupDay(fakePrefs({ [BACKUP_DAY_KEY]: '2026-11-15' })),
 for (const v of [undefined, '', '2026-02-30', '2026-1-5', '15/11/2026', '2026-11-15T10:00', '<b>x</b>'])
   assert.equal(await loadBackupDay(fakePrefs(v === undefined ? {} : { [BACKUP_DAY_KEY]: v })), null, String(v));
 assert.equal(await loadBackupDay({ async get() { throw new Error('disk'); } }), null);
+
+// Fingerprint of the backup last copied: stable for the same diary, different after any saved change, blind to the
+// daily "not yet" answer; only a well-formed fingerprint is read back.
+{
+  const st = { blisters: [{ start: '2026-11-01', placebo: true, pill: 'yaz', active: 24, off: 4, pause: false, period: true }], lastNo: null,
+    settings: { time: '09:00', rx: null, lang: 'it', pill: 'yaz', custom: null, rxPacks: 2 } };
+  const sig = backupSig(st);
+  assert.match(sig, /^\d+-[0-9a-f]{8}$/);
+  assert.equal(sig.split('-')[0], String(JSON.stringify(st).length));
+  assert.equal(backupSig(structuredClone(st)), sig);
+  assert.equal(backupSig({ ...st, lastNo: '2026-11-15' }), sig);
+  assert.notEqual(backupSig({ ...st, blisters: [{ ...st.blisters[0], placebo: false }] }), sig);
+  assert.notEqual(backupSig({ ...st, settings: { ...st.settings, time: '09:01' } }), sig);
+  assert.notEqual(backupSig({ ...st, blisters: [] }), sig);
+  assert.equal(await loadBackupSig(fakePrefs({ [BACKUP_SIG_KEY]: sig })), sig);
+  for (const v of [undefined, '', '12-abc', '12-1A2B3C4D', 'x-1a2b3c4d', '1-1a2b3c4d5', '<b>x</b>'])
+    assert.equal(await loadBackupSig(fakePrefs(v === undefined ? {} : { [BACKUP_SIG_KEY]: v })), null, String(v));
+  assert.equal(await loadBackupSig({ async get() { throw new Error('disk'); } }), null);
+}
 
 // Spoken label of the Today pack follows the phase of the pack, in both languages.
 {

@@ -2,6 +2,36 @@
 
 Newest entries first.
 
+## 2026-12-27 — Settings says when the diary changed after the last backup
+
+**What:** when a backup was copied and the diary has changed since, the Backup row in Settings adds "Da allora il
+diario è cambiato: copiane uno nuovo." / "The diary has changed since then: copy a new one." after the day of the last
+copy. Copying the backup now also keeps a short fingerprint of the copied diary (its length and a 32-bit FNV-1a hash)
+under its own key, `diario-yaz-backup-sig`; only the fingerprint is stored, never a second copy of the text. Settings
+compares it with the current diary on each render. The daily "not yet" answer (`lastNo`) is left out of the
+fingerprint, so it alone does not ask for a new backup. Backups copied before this change have no fingerprint and get
+no hint; a failed copy and "Copy as text" still save nothing. Both READMEs mention it.
+
+**Why:** roadmap item 3 (backup nudge), in its quietest form. Yesterday's day of the last copy says *when*, but not
+whether that copy is still complete: someone who copied a backup in October and recorded two packs since would lose
+them with the phone. A hint in the existing row needs no new state to dismiss and no new notice on Today. No new
+permission, dependency or network use.
+
+**Files:** `src/store.js` (`BACKUP_SIG_KEY`, `backupSig`, `loadBackupSig`), `src/app.js` (loaded at launch, saved by
+`copyBackup`, passed to the views), `src/views.js` (`backupSub` for the Settings row), `src/i18n.js` (1 new text in
+both languages), `scripts/test-logic.mjs` (fingerprint stable, blind to `lastNo`, changed by packs and settings; valid,
+invalid and unreadable stored values), `scripts/test-e2e.mjs` (the "last copied" flow now changes the packs per
+prescription after the copy, checks the hint, copies again and checks it is gone), `README.md`, `README.it.md`,
+`DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched; no snapshot changed (no golden scene has a stored backup).
+
+**Checks:**
+- `npm ci`, `npm test` (contrast: 25 rules), `npm run build`: ok;
+- `npm run check`: ok (34 of 34 snapshots identical, 23 of 23 flows, accessibility 1824 controls in 6 settings
+  including dark, every control named with a 48 px target, no unused code or texts), run with the environment's
+  preinstalled Playwright browser (build 1243, linked under the name the local Playwright 1.66.0 expects);
+- Settings with an outdated backup looked at on a Pixel 7 emulation in Italian light and English dark;
+- APK build not tried: no Android SDK in this environment (Java is).
+
 ## 2026-12-26 — Settings shows the day of the last backup
 
 **What:** the Backup row in Settings now ends with the day the backup text was last copied, with how long ago
