@@ -15,8 +15,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Android-7.0%2B-a92d58?style=flat&labelColor=24181b" alt="Android 7.0 o successivo">
-  <img src="https://img.shields.io/badge/Capacitor-8-a92d58?style=flat&labelColor=24181b" alt="Capacitor 8">
+  <img src="https://img.shields.io/badge/Android-8.0%2B-a92d58?style=flat&labelColor=24181b" alt="Android 8.0 o successivo">
+  <img src="https://img.shields.io/badge/Capacitor-9-a92d58?style=flat&labelColor=24181b" alt="Capacitor 9">
   <img src="https://img.shields.io/badge/Material-3-962a4b?style=flat&labelColor=24181b" alt="Material 3">
   <img src="https://img.shields.io/badge/lingue-IT%20%C2%B7%20EN-a92d58?style=flat&labelColor=24181b" alt="Lingue: italiano e inglese">
   <img src="https://img.shields.io/badge/dati-solo%20sul%20telefono-a92d58?style=flat&labelColor=24181b" alt="I dati restano sul telefono">
@@ -143,7 +143,7 @@ Android la installa come un'app separata che da sola non vede i vecchi dati:
 
 ## Sviluppo
 
-Servono Node.js 22, JDK 21 e l'SDK Android, che si installa con Android Studio. Capacitor 8 compila per Java 21: con
+Servono Node.js 24, JDK 21 e l'SDK Android, che si installa con Android Studio. Capacitor 9 compila per Java 21: con
 `JAVA_HOME` su Java 17 Gradle si ferma.
 
 ```bash
@@ -250,7 +250,7 @@ per una compressa dimenticata, se spiega come ritardare il ciclo saltando placeb
 
 </details>
 
-L'app usa [Capacitor 8](https://capacitorjs.com) con i plugin ufficiali `@capacitor/preferences` per il salvataggio,
+L'app usa [Capacitor 9](https://capacitorjs.com) con i plugin ufficiali `@capacitor/preferences` per il salvataggio,
 `@capacitor/local-notifications` per i promemoria con i pulsanti e `@capacitor/app` per aggiornare la pagina quando
 l'app torna in primo piano. L'interfaccia mantiene la struttura di Material 3 (ruoli colore, barre, fogli, finestre di dialogo) con un aspetto
 suo, "carta e lamina": colori caldi di carta e inchiostro, un solo accento color frutti di bosco (`#962A4B`) e il
@@ -264,7 +264,8 @@ a quello che serve all'app e incluso così l'app funziona anche offline. Le scel
 <summary><b>L'app manda i miei dati da qualche parte?</b></summary>
 
 No. I dati stanno nelle preferenze dell'app su Android e il codice non fa richieste di rete. Anche le notifiche sono
-programmate sul telefono. I dati restano se chiudi l'app o riavvii il telefono e spariscono solo se la disinstalli.
+programmate sul telefono. Il backup di Android sull'account Google lascia fuori il diario. I dati restano se chiudi
+l'app o riavvii il telefono e spariscono solo se la disinstalli.
 
 </details>
 
@@ -284,6 +285,9 @@ ripristinare": incolla lì il testo.
 
 Sotto Backup le Impostazioni mostrano il giorno dell'ultima copia e avvisano se da allora il diario è cambiato, così
 sai quando è il momento di farne una nuova.
+
+Se configuri il nuovo telefono trasferendo tutto direttamente da quello vecchio, da Android 9 il diario può arrivare
+insieme al resto, ma non tutti i telefoni lo fanno: copia comunque il backup.
 
 </details>
 
