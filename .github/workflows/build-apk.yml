@@ -1,5 +1,6 @@
 # Builds the Blisterly APK on GitHub on every change to the main branch that is not documentation only (or by hand
 # from Actions › Run workflow) and publishes it in the repository's Releases section, ready to download on the phone.
+# Run by hand from another branch it publishes nothing: the signed APK is only among the artifacts of that run.
 name: Build APK
 
 on:
@@ -20,7 +21,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - uses: actions/setup-java@v6
@@ -71,6 +72,7 @@ jobs:
           path: blisterly-*.apk
 
       - name: Publish on the Releases page
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
