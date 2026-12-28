@@ -27,4 +27,5 @@ Ideas for the next changes, most useful first. Each one should be a small, revie
    every row; a single menu (show on calendar, edit, delete) could replace them, but needs a new interaction.
 7. **Next expected period in the copied text** — the History text could end with the next expected period and the
    prescription reminder, if real use shows that people send it to their doctor before a visit.
-8. **Playwright 1.66.1** — a dev-only patch release is out; update the lock file in a small dependency change.
+8. **Rebuild the font subset only with a reason** — Roboto Flex 6.0.1 gives the same glyphs (2026-12-28); rebuild
+   `src/fonts/roboto-flex.woff2` only when a new font version (above 3.200) or a new character is needed.

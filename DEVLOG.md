@@ -2,6 +2,33 @@
 
 Newest entries first.
 
+## 2026-12-28 — Roboto Flex 6.0.1 and Playwright 1.66.1
+
+**What:** the dev-only `@fontsource-variable/roboto-flex` goes from 5.3.2 to 6.0.1 (pinned exactly) and the dev-only
+`playwright` from 1.66.0 to 1.66.1. No app code changes and `src/fonts/roboto-flex.woff2` is kept as it is. Roboto
+Flex 6 is a repackaging by Fontsource: the font inside is the same Version 3.200, but the Latin file that
+`scripts/subset-font.py` reads now carries 326 glyphs instead of 269 (a new "extra" subset was also added). Running
+the subset script on it gives a font with the same character map, the same axes and identical outlines and advance
+widths for all 206 characters, only 56 bytes larger, so the committed font was not replaced. While checking, the
+note in `docs/design/06-performance.md` that the subset keeps Latin Extended-A turned out to be wrong (the Latin file
+never had it, before or after); the note now says so.
+
+**Why:** a change of kind (dependencies) after three feature days, and roadmap item 8 (Playwright 1.66.1). Keeping the
+font package current means a future subset rebuild starts from the maintained package.
+
+**Files:** `package.json`, `package-lock.json`, `docs/design/06-performance.md`, `DEVLOG.md`, `ROADMAP.md`.
+`src/logic.js` is untouched; the built `www/` is the same as yesterday's.
+
+**Checks:**
+- `npm ci`, `npm test` (contrast: 25 rules), `npm run build`: ok;
+- `npm run check`: ok (DOM of 34 of 34 snapshots identical, 23 of 23 flows, accessibility 1824 controls in 6 settings
+  including dark, every control named with a 48 px target, no unused code or texts), run with the environment's
+  preinstalled Playwright browser (build 1243, linked under the name Playwright 1.66.1 expects, 1260);
+- font subset compared with fonttools (cmap, outlines and widths at the default instance);
+- no screenshots: the built page is identical to the one checked on 2026-12-27;
+- `npm audit`: the same 5 dev-only issues through `@capacitor/assets`, no new ones;
+- APK build not tried: no Android SDK in this environment (Java is).
+
 ## 2026-12-27 — Settings says when the diary changed after the last backup
 
 **What:** when a backup was copied and the diary has changed since, the Backup row in Settings adds "Da allora il
