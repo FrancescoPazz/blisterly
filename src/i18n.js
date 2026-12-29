@@ -174,6 +174,7 @@ const TEXT = {
     // "Copy as text": the History list as plain text, to paste in a message or a note (for the doctor, say).
     histCopy: 'Copia come testo',
     histCopyHead: 'diario della pillola',
+    histNextPeriod: 'Prossimo ciclo previsto',
     histCopied: 'Storico copiato: puoi incollarlo in un messaggio o in una nota.',
     histCopyErr: 'Non riesco a copiare il testo.',
     histTaken: (d, pause) => `${pause ? 'Pausa fatta' : 'Placebo prese'} · ciclo ${d}`,
@@ -454,6 +455,7 @@ const TEXT = {
     histYear: (y, n) => `${y} · ${n} ${n === 1 ? 'pack' : 'packs'}`,
     histCopy: 'Copy as text',
     histCopyHead: 'pill diary',
+    histNextPeriod: 'Next expected period',
     histCopied: 'History copied: you can paste it in a message or a note.',
     histCopyErr: 'I can\'t copy the text.',
     histTaken: (d, pause) => `${pause ? 'Break taken' : 'Placebos taken'} · period ${d}`,

@@ -302,9 +302,11 @@ const FLOWS = {
     assert.equal(lines[0], `Blisterly · ${IT.histCopyHead}`);
     assert.ok(lines[1].startsWith(`${IT.pill}: `));
     assert.equal(lines[2], await text(page, '.page-head p'));   // the History summary
-    assert.equal(lines[3], '');
+    // The last pack (21 + 7 break from 1 November) has its break unanswered: the period of 28 November, if taken.
+    assert.equal(lines[3], `${IT.histNextPeriod}: ${IT.fmtFull(d2n('2026-11-28'))} (${IT.ifOff(true)})`);
+    assert.equal(lines[4], '');
     const rows = await page.$$eval('.li-go', bs => bs.map(b => [b.querySelector('.li-h').textContent, b.querySelector('.li-s').textContent].join(' · ')));
-    assert.deepEqual(lines.slice(4), rows);   // one line per pack, in the order of the list
+    assert.deepEqual(lines.slice(5), rows);   // one line per pack, in the order of the list
     await page.evaluate(() => {
       navigator.clipboard.writeText = async () => { throw new Error('denied'); };
       document.execCommand = c => { window.__copied.push(c + ':' + document.activeElement.value.split('\n')[0]); return true; };
@@ -314,7 +316,22 @@ const FLOWS = {
     assert.equal(await page.evaluate(() => window.__copied[1]), `copy:Blisterly · ${IT.histCopyHead}`);
     assert.equal(await focus(page), 'histCopy');
     assert.equal(await page.$$eval('textarea', t => t.length), 0);   // the hidden field is gone
-    return page;
+    assert.deepEqual(page.errorsSeen, [], 'console errors');
+    await page.context().close();
+    // A pill with no days off has no expected period: no line for it, the empty line follows the summary.
+    const nobreak = { pill: 'custom', active: 28, off: 0, pause: false, period: false };
+    const NOBREAK = lang => ({ ...DIARY(lang), settings: { ...DIARY(lang).settings, pill: 'custom', custom: { active: 28, off: 0, pause: false } },
+      blisters: [{ ...nobreak, start: '2026-10-18', placebo: true }, { ...nobreak, start: '2026-11-15', placebo: null }] });
+    const { page: p2 } = await open(b, dev, NOBREAK, '2026-11-20');
+    await tab('history')(p2);
+    await p2.evaluate(() => { window.__copied = []; navigator.clipboard.writeText = async t => { window.__copied.push(t); }; });
+    await tap(p2, '[data-a="histCopy"]');
+    const l2 = (await p2.evaluate(() => window.__copied[0])).split('\n');
+    assert.equal(l2[2], await text(p2, '.page-head p'));
+    assert.equal(l2[3], '');
+    assert.equal(l2.length, 6);
+    assert.ok(!l2.some(l => l.startsWith(IT.histNextPeriod)));
+    return p2;
   },
   async 'backup: copy, import, and a wrong one'(b) {
     const { page } = await open(b, dev, DIARY, '2026-11-15');

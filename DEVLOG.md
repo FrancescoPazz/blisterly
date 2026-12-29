@@ -2,6 +2,32 @@
 
 Newest entries first.
 
+## 2026-12-29 — The copied History text gives the next expected period
+
+**What:** the text that "Copia come testo" / "Copy as text" puts on the clipboard now has one more line after the
+History summary: the next expected period, the same one Today's agenda shows ("Prossimo ciclo previsto: 28 novembre
+2026 (se fai la pausa)" / "Next expected period: 28 November 2026 (if you take the break)"). The note in brackets
+appears only while the placebo or break answer of the current pack is still open, as on Today. Pills without an
+expected period (no days off, or progestogen only) get no line, and the text is otherwise unchanged.
+
+**Why:** roadmap item 7, and a change of kind (feature) after a dependency day. The copied text is meant for a doctor
+or pharmacist; the first thing they ask after the list of packs is when the next period is due, and until now the text
+only had the past ones. The date comes from the existing forecast (`compute().periods`); no calculation changed.
+
+**Files:** `src/views.js` (`historyText`), `src/i18n.js` (1 new text in both languages), `scripts/test-e2e.mjs` (the
+"history: copy as text" flow checks the new line for a 21 + 7 diary with the break unanswered, and that a 28-day pill
+with no days off gets no line), `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched; no snapshot changed (the text
+is not part of the page).
+
+**Checks:**
+- `npm ci`, `npm test` (contrast: 25 rules), `npm run build`: ok;
+- `npm run check`: ok (DOM of 34 of 34 snapshots identical, 23 of 23 flows, accessibility 1824 controls in 6 settings
+  including dark, every control named with a 48 px target, no unused code or texts), run with the environment's
+  preinstalled Playwright browser (build 1243, linked under the name Playwright 1.66.1 expects, 1260);
+- the copied text read in Italian and English on a Pixel 7 emulation; no screenshots, since the page itself does not
+  change;
+- APK build not tried: no Android SDK in this environment (Java is).
+
 ## 2026-12-28 — Roboto Flex 6.0.1 and Playwright 1.66.1
 
 **What:** the dev-only `@fontsource-variable/roboto-flex` goes from 5.3.2 to 6.0.1 (pinned exactly) and the dev-only

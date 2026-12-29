@@ -260,12 +260,16 @@ function packOutcome(b) {
 const manyPills = () => new Set(state.blisters.map(b => b.pill)).size > 1;
 
 // The diary as plain text, newest pack first like History, to paste in a message or a note: the app's name, the pill
-// in use, the History summary, then one line per pack (with its pill once the diary has more than one).
+// in use, the History summary, the next expected period (for pills that have one), then one line per pack (with its
+// pill once the diary has more than one).
 export function historyText(m) {
   const many = manyPills();
   const line = b => [T.fmtFull(d2n(b.start)), many && pillShort(b.pill, b), packOutcome(b)[2]].filter(Boolean).join(' · ');
-  return [`${APP_NAME} · ${T.histCopyHead}`, `${T.pill}: ${m.pill.name ? `${m.pill.name} · ${regShort(m.pill)}` : pillName(m.pill.id, m.pill)}`, historySummary(m), '',
-    ...state.blisters.slice().reverse().map(line)].join('\n');
+  // The next expected period, as Today's agenda gives it, for a doctor reading the text before a visit.
+  const next = m.periods.find(p => p.n >= m.t && !p.skipped);
+  const nextLine = next && `${T.histNextPeriod}: ${T.fmtFull(next.n)}${next.tentative ? ` (${T.ifOff(m.last.pause)})` : ''}`;
+  return [`${APP_NAME} · ${T.histCopyHead}`, `${T.pill}: ${m.pill.name ? `${m.pill.name} · ${regShort(m.pill)}` : pillName(m.pill.id, m.pill)}`, historySummary(m),
+    nextLine, '', ...state.blisters.slice().reverse().map(line)].filter(l => l !== undefined).join('\n');
 }
 
 function historyView() {
