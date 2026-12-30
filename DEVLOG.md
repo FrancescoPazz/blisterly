@@ -2,6 +2,33 @@
 
 Newest entries first.
 
+## 2026-12-30 — The copied History text gives the next prescription day
+
+**What:** the text that "Copia come testo" / "Copy as text" puts on the clipboard now has one more line after the next
+expected period: the day of the next prescription reminder, the same date Today's agenda and Settings show
+("Nuova ricetta da chiedere al medico: 21 novembre 2026" / "Ask your doctor for a new prescription: 21 November
+2026"). It follows the "Packs per prescription" setting and a reminder moved with "Move". The line is there for every
+pill, including those with no expected period, and is left out only if no reminder falls in the packs the app looks
+ahead to.
+
+**Why:** roadmap item 8. The copied text is meant for a doctor or pharmacist, and the visit is often the moment to ask
+for the next prescription; the doctor now sees in the same message when it is needed. The date comes from the
+existing `nextRx`; no calculation changed.
+
+**Files:** `src/views.js` (`historyText`), `src/i18n.js` (1 new text in both languages), `scripts/test-e2e.mjs` (the
+"history: copy as text" flow checks the new line for the 21 + 7 diary with 3 packs per prescription, and for a
+28-day pill with no days off, where it now follows the summary directly), `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is
+untouched; no snapshot changed (the text is not part of the page).
+
+**Checks:**
+- `npm ci`, `npm test` (contrast: 25 rules), `npm run build`: ok;
+- `npm run check`: ok (DOM of 34 of 34 snapshots identical, 23 of 23 flows, accessibility 1824 controls in 6 settings
+  including dark, every control named with a 48 px target, no unused code or texts), run with the environment's
+  preinstalled Playwright browser (build 1243, linked under the name Playwright 1.66.1 expects, 1260);
+- the copied text read in Italian and English on a Pixel 7 emulation in dark mode; no screenshots, since the page
+  itself does not change;
+- APK build not tried: no Android SDK in this environment (Java is).
+
 ## 2026-12-29 — The copied History text gives the next expected period
 
 **What:** the text that "Copia come testo" / "Copy as text" puts on the clipboard now has one more line after the

@@ -14,7 +14,7 @@ Ideas for the next changes, most useful first. Each one should be a small, revie
    packs (and whether "Show all" should be remembered), the always-visible pill field in the pack sheet, the
    crossed-out cells of a skipped placebo or break week, the filled red "Delete" in dark mode, the tappable agenda
    rows (2026-12-21) and History dates (2026-12-22), the calendar keys (2026-12-23) with a Bluetooth keyboard and
-   Switch Access, "Copy as text" (2026-12-25, with the next period since 2026-12-29) pasted into WhatsApp or Gmail, the last-backup day in Settings
+   Switch Access, "Copy as text" (2026-12-25, with the next period since 2026-12-29 and the prescription day since 2026-12-30) pasted into WhatsApp or Gmail, the last-backup day in Settings
    (2026-12-26) saved after "Copy" on the phone's WebView, and the "diary has changed" hint (2026-12-27) after a
    restart.
 4. **Refresh the pill list** — run `npm run pills` every few months; new products are listed as unchecked and need
@@ -27,5 +27,5 @@ Ideas for the next changes, most useful first. Each one should be a small, revie
    every row; a single menu (show on calendar, edit, delete) could replace them, but needs a new interaction.
 7. **Rebuild the font subset only with a reason** — Roboto Flex 6.0.1 gives the same glyphs (2026-12-28); rebuild
    `src/fonts/roboto-flex.woff2` only when a new font version (above 3.200) or a new character is needed.
-8. **Prescription reminder in the copied text** — the History text could also end with the day the prescription runs
-   out, if people send it to their doctor to ask for a new one.
+8. **Copied text for a chosen period** — a doctor may only want the last year; "Copy as text" could offer the year
+   groups History already has, without a new screen if possible.

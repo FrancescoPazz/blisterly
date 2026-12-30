@@ -268,8 +268,10 @@ export function historyText(m) {
   // The next expected period, as Today's agenda gives it, for a doctor reading the text before a visit.
   const next = m.periods.find(p => p.n >= m.t && !p.skipped);
   const nextLine = next && `${T.histNextPeriod}: ${T.fmtFull(next.n)}${next.tentative ? ` (${T.ifOff(m.last.pause)})` : ''}`;
+  // The day of the next prescription reminder, so the doctor knows when a new prescription is needed.
+  const rx = nextRx(state, m), rxLine = rx === undefined ? undefined : `${T.histRx}: ${T.fmtFull(rx)}`;
   return [`${APP_NAME} · ${T.histCopyHead}`, `${T.pill}: ${m.pill.name ? `${m.pill.name} · ${regShort(m.pill)}` : pillName(m.pill.id, m.pill)}`, historySummary(m),
-    nextLine, '', ...state.blisters.slice().reverse().map(line)].filter(l => l !== undefined).join('\n');
+    nextLine, rxLine, '', ...state.blisters.slice().reverse().map(line)].filter(l => l !== undefined).join('\n');
 }
 
 function historyView() {

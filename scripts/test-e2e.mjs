@@ -304,9 +304,11 @@ const FLOWS = {
     assert.equal(lines[2], await text(page, '.page-head p'));   // the History summary
     // The last pack (21 + 7 break from 1 November) has its break unanswered: the period of 28 November, if taken.
     assert.equal(lines[3], `${IT.histNextPeriod}: ${IT.fmtFull(d2n('2026-11-28'))} (${IT.ifOff(true)})`);
-    assert.equal(lines[4], '');
+    // 3 packs per prescription, counted from the first: the reminder falls a week before the end of the 6th pack.
+    assert.equal(lines[4], `${IT.histRx}: ${IT.fmtFull(d2n('2026-11-21'))}`);
+    assert.equal(lines[5], '');
     const rows = await page.$$eval('.li-go', bs => bs.map(b => [b.querySelector('.li-h').textContent, b.querySelector('.li-s').textContent].join(' · ')));
-    assert.deepEqual(lines.slice(5), rows);   // one line per pack, in the order of the list
+    assert.deepEqual(lines.slice(6), rows);   // one line per pack, in the order of the list
     await page.evaluate(() => {
       navigator.clipboard.writeText = async () => { throw new Error('denied'); };
       document.execCommand = c => { window.__copied.push(c + ':' + document.activeElement.value.split('\n')[0]); return true; };
@@ -318,7 +320,7 @@ const FLOWS = {
     assert.equal(await page.$$eval('textarea', t => t.length), 0);   // the hidden field is gone
     assert.deepEqual(page.errorsSeen, [], 'console errors');
     await page.context().close();
-    // A pill with no days off has no expected period: no line for it, the empty line follows the summary.
+    // A pill with no days off has no expected period: no line for it.
     const nobreak = { pill: 'custom', active: 28, off: 0, pause: false, period: false };
     const NOBREAK = lang => ({ ...DIARY(lang), settings: { ...DIARY(lang).settings, pill: 'custom', custom: { active: 28, off: 0, pause: false } },
       blisters: [{ ...nobreak, start: '2026-10-18', placebo: true }, { ...nobreak, start: '2026-11-15', placebo: null }] });
@@ -328,8 +330,10 @@ const FLOWS = {
     await tap(p2, '[data-a="histCopy"]');
     const l2 = (await p2.evaluate(() => window.__copied[0])).split('\n');
     assert.equal(l2[2], await text(p2, '.page-head p'));
-    assert.equal(l2[3], '');
-    assert.equal(l2.length, 6);
+    // The prescription line still comes (third pack: the first projected one, from 13 December).
+    assert.equal(l2[3], `${IT.histRx}: ${IT.fmtFull(d2n('2027-01-02'))}`);
+    assert.equal(l2[4], '');
+    assert.equal(l2.length, 7);
     assert.ok(!l2.some(l => l.startsWith(IT.histNextPeriod)));
     return p2;
   },
