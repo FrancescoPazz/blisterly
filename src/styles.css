@@ -347,6 +347,12 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 @keyframes row-flash { 12%, 65% { opacity: 1; } }
 .list-sub { padding: var(--sp-2) 0 var(--sp-1); font-size: 14px; line-height: 20px; font-weight: 700; font-stretch: var(--narrow); letter-spacing: .02em; color: var(--md-sys-color-primary); }
 .list + .list-sub { margin-top: var(--sp-4); }
+/* a year header of a long History, with its copy button at the end (the button keeps its 48 px target) */
+.list-sub-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.list-sub-row .list-sub { padding: 0; }
+.list-sub-row .icon-btn { margin-right: calc(-1 * var(--sp-3)); }
+.list-sub-row .icon-btn .i { width: 20px; height: 20px; }
+.list + .list-sub-row { margin-top: var(--sp-2); }
 .li-h { font-size: 16px; line-height: 24px; font-weight: 500; }
 .li-s { font-size: 14px; line-height: 20px; color: var(--md-sys-color-on-surface-variant); }
 .li-warn { display: flex; gap: var(--sp-1); align-items: flex-start; margin-top: 2px; }

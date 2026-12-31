@@ -261,17 +261,19 @@ const manyPills = () => new Set(state.blisters.map(b => b.pill)).size > 1;
 
 // The diary as plain text, newest pack first like History, to paste in a message or a note: the app's name, the pill
 // in use, the History summary, the next expected period (for pills that have one), then one line per pack (with its
-// pill once the diary has more than one).
-export function historyText(m) {
+// pill once the diary has more than one). With `year` ("2025"), only the packs started that year, and the year's
+// header from History ("2025 · 13 packs") in place of the summary, for a doctor who wants only the last year.
+export function historyText(m, year) {
   const many = manyPills();
+  const packs = state.blisters.slice().reverse().filter(b => !year || b.start.slice(0, 4) === year);
   const line = b => [T.fmtFull(d2n(b.start)), many && pillShort(b.pill, b), packOutcome(b)[2]].filter(Boolean).join(' · ');
   // The next expected period, as Today's agenda gives it, for a doctor reading the text before a visit.
   const next = m.periods.find(p => p.n >= m.t && !p.skipped);
   const nextLine = next && `${T.histNextPeriod}: ${T.fmtFull(next.n)}${next.tentative ? ` (${T.ifOff(m.last.pause)})` : ''}`;
   // The day of the next prescription reminder, so the doctor knows when a new prescription is needed.
   const rx = nextRx(state, m), rxLine = rx === undefined ? undefined : `${T.histRx}: ${T.fmtFull(rx)}`;
-  return [`${APP_NAME} · ${T.histCopyHead}`, `${T.pill}: ${m.pill.name ? `${m.pill.name} · ${regShort(m.pill)}` : pillName(m.pill.id, m.pill)}`, historySummary(m),
-    nextLine, rxLine, '', ...state.blisters.slice().reverse().map(line)].filter(l => l !== undefined).join('\n');
+  return [`${APP_NAME} · ${T.histCopyHead}`, `${T.pill}: ${m.pill.name ? `${m.pill.name} · ${regShort(m.pill)}` : pillName(m.pill.id, m.pill)}`,
+    year ? T.histYear(year, packs.length) : historySummary(m), nextLine, rxLine, '', ...packs.map(line)].filter(l => l !== undefined).join('\n');
 }
 
 function historyView() {
@@ -289,10 +291,13 @@ function historyView() {
       <div class="li-acts"><button class="icon-btn" data-a="edit" data-start="${b.start}" aria-label="${T.editAria(T.fmt(s))}">${icon('edit')}</button>
       <button class="icon-btn quiet" data-a="del" data-start="${b.start}" aria-label="${T.delAria(T.fmt(s))}">${icon('del')}</button></div></li>`;
   };
-  // Long histories get a small header per year (newest first); a history within one year stays a plain list.
+  // Long histories get a small header per year (newest first), with a button that copies only that year as text; a
+  // history within one year stays a plain list.
   const groups = packsByYear(state.blisters);
   const body = groups.length > 1
-    ? groups.map(g => `<h2 class="list-sub">${T.histYear(g.year, g.packs.length)}</h2><ul class="list ruled">${g.packs.map(row).join('')}</ul>`).join('')
+    ? groups.map(g => `<div class="list-sub-row"><h2 class="list-sub">${T.histYear(g.year, g.packs.length)}</h2>
+      <button class="icon-btn" data-a="histCopy" data-year="${g.year}" aria-label="${T.histCopyYear(g.year)}">${icon('contentCopy')}</button></div>
+      <ul class="list ruled">${g.packs.map(row).join('')}</ul>`).join('')
     : `<ul class="list ruled">${state.blisters.slice().reverse().map(row).join('')}</ul>`;
   return `<section class="sec"><div class="row"><button class="btn outlined" data-a="histCopy">${icon('contentCopy')}${T.histCopy}</button></div>${body}</section>
     <button class="fab" data-a="addOpen">${icon('add')}<span class="fab-label">${T.add}</span></button>`;

@@ -177,6 +177,9 @@ const TEXT = {
     histNextPeriod: 'Prossimo ciclo previsto',
     histRx: 'Nuova ricetta da chiedere al medico',
     histCopied: 'Storico copiato: puoi incollarlo in un messaggio o in una nota.',
+    // The button on each year header of a long History: copies only the packs started that year.
+    histCopyYear: y => `Copia il ${y} come testo`,
+    histCopiedYear: y => `Blister del ${y} copiati: puoi incollarli in un messaggio o in una nota.`,
     histCopyErr: 'Non riesco a copiare il testo.',
     histTaken: (d, pause) => `${pause ? 'Pausa fatta' : 'Placebo prese'} · ciclo ${d}`,
     histSkipped: (d, pause) => `${pause ? 'Pausa saltata' : 'Placebo saltate'} · ciclo saltato ${d}`,
@@ -459,6 +462,8 @@ const TEXT = {
     histNextPeriod: 'Next expected period',
     histRx: 'Ask your doctor for a new prescription',
     histCopied: 'History copied: you can paste it in a message or a note.',
+    histCopyYear: y => `Copy ${y} as text`,
+    histCopiedYear: y => `Packs of ${y} copied: you can paste them in a message or a note.`,
     histCopyErr: 'I can\'t copy the text.',
     histTaken: (d, pause) => `${pause ? 'Break taken' : 'Placebos taken'} · period ${d}`,
     histSkipped: (d, pause) => `${pause ? 'Break skipped' : 'Placebos skipped'} · period skipped ${d}`,

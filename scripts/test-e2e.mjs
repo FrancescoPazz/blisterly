@@ -337,6 +337,32 @@ const FLOWS = {
     assert.ok(!l2.some(l => l.startsWith(IT.histNextPeriod)));
     return p2;
   },
+  async 'history: copy one year as text'(b) {
+    // 30 packs from 2024 to 2026: History has a header per year, each with a button that copies only that year.
+    const { page } = await open(b, dev, LONG, '2026-11-15');
+    await tab('history')(page);
+    assert.deepEqual(await page.$$eval('.list-sub-row [data-a="histCopy"]', bs => bs.map(x => x.dataset.year)), ['2026', '2025', '2024']);
+    assert.equal(await page.getAttribute('[data-year="2025"]', 'aria-label'), IT.histCopyYear('2025'));
+    await page.evaluate(() => { window.__copied = []; navigator.clipboard.writeText = async t => { window.__copied.push(t); }; });
+    await tap(page, '[data-year="2025"]');
+    assert.equal(await toast(page), IT.histCopiedYear('2025'));
+    const lines = (await page.evaluate(() => window.__copied[0])).split('\n');
+    assert.equal(lines[0], `Blisterly · ${IT.histCopyHead}`);
+    // The year's header from History in place of the summary, then the next period and prescription lines as usual.
+    const head = await page.$$eval('.list-sub', h => h.map(x => x.textContent));
+    assert.equal(lines[2], head[1]);
+    assert.ok(lines[3].startsWith(`${IT.histNextPeriod}: `) && lines[4].startsWith(`${IT.histRx}: `) && lines[5] === '');
+    // Exactly the rows listed under 2025, in the same order.
+    const rows = await page.$$eval('.list.ruled', (ls) => [...ls[1].querySelectorAll('.li-go')].map(b => [b.querySelector('.li-h').textContent, b.querySelector('.li-s').textContent].join(' · ')));
+    assert.ok(rows.length > 1 && rows.every(r => r.includes('2025')));
+    assert.deepEqual(lines.slice(6), rows);
+    // The whole History is still one tap away.
+    await tap(page, '.sec > .row [data-a="histCopy"]');
+    assert.equal(await toast(page), IT.histCopied);
+    assert.equal((await page.evaluate(() => window.__copied[1])).split('\n').length, 6 + 30);
+    assert.deepEqual(page.errorsSeen, [], 'console errors');
+    return page;
+  },
   async 'backup: copy, import, and a wrong one'(b) {
     const { page } = await open(b, dev, DIARY, '2026-11-15');
     await tab('settings')(page);

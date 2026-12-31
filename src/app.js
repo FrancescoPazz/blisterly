@@ -231,14 +231,16 @@ const actions = {
   // From an upcoming date (Today, or the next periods under the calendar): the calendar on that day's month with the
   // day selected and its details shown. Focus goes to the day, so TalkBack reads what the calendar knows about it.
   calShow(el) { showDay(Number(el.dataset.n), 'center'); },
-  // History as plain text on the clipboard. Older WebViews without the Clipboard API copy from a hidden text field.
+  // History as plain text on the clipboard, or one year of it from a year header. Older WebViews without the Clipboard
+  // API copy from a hidden text field.
   async histCopy(el) {
-    const txt = historyText(compute(state, d2n(localToday())));
-    try { await navigator.clipboard.writeText(txt); return toast(T.histCopied); } catch (e) { /* try the old way */ }
+    const year = el.dataset.year, done = year ? T.histCopiedYear(year) : T.histCopied;
+    const txt = historyText(compute(state, d2n(localToday())), year);
+    try { await navigator.clipboard.writeText(txt); return toast(done); } catch (e) { /* try the old way */ }
     const ta = document.createElement('textarea');
     ta.value = txt; ta.setAttribute('readonly', ''); ta.className = 'sr-only'; document.body.append(ta); ta.select();
     let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* not copied */ }
-    ta.remove(); el.focus(); toast(ok ? T.histCopied : T.histCopyErr);
+    ta.remove(); el.focus(); toast(ok ? done : T.histCopyErr);
   },
   closeDialog,
   addOpen(el) { ui.editStart = null; resetAdd(); openDialog('add', el); },

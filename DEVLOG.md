@@ -2,6 +2,34 @@
 
 Newest entries first.
 
+## 2026-12-31 — Copy one year of History as text
+
+**What:** in a History that spans more than one year, each year header ("2025 · 13 packs") now has a copy button at
+its end ("Copia il 2025 come testo" / "Copy 2025 as text" for TalkBack). It puts on the clipboard the same text as
+"Copy as text", but with only the packs started that year and the year's header in place of the whole-diary summary;
+the pill, the next expected period and the next prescription day stay, since a doctor still wants them. The snackbar
+says which year was copied ("Blister del 2025 copiati…" / "Packs of 2025 copied…"). A History within one year has no
+headers and is unchanged; the "Copy as text" button above the list still copies everything.
+
+**Why:** roadmap item 8. A doctor often only wants the last year, and after a few years the full text gets long. The
+year groups were already on screen, so no new screen or dialog was needed.
+
+**Files:** `src/views.js` (`historyText` takes an optional year; the year header becomes a row with the button),
+`src/app.js` (`histCopy` reads the year and picks the snackbar text), `src/i18n.js` (2 new texts in both languages),
+`src/styles.css` (`.list-sub-row`), `scripts/test-e2e.mjs` (new flow "history: copy one year as text" on the 30-pack
+diary: three year buttons with their names, the 2025 text holds exactly the rows listed under 2025, the whole History is
+still copied by the top button), `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched; no snapshot changed (no
+golden scene has more than one year).
+
+**Checks:**
+- `npm ci`, `npm test` (contrast: 25 rules), `npm run build`: ok;
+- `npm run check`: ok (DOM of 34 of 34 snapshots identical, 24 of 24 flows, accessibility 1824 controls in 6 settings
+  including dark, every control named with a 48 px target, no unused code or texts), run with the environment's
+  preinstalled Playwright browser (build 1243, linked under the name Playwright 1.66.1 expects, 1260);
+- the year headers looked at on a Pixel 7 emulation in Italian light, English dark and Italian with text at 200 %: the
+  button is 48 × 48 px, no overflow, no console errors;
+- APK build not tried: no Android SDK in this environment (Java is).
+
 ## 2026-12-30 — The copied History text gives the next prescription day
 
 **What:** the text that "Copia come testo" / "Copy as text" puts on the clipboard now has one more line after the next
