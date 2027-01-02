@@ -2,6 +2,36 @@
 
 Newest entries first.
 
+## 2027-01-02 — Roboto Flex 6.0.2 and dev-tool audit fixes
+
+**What:** the dev-only `@fontsource-variable/roboto-flex` goes from 6.0.1 to 6.0.2 (pinned exactly), and `npm audit
+fix` (without `--force`) moves the packages that `@capacitor/cli` uses to clean up and unpack files to their patched
+releases inside the ranges it already allows: `rimraf` 6.1.4 → 6.1.7, `glob` 14.0.9 → 15.0.21, `minimatch` 11.0.18 →
+11.0.33, `@isaacs/nonrecursive-glob-match` 1.1.9 → 1.1.15 and `tar` 8.1.9 → 8.2.5 (with `brace-expansion` and
+`path-scurry` updated and two duplicate copies of `lru-cache` and `minipass` gone). Only `package.json` (the font pin) and
+`package-lock.json` change; no app code.
+
+**Why:** a change of kind (dependencies) after three feature days, roadmap item 8, and a recheck of item 5 that found
+new advisories: `npm audit` had grown from 5 to 10 issues (new moderate ones in `glob`, `minimatch` and
+`@isaacs/nonrecursive-glob-match`, a low one in `tar`), all dev-only, all reached through `@capacitor/cli`, which the
+APK workflow runs for `npm run sync`. After the fix the list is back to the 5 known issues through `@capacitor/assets`,
+which still have no fix. In the font package only the `extra` and `latin-ext` files and the CSS changed; the
+`roboto-flex-latin-full-normal.woff2` that `scripts/subset-font.py` reads is byte-identical to 6.0.1's, so
+`src/fonts/roboto-flex.woff2` would come out the same and was not rebuilt.
+
+**Files:** `package.json`, `package-lock.json`, `DEVLOG.md`, `ROADMAP.md`. `src/logic.js` is untouched; the built
+`www/` is byte-identical to the one built from yesterday's lockfile.
+
+**Checks:**
+- `npm ci`, `npm test` (contrast: 25 rules), `npm run build`: ok;
+- `npm run sync` (Capacitor CLI with the new `rimraf`, `glob` and `tar`): ok, no tracked Android file changed;
+- `npm run check`: ok (DOM of 34 of 34 snapshots identical, 24 of 24 flows, accessibility 1824 controls in 6 settings
+  including dark, every control named with a 48 px target, no unused code or texts), run with the environment's
+  preinstalled Playwright browser (build 1243, linked under the name Playwright 1.66.1 expects, 1260);
+- `diff -r` of `www/` built before and after: identical, so no screenshots;
+- the new `glob` and `rimraf` need Node 20 or 22+; the APK workflow uses Node 22;
+- APK build not tried: no Android SDK in this environment and Google's Maven is not reachable (Java and Gradle are).
+
 ## 2026-12-31 — Copy one year of History as text
 
 **What:** in a History that spans more than one year, each year header ("2025 · 13 packs") now has a copy button at

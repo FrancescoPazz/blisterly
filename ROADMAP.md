@@ -21,11 +21,13 @@ Ideas for the next changes, most useful first. Each one should be a small, revie
    their leaflet read before they go into `scripts/pills-checked.json`.
 5. **Dev-only audit chain** — `npm audit` lists 5 issues (high in `domutils` and `css-select`, moderate in `css-what`,
    `node-html-parser` and `@capacitor/assets`), all reached only through `@capacitor/assets`, the icon tool, with no fix
-   published. Recheck when a new `@capacitor/assets` comes out, or consider an `overrides` entry if a compatible
+   published. Recheck every dependency day: new advisories in the Capacitor CLI's packages appeared within days and
+   were fixed by a plain `npm audit fix` on 2027-01-02. Consider an `overrides` entry if a compatible
    `node-html-parser` appears.
 6. **One action menu per History row** — open problem 3 of `docs/design/REPORT.md`: edit and delete repeat on
    every row; a single menu (show on calendar, edit, delete) could replace them, but needs a new interaction.
-7. **Rebuild the font subset only with a reason** — Roboto Flex 6.0.1 gives the same glyphs (2026-12-28); rebuild
+7. **Rebuild the font subset only with a reason** — Roboto Flex 6.0.1 gives the same glyphs (2026-12-28) and 6.0.2
+   ships the same Latin file (2027-01-02); rebuild
    `src/fonts/roboto-flex.woff2` only when a new font version (above 3.200) or a new character is needed.
-8. **Roboto Flex 6.0.2** — the dev-only font package has a patch release; update it with a dependency day and check
-   that the subset script still gives the same glyphs (item 7).
+8. **Calendar month picker** — with several years in the diary, reaching an old month takes many taps or swipes;
+   tapping the month title could open a small month and year chooser (view only, no new saved data).

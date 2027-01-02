@@ -24,7 +24,7 @@
   "devDependencies": {
     "@capacitor/assets": "4.0.0",
     "@capacitor/cli": "8.7.2",
-    "@fontsource-variable/roboto-flex": "6.0.1",
+    "@fontsource-variable/roboto-flex": "6.0.2",
     "@material-symbols/svg-400": "0.51.0",
     "esbuild": "0.28.2",
     "playwright": "^1.66.1"
